@@ -50,12 +50,14 @@ export default function Passport({ params }: { params: Promise<{ sellerId: strin
             <div><div className="text-[24px] font-semibold tabular-nums"><CountUp value={Number(c.volumeUsdc)} decimals={2} /></div><div className="mt-1 text-[11.5px] text-muted">USDC volume</div></div>
             <div><div className="text-[24px] font-semibold tabular-nums text-accent"><CountUp value={c.creditLimitUsdc} /></div><div className="mt-1 text-[11.5px] text-muted">USDC working capital</div></div>
           </div>
-          <p className="mt-6 text-center text-[12px] text-muted">Source: <span className="mono">{c.source}</span>{c.contractId && <> · <a className="link" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/contract/${c.contractId}`}>{short(c.contractId, 6)}</a></>}</p>
+          <p className="mt-6 text-center text-[12px] text-muted">Source: {String(c.source).startsWith("soroban") ? <>escrow contract <span className="mono">seller_stats</span></> : "AgentPay order records (contract not reachable)"}{c.contractId && <> · <a className="link" target="_blank" rel="noreferrer" href={`https://stellar.expert/explorer/testnet/contract/${c.contractId}`}>{short(c.contractId, 6)}</a></>}</p>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="panel p-8">
           <div className="mb-5 flex items-center justify-between"><h2 className="text-[15px] font-semibold">Record</h2><span className="text-[12px] text-muted">{hist.length} release{hist.length === 1 ? "" : "s"}</span></div>
-          {hist.length === 0 && <p className="text-[14px] text-muted">No verified orders yet. The first confirmed delivery starts the record.</p>}
+          {hist.length === 0 && (c.ordersCompleted > 0
+            ? <p className="text-[14px] text-muted">{c.ordersCompleted} verified order{c.ordersCompleted === 1 ? " is" : "s are"} already recorded on-chain. New releases appear here as they happen.</p>
+            : <p className="text-[14px] text-muted">No verified orders yet. The first confirmed delivery starts the record.</p>)}
           <Stagger className="space-y-2.5" gap={0.05}>
             {hist.map((h: any, i: number) => {
               const prev = hist[i + 1]?.score ?? 300;

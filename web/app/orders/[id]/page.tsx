@@ -59,8 +59,8 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className="panel p-6 sm:p-8">
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
+        <div className="panel p-4 sm:p-8">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-[15px] font-semibold">Escrow timeline</h2>
             <span className="text-[12px] text-muted">updates live</span>

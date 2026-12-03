@@ -116,17 +116,17 @@ export function EscrowVault({ status, amount, payHash, releaseHash, payHref, rel
     </div>
   );
   const Node = ({ label, sub, glow }: { label: string; sub: string; glow?: boolean }) => (
-    <motion.div animate={{ boxShadow: glow ? "0 0 0 1px rgba(63,207,142,.5), 0 0 40px -6px rgba(63,207,142,.5)" : "0 0 0 1px rgba(255,255,255,.09)" }} className="w-28 shrink-0 rounded-xl bg-soft px-3 py-3 text-center sm:w-32">
+    <motion.div animate={{ boxShadow: glow ? "0 0 0 1px rgba(63,207,142,.5), 0 0 40px -6px rgba(63,207,142,.5)" : "0 0 0 1px rgba(255,255,255,.09)" }} className="w-[5.25rem] shrink-0 rounded-xl bg-soft px-1.5 py-3 text-center sm:w-32 sm:px-3">
       <div className="text-[12px] font-medium">{label}</div><div className="mt-0.5 text-[11px] text-muted">{sub}</div>
     </motion.div>
   );
   return (
-    <div className="mb-8 overflow-hidden rounded-2xl border border-line bg-black/30 p-5">
+    <div className="mb-8 overflow-hidden rounded-2xl border border-line bg-black/30 p-3 sm:p-5">
       <div className="flex items-center">
         <Node label="Buyer agent" sub="USDC wallet" glow={flow === "in"} />
         <Lane active={flow === "in"} dir="in" />
         <motion.div animate={{ boxShadow: locked ? "0 0 0 1px rgba(63,207,142,.55), 0 0 60px -10px rgba(63,207,142,.55)" : "0 0 0 1px rgba(255,255,255,.14)" }}
-          className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-surface sm:h-32 sm:w-32">
+          className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-surface sm:h-32 sm:w-32">
           <motion.div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-accent/70 to-accent/20" initial={false} animate={{ height: locked ? "78%" : "0%" }} transition={{ duration: 1.4, ease: EASE }}>
             <motion.div className="absolute inset-x-0 -top-1 h-2 bg-accent/60 blur-[3px]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 2.2, repeat: Infinity }} />
           </motion.div>

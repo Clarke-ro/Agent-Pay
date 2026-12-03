@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { api, post, ghs, short, DEMO_SELLER, EASE } from "./lib/api";
+import { api, post, ghs, short, EASE } from "./lib/api";
+import { useFeatured } from "./lib/useFeatured";
 import { CountUp, Item, Press, Stagger } from "./components/Motion";
 import { ProductVisual } from "./components/ProductVisual";
 import { HeroPhone } from "./components/HeroPhone";
@@ -14,7 +15,7 @@ type Step = { label: string; detail?: string; href?: string; state: "wait" | "ru
 
 const PLAN = ["Search agent-ready sellers", "Check price against your budget", "Create order with the seller", "Sign USDC payment into escrow", "Verify escrow on Stellar"];
 const X = "https://stellar.expert/explorer/testnet";
-const CONTRACT = "CDGQS4GL66HJEN47USL6B77NRYNUXGK3JWGTOXRHOIH45SGI3MJLJWJD";
+const FALLBACK_CONTRACT = "CDGQS4GL66HJEN47USL6B77NRYNUXGK3JWGTOXRHOIH45SGI3MJLJWJD";
 const PROOF = [
   { k: "Escrow funded", sub: "76.00 USDC, buyer to contract", h: "e400ed42a783c4f24cb2d2f472bd828a235da218ad842ed8d24abd2663594d1c" },
   { k: "Escrow released", sub: "76.00 USDC, contract to payout", h: "d72680c5642e974aaec3c2b7161f63f8ba2b638bbb63f1dd52fc9a195032ff37" },
@@ -130,11 +131,15 @@ export default function Home() {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<any>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const featured = useFeatured();
+  const SELLER = featured.sellerId;
+  const [CONTRACT, setContract] = useState(FALLBACK_CONTRACT);
+  useEffect(() => { api<any>("/api/health").then((h) => { const id = String(h?.escrowContract ?? "").split("/").pop(); if (id && id.startsWith("C")) setContract(id); }).catch(() => {}); }, []);
 
   useEffect(() => {
     api<Hit[]>("/api/products/search?q=").then(setProducts).catch((e) => setErr(`Server not reachable: ${e.message}`));
-    api(`/api/sellers/${DEMO_SELLER}/credit`).then(setCredit).catch(() => {});
-  }, []);
+    api(`/api/sellers/${SELLER}/credit`).then(setCredit).catch(() => {});
+  }, [SELLER, done]);
 
   async function run(productId?: string) {
     setBusy(true); setErr(null); setDone(null);
@@ -305,11 +310,11 @@ export default function Home() {
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }} className="panel relative overflow-hidden p-8">
             <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(63,207,142,.18),transparent_70%)]" />
             <div className="relative flex items-end justify-between">
-              <div><div className="text-[12px] text-muted">Ama&apos;s Kente · Kumasi</div><div className="headline mt-2 text-[88px] leading-none tabular-nums"><CountUp value={credit?.score ?? 300} duration={1.6} /></div><div className="mt-2 text-[13px] text-muted">score, 300 to 850</div></div>
+              <div><div className="text-[12px] text-muted">{featured.name} · {featured.town}</div><div className="headline mt-2 text-[88px] leading-none tabular-nums"><CountUp value={credit?.score ?? 300} duration={1.6} /></div><div className="mt-2 text-[13px] text-muted">score, 300 to 850</div></div>
               <div className="text-right"><div className="text-[12px] text-muted">Working capital</div><div className="text-[34px] font-semibold tabular-nums text-accent"><CountUp value={credit?.creditLimitUsdc ?? 0} /> <span className="text-[14px] font-normal text-muted">USDC</span></div></div>
             </div>
             <div className="relative mt-8 h-1.5 overflow-hidden rounded-full bg-white/10"><motion.div className="h-full rounded-full bg-gradient-to-r from-accent-deep to-accent" initial={{ width: 0 }} whileInView={{ width: `${Math.round((((credit?.score ?? 300) - 300) / 550) * 100)}%` }} viewport={{ once: true }} transition={{ duration: 1.6, ease: EASE }} /></div>
-            <div className="relative mt-6 flex items-center justify-between text-[13px] text-muted"><span>{credit?.ordersCompleted ?? 0} verified orders · {credit?.volumeUsdc ?? "0.00"} USDC</span><Link href={`/passport/${DEMO_SELLER}`} className="link text-ink">Open passport</Link></div>
+            <div className="relative mt-6 flex items-center justify-between text-[13px] text-muted"><span>{credit?.ordersCompleted ?? 0} verified orders · {credit?.volumeUsdc ?? "0.00"} USDC</span><Link href={`/passport/${SELLER}`} className="link text-ink">Open passport</Link></div>
           </motion.div>
         </div>
       </Section>
@@ -355,7 +360,7 @@ export default function Home() {
         <Section className="text-center">
           <Stagger className="mx-auto max-w-3xl space-y-8">
             <Item><h2 className="headline text-gradient text-[44px] sm:text-[72px]">Make her shop visible to every agent.</h2></Item>
-            <Item><div className="flex flex-wrap justify-center gap-3"><Link href="/onboard" className="btn-primary">Onboard a seller</Link><Link href={`/phone/${DEMO_SELLER}`} className="btn-quiet">See the seller&apos;s phone</Link><Link href={`/passport/${DEMO_SELLER}`} className="btn-quiet">Credit passport</Link></div></Item>
+            <Item><div className="flex flex-wrap justify-center gap-3"><Link href="/onboard" className="btn-primary">Onboard a seller</Link><Link href={`/phone/${SELLER}`} className="btn-quiet">See the seller&apos;s phone</Link><Link href={`/passport/${SELLER}`} className="btn-quiet">Credit passport</Link></div></Item>
           </Stagger>
         </Section>
       </div>

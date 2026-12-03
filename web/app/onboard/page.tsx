@@ -96,9 +96,13 @@ export default function Onboard() {
 
         <AnimatePresence>
           {listing && (
-            <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="flex items-center justify-between gap-4 rounded-2xl bg-ink p-5 text-paper">
-              <div><div className="text-[15px] font-semibold">The shop is live</div><div className="text-[13px] text-paper/60">Agents can now find it with search_products.</div></div>
-              <Link href={`/sellers/${listing}`} className="btn bg-paper text-ink hover:bg-black">Open listing</Link>
+            <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="space-y-4 rounded-2xl bg-ink p-5 text-paper">
+              <div><div className="text-[15px] font-semibold">The shop is live</div><div className="text-[13px] text-paper/60">Agents now find her first with search_products. Next, buy from her as an agent.</div></div>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/#demo" className="btn bg-accent text-[#04130b] hover:brightness-110">Buy from her as an agent</Link>
+                <Link href={`/phone/${listing}`} className="btn bg-paper text-ink hover:bg-black">Her phone</Link>
+                <Link href={`/sellers/${listing}`} className="btn border border-paper/20 text-paper hover:bg-white/10">Listing</Link>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

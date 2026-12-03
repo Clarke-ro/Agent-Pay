@@ -70,6 +70,12 @@ Claude Desktop (optional): `npm run build:mcp`, then add
 `{ "mcpServers": { "agentpay": { "command": "node", "args": ["/ABSOLUTE/PATH/mcp/dist/index.js"], "env": { "AGENTPAY_API": "http://localhost:4000" } } } }`.
 Tools: `search_products`, `get_product`, `buy_product`, `get_order`.
 
+### Live demo behaviour
+- **The seller you onboard is the one who gets paid.** Finishing `/onboard` makes that seller the *featured* seller: the agent's search ranks her products first, and the nav's phone and passport links open her pages. `GET /api/demo` shows the featured seller; `POST /api/demo/featured` with `{"sellerId":"sel_amaskente"}` (or `{}`) switches back to Ama.
+- **Re-onboarding the same shop name updates it** instead of creating a duplicate (her old products are hidden, old orders still resolve).
+- **The demo wallet protects itself:** the public buy button is capped at `AGENT_BUYS_PER_HOUR` (default 20), refuses with a clear message if the buyer wallet is low, and with `DEMO_RECYCLE=1` (default, mock payout only) the released USDC is sent back to the demo buyer after the simulated MoMo payout.
+- **Keep-alive:** `.github/workflows/keepalive.yml` pings the hosted server every 10 minutes so Render's free plan doesn't sleep.
+
 ### What is real and what is mocked
 | Part | Status |
 | --- | --- |

@@ -35,7 +35,10 @@ CREATE TABLE IF NOT EXISTS used_tx (hash TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS onboarding (
   chatId TEXT PRIMARY KEY, state TEXT NOT NULL, data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `);
+// Products replaced by re-onboarding are hidden, not deleted, so old orders still resolve.
+try { db.exec("ALTER TABLE products ADD COLUMN active INTEGER NOT NULL DEFAULT 1"); } catch { /* already there */ }
 
 export type Seller = {
   id: string; name: string; town: string; momoNumber: string;
@@ -69,16 +72,19 @@ export const repo = {
       .run({ ...s, active: s.active ? 1 : 0 }),
   product: (id: string) => (db.prepare("SELECT * FROM products WHERE id=?").get(id) as Product) ?? null,
   productsBySeller: (sellerId: string) =>
-    db.prepare("SELECT * FROM products WHERE sellerId=? ORDER BY priceGhs DESC").all(sellerId) as Product[],
+    db.prepare("SELECT * FROM products WHERE sellerId=? AND active=1 ORDER BY priceGhs DESC").all(sellerId) as Product[],
   insertProduct: (p: Product) =>
     db.prepare(`INSERT INTO products (id,sellerId,name,description,priceGhs,priceUsdc,imageUrl)
       VALUES (@id,@sellerId,@name,@description,@priceGhs,@priceUsdc,@imageUrl)`).run(p),
   search: (q: string, maxUsdc?: number) => {
     const rows = db.prepare(`SELECT p.*, s.name AS sellerName, s.town AS sellerTown FROM products p
-      JOIN sellers s ON s.id=p.sellerId WHERE s.active=1 ORDER BY p.priceGhs DESC`).all() as any[];
+      JOIN sellers s ON s.id=p.sellerId WHERE s.active=1 AND p.active=1 ORDER BY p.priceGhs DESC`).all() as any[];
     const terms = q.toLowerCase().split(/\s+/).filter((t) => t.length > 1);
     const hay = (r: any) => `${r.name} ${r.description} ${r.sellerName} ${r.sellerTown}`.toLowerCase();
-    return rows.filter((r) => terms.every((t) => hay(r).includes(t)) && (!maxUsdc || Number(r.priceUsdc) <= maxUsdc));
+    const hits = rows.filter((r) => terms.every((t) => hay(r).includes(t)) && (!maxUsdc || Number(r.priceUsdc) <= maxUsdc));
+    // The seller being demoed (usually the one just onboarded) ranks first, so the agent buys from her.
+    const featured = featuredSellerId();
+    return [...hits.filter((r) => r.sellerId === featured), ...hits.filter((r) => r.sellerId !== featured)];
   },
   order: (id: string) => {
     const r = db.prepare("SELECT * FROM orders WHERE id=?").get(id);
@@ -103,7 +109,25 @@ export const repo = {
       .run(sellerId, kind, direction, text, new Date().toISOString()),
   messages: (sellerId: string) =>
     db.prepare("SELECT * FROM messages WHERE sellerId=? ORDER BY id").all(sellerId),
+  sellerByName: (name: string) => {
+    const r = db.prepare("SELECT * FROM sellers WHERE lower(name)=lower(?) ORDER BY createdAt DESC").get(name.trim());
+    return r ? rowToSeller(r) : null;
+  },
+  updateSeller: (s: Seller) =>
+    db.prepare("UPDATE sellers SET name=@name, town=@town, momoNumber=@momoNumber, chatId=@chatId, active=@active WHERE id=@id")
+      .run({ ...s, active: s.active ? 1 : 0 }),
+  hideProductsBySeller: (sellerId: string) => db.prepare("UPDATE products SET active=0 WHERE sellerId=?").run(sellerId),
+  getSetting: (key: string) => (db.prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined)?.value ?? null,
+  setSetting: (key: string, value: string) =>
+    db.prepare("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key, value),
   claimTx: (hash: string) => {
     try { db.prepare("INSERT INTO used_tx (hash) VALUES (?)").run(hash); return true; } catch { return false; }
   },
 };
+
+/** The seller the live demo is about: the last one onboarded, else the seeded Ama's Kente. */
+export const DEFAULT_SELLER = "sel_amaskente";
+export function featuredSellerId(): string {
+  const id = repo.getSetting("featuredSeller");
+  return id && repo.seller(id)?.active ? id : DEFAULT_SELLER;
+}
