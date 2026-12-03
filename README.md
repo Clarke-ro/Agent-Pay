@@ -5,7 +5,12 @@ Make any WhatsApp or Instagram seller findable and payable by AI shopping agents
 - **Build guide (start here):** [`BUILD.md`](./BUILD.md)
 - **Research and reasoning:** [`RESEARCH.md`](./RESEARCH.md)
 - **Rules for coding agents:** [`AGENTS.md`](./AGENTS.md)
+- **Your role brief (A, B, C, D):** [`roles/`](./roles/) — your coding agent asks which role you are on at the start of each session
 - **Config and mode switches:** [`.env.example`](./.env.example)
+
+## Getting started
+1. Clone the repo and copy `.env.example` to `.env`.
+2. Open your coding agent in the repo folder and say "start". It will ask which role you are on (S, A, B, C or D), remember it in `.agentpay-role`, and work only on that role until it's done.
 
 ## Repo layout
 | Folder | Owner | Contents |
