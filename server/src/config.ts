@@ -32,7 +32,7 @@ export const config = {
   escrowTimeoutSecs: Number(e("ESCROW_TIMEOUT_SECS", "86400")),
 
   ghsPerUsdc: Number(e("GHS_PER_USDC", "12.5")),
-  port: Number(e("SERVER_PORT", "4000")),
+  port: Number(e("PORT") || e("SERVER_PORT", "4000")), // PORT is set by hosts (Render, Railway)
   webUrl: e("WEB_URL", "http://localhost:3000"),
   dbPath: e("DB_PATH", path.join(ROOT, "server", "agentpay.db")),
 };
