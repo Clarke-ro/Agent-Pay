@@ -10,7 +10,7 @@ export default function Onboard() {
         <p className="mt-4 text-[17px] leading-relaxed text-muted">No website, card machine or bank account. The seller chats with the AgentPay number, sends a photo and a price for each product, and her shop is ready for AI shopping agents.</p>
       </div>
       <OnboardChat live={(sellerId) => (
-        <div className="rounded-xl bg-forest p-5 text-bone-on-forest">
+        <div className="rounded-xl border border-accent/30 bg-forest p-5 text-bone-on-forest">
           <div className="text-[18px] font-bold text-white">Her shop is live</div>
           <p className="mt-1 text-[15px] opacity-85">AI agents now find her products first when they search.</p>
           <div className="mt-4 flex flex-wrap gap-2">

@@ -33,7 +33,7 @@ export default function Overview() {
   return (
     <div data-landing>
       {/* Hero */}
-      <section className="bg-forest text-bone-on-forest">
+      <section className="border-b border-line bg-forest text-bone-on-forest">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-[1.2fr_minmax(0,380px)] lg:py-20">
           <div>
             <h1 className="headline max-w-[15ch] text-[46px] text-white sm:text-[68px]">WhatsApp sellers, paid by AI shopping agents.</h1>
@@ -88,7 +88,7 @@ export default function Overview() {
               {STATUS.map(([a, b, c]) => (
                 <tr key={a} className="align-top">
                   <td className="px-5 py-4 font-semibold">{a}<div className="mt-1 text-[14px] font-normal text-muted md:hidden">{c}</div></td>
-                  <td className="whitespace-nowrap px-5 py-4"><span className={`rounded-md px-2 py-1 text-[13px] font-semibold ${b === "Live on testnet" ? "bg-accent-soft text-accent" : b === "Simulated" ? "bg-[#fdf0c8] text-[#7a5600]" : "bg-soft text-muted"}`}>{b}</span></td>
+                  <td className="whitespace-nowrap px-5 py-4"><span className={`rounded-md px-2 py-1 text-[13px] font-semibold ${b === "Live on testnet" ? "bg-accent-soft text-accent" : b === "Simulated" ? "bg-gold/15 text-gold" : "bg-soft text-muted"}`}>{b}</span></td>
                   <td className="hidden px-5 py-4 text-muted md:table-cell">{c}</td>
                 </tr>
               ))}
@@ -112,7 +112,7 @@ export default function Overview() {
       </section>
 
       {/* Call to action */}
-      <section className="bg-forest text-bone-on-forest">
+      <section className="border-b border-line bg-forest text-bone-on-forest">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-14">
           <div>
             <h2 className="headline text-[32px] text-white sm:text-[44px]">See it end to end</h2>

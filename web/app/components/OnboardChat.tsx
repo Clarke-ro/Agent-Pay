@@ -62,7 +62,7 @@ export function OnboardChat({ onLive, live }: { onLive?: (sellerId: string) => v
           {STAGES.map((s, i) => (
             <li key={s}>
               <div className="h-1.5 overflow-hidden rounded-full bg-line">
-                <motion.div className="h-full bg-forest" initial={false} animate={{ width: i < stage || stage === 3 ? "100%" : i === stage ? "45%" : "0%" }} transition={{ duration: 0.5 }} />
+                <motion.div className="h-full bg-accent" initial={false} animate={{ width: i < stage || stage === 3 ? "100%" : i === stage ? "45%" : "0%" }} transition={{ duration: 0.5 }} />
               </div>
               <div className={`mt-2 text-[13px] ${i <= stage ? "font-semibold text-ink" : "text-muted"}`}>{s}</div>
             </li>
@@ -97,7 +97,7 @@ export function OnboardChat({ onLive, live }: { onLive?: (sellerId: string) => v
               <motion.div key={step} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                 <Press onClick={() => { send(next.text, next.photo); setStep(step + 1); }} disabled={typing}
                   className="flex w-full items-center gap-2 rounded-full bg-white px-3.5 py-2 text-left text-[13.5px] text-[#111b21] shadow-sm ring-2 ring-gold disabled:opacity-50">
-                  <span className="rounded bg-gold px-1.5 py-0.5 text-[11px] font-bold text-ink">Tap to send</span>
+                  <span className="rounded bg-gold px-1.5 py-0.5 text-[11px] font-bold text-[#1a1406]">Tap to send</span>
                   <span className="truncate">{next.photo ? `Photo: ${next.text}` : next.text}</span>
                 </Press>
               </motion.div>

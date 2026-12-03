@@ -76,7 +76,7 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
                 return (
                   <li key={s.label} className="relative">
                     <span className="absolute -left-9 top-0.5 grid h-[23px] w-[23px] place-items-center">
-                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#1f7a4d" : active ? "#f0b323" : "#cbd3cb" }}
+                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#3fcf8e" : active ? "#e0b45a" : "rgba(255,255,255,0.14)" }}
                         className="h-[11px] w-[11px] rounded-full" />
                       {(active || (done && i === r - 1)) && <span className={`absolute inset-0 animate-ping rounded-full ${active ? "bg-gold/30" : "bg-accent/20"}`} style={{ animationIterationCount: active ? "infinite" : 2 }} />}
                     </span>

@@ -36,7 +36,7 @@ function Demo() {
 
   return (
     <div data-landing>
-      <header className="bg-forest text-bone-on-forest">
+      <header className="border-b border-line bg-forest text-bone-on-forest">
         <div className="mx-auto max-w-6xl px-5 pb-8 pt-12">
           <h1 className="headline text-[40px] text-white sm:text-[60px]">Run the demo</h1>
           <p className="mt-3 max-w-2xl text-[17px] leading-relaxed opacity-85">Four steps, about three minutes. A seller with only a phone joins, an AI agent pays her in USDC on Stellar, and she&apos;s paid in cedis with a credit record to show for it.</p>
@@ -51,7 +51,7 @@ function Demo() {
               <li key={s.n}>
                 <button onClick={() => go(s.n)} aria-current={state === "now" ? "step" : undefined}
                   className={`flex w-full items-center gap-2.5 border-b-[3px] py-3.5 text-left transition-colors ${state === "now" ? "border-gold-deep" : "border-transparent hover:border-line-strong"}`}>
-                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${state === "done" ? "bg-accent text-white" : state === "now" ? "bg-gold text-ink" : "bg-soft text-muted"}`}>{state === "done" ? "✓" : s.n}</span>
+                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${state === "done" ? "bg-accent text-[#04130b]" : state === "now" ? "bg-gold text-[#1a1406]" : "bg-soft text-muted"}`}>{state === "done" ? "✓" : s.n}</span>
                   <span className={`truncate text-[14px] sm:inline sm:text-[15px] ${state === "now" ? "font-semibold text-ink" : "hidden text-muted"}`}>{s.short}</span>
                 </button>
               </li>
@@ -88,7 +88,7 @@ function StepOnboard({ onNext }: { onNext: () => void }) {
         <p><strong className="text-ink">Tap the gold message on the phone</strong> to send each reply. When she answers OK, her shop is live and AI agents can find it.</p>
       </Instructions>
       <OnboardChat live={(sellerId) => (
-        <div className="rounded-xl bg-forest p-5 text-bone-on-forest">
+        <div className="rounded-xl border border-accent/30 bg-forest p-5 text-bone-on-forest">
           <div className="text-[18px] font-bold text-white">Her shop is live</div>
           <p className="mt-1 text-[15px] opacity-85">AI agents now find her products first when they search.</p>
           <div className="mt-4 flex flex-wrap gap-2">

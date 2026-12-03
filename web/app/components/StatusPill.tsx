@@ -2,8 +2,8 @@
 import { AnimatePresence, motion } from "motion/react";
 
 const tone: Record<string, string> = {
-  created: "bg-soft text-muted", paid: "bg-[#fdf0c8] text-[#7a5600]", shipped: "bg-[#e4ecf7] text-[#24476f]",
-  released: "bg-accent-soft text-accent", payout_pending: "bg-[#fdf0c8] text-[#7a5600]", paid_out: "bg-accent text-white", refunded: "bg-clay/10 text-clay",
+  created: "bg-white/[0.06] text-muted", paid: "bg-[#4f8cff]/15 text-[#8db4ff]", shipped: "bg-[#9b7bff]/15 text-[#b9a4ff]",
+  released: "bg-accent-soft text-accent", payout_pending: "bg-gold/15 text-gold", paid_out: "bg-accent text-[#04130b]", refunded: "bg-clay/10 text-clay",
 };
 const label: Record<string, string> = { created: "Awaiting payment", paid: "In escrow", shipped: "Shipped", released: "Released", payout_pending: "Paying out", paid_out: "Paid out", refunded: "Refunded" };
 
