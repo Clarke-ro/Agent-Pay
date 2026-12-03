@@ -10,7 +10,9 @@
 
 AgentPay makes any small seller who sells on WhatsApp or Instagram **findable and payable by AI shopping agents**, with no website, card machine or bank account. A seller onboards by sending photos and prices on WhatsApp. We turn that into a catalog any AI agent can read (an MCP server plus an x402 payment endpoint). A buyer's agent anywhere in the world pays in **USDC on Stellar** into an **escrow contract**. When delivery is confirmed, a **Stellar anchor** pays the seller in **local currency to mobile money** (cedis to MTN MoMo for the demo), and the seller gets a WhatsApp message.
 
-**Why it matters:** AI agents are starting to do people's shopping, but they can only buy from stores with structured catalogs and agent payment support. Only about 11% of small businesses are agent-ready, and sellers who only use WhatsApp and mobile money are at zero. Existing tools (xpay, Shopify's agent feeds, the x402 Foundation's Agentic.Market) cover sellers who already have an online store or who sell digital services. See `RESEARCH.md`.
+**Why it matters:** AI agents already buy physical goods — mostly clothes and groceries — but almost all of it goes to Amazon, Google and Meta, where a card is saved and returns are familiar. Agents can only buy from stores with structured catalogs and agent payment support. Only about 11% of small businesses are agent-ready, and sellers who only use WhatsApp and mobile money are at zero. Existing tools (xpay, Shopify's agent feeds, the x402 Foundation's Agentic.Market) cover sellers who already have an online store or who sell digital services. See `RESEARCH.md` §8.
+
+**Our framing (use these words):** We are not betting that agents will buy physical goods — they already do. We are fixing who they can buy from. Using x402 for physical goods is our design choice (instant dollar settlement, local payout through an anchor), not our proof of demand; the demand evidence comes from consumer shopping agents.
 
 **Why Stellar:** dollars in from anywhere, cedis or shillings out to mobile money, with fees small enough for $10 orders. Anchors such as Paychant already connect Stellar USDC to MTN MoMo and M-Pesa.
 
@@ -292,9 +294,9 @@ First full loop by **hour 9**, feature freeze at **hour 12**, backup video at **
 
 | Time | On screen | What we say |
 | --- | --- | --- |
-| 0:00–0:25 | Slide: a market seller holding a phone | "AI agents are starting to do people's shopping. They can buy from Shopify stores. They can't buy from her. She sells kente on WhatsApp and gets paid by MoMo. Millions of sellers like her are about to become invisible." |
+| 0:00–0:25 | Slide: a market seller holding a phone | "AI agents already buy clothes and groceries for people — but almost all of it goes to Amazon, Google and Meta. They can't buy from her. She sells kente on WhatsApp and gets paid by MoMo. To AI shoppers, she's invisible." |
 | 0:25–1:05 | Teammate's phone, mirrored: WhatsApp chat with our bot | "Watch her get agent-ready. She sends three photos and prices." Bot replies with the listing link. "That's it. No website, no bank account." |
-| 1:05–1:55 | Claude Desktop with our MCP server | A judge types: "Buy me six yards of kente cloth under $80, from a seller in Ghana." Claude finds the listing, shows the price, pays. "The agent just paid 76 USDC on Stellar. The money is sitting in escrow, not with us." Show the testnet tx link. |
+| 1:05–1:55 | Claude Desktop with our MCP server | A judge types: "Find me six yards of kente cloth under $80 from a seller in Ghana — a gift for my mum in Kumasi." Claude finds the listing and shows the price; **the judge approves**; Claude pays. "That's how people actually shop with agents: the agent finds, you approve, it pays. It just paid 76 USDC on Stellar, and the money is sitting in escrow, not with us." Show the testnet tx link. |
 | 1:55–2:30 | Seller's phone + order page | Teammate confirms delivery. Seller's phone buzzes: "GH₵ 950 sent to your MoMo." "Dollars in from anywhere, cedis out to mobile money, in seconds, through a Stellar anchor." |
 | 2:30–3:00 | Slide: market + business model | "Every AI shopping agent can now reach sellers who only have a phone. We take 1–2% of each agent sale. Next: Kenya on M-Pesa, then Indonesia and Brazil." |
 
@@ -302,7 +304,10 @@ First full loop by **hour 9**, feature freeze at **hour 12**, backup video at **
 - Pre-fund the judge's agent wallet with testnet USDC before going on stage.
 - Keep the recorded backup video ready in case Wi-Fi or the WhatsApp sandbox fails.
 - The sandbox payout is not real money. Say "sandbox" once, then move on.
-- If asked "doesn't xpay do this?": xpay needs a Shopify, WooCommerce or Wix store; we serve sellers who only have a phone, and pay them in mobile money.
+- Answers to the questions judges will ask are in `RESEARCH.md` §9. Learn the three short ones:
+  - **"Do agents even buy physical goods?"** — "Yes: clothes and groceries lead, but Amazon closes about 60% of AI-assisted purchases. Agent shopping is building up around the biggest retailers; we put small sellers in it."
+  - **"Who confirms delivery? What about returns?"** — "We don't change delivery; these sellers already deliver to WhatsApp customers every day. We change who carries the risk: money sits in escrow until the buyer or the recipient confirms, a timeout protects honest sellers, and refunds are built in. Returns follow the seller's own policy. Quality disputes are out of scope for this prototype."
+  - **"Doesn't xpay do this?"** — "xpay needs a Shopify, WooCommerce or Wix store. We serve sellers who only have a phone, and pay them in mobile money."
 
 ---
 
