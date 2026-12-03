@@ -67,7 +67,7 @@ async function ensureTrustline(name: string, k: Keypair) {
 function cli(args: string[]) {
   // Pass the network explicitly; the CLI otherwise picks up SOROBAN_RPC_URL etc. from our .env.
   const env = { ...process.env, STELLAR_RPC_URL: config.rpcUrl, STELLAR_NETWORK_PASSPHRASE: config.passphrase };
-  return execFileSync(stellarBin, args.map((a) => (a === "testnet" ? "testnet" : a)), { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] }).trim();
+  return execFileSync(stellarBin, args, { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
 async function main() {

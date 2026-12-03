@@ -7,13 +7,17 @@
     "mcp"
   ],
   "scripts": {
+    "build:contracts": "cd contracts && stellar contract build",
+    "test:contracts": "cd contracts && cargo test",
     "setup:testnet": "npm run setup:testnet -w server",
     "seed": "npm run seed -w server",
+    "dev": "concurrently -k -n server,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
-    "dev": "concurrently -n server,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
     "demo:flow": "npm run demo:flow -w server",
-    "test:contracts": "cd contracts && cargo test"
+    "demo:fresh": "REDEPLOY=1 npm run setup:testnet && npm run seed -w server -- --reset",
+    "build:mcp": "npm run build -w mcp",
+    "typecheck": "npm run typecheck -w server && tsc -p web --noEmit"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
