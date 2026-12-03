@@ -116,3 +116,42 @@ Sources:
 | Payout depends on an anchor | Standard SEP interfaces, so anchors are swappable; licensed anchor does KYC and holds the licence |
 | Regulation (e.g. Nigeria stablecoin rules) | Start in Ghana and Kenya; we are the software layer, the anchor is the regulated party |
 | "Big platforms will do this" | They are serving stores with catalogs first; phone-only sellers need chat onboarding and mobile money payout, which is our wedge |
+
+---
+
+## 8. Demand: what AI agents actually buy today (checked 3 December 2026)
+
+**Machine-to-machine payments (x402) are almost all digital.** Agents use x402 to buy information needed to finish a task: model inference is the largest category, followed by data and search APIs, code review and financial data. More than 90% of recorded x402 payments are worth under a penny, and TRM Labs found that most x402 volume does not come from AI agents at all.
+- https://techflowpost.com/en-US/article/34585 (Chainalysis breakdown)
+- https://beincrypto.com/state-of-ai-agent-payments-2026/
+- https://decrypt.co/378103/ai-agents-spending-money-research
+
+**Consumer shopping agents do buy physical goods — from big retailers.**
+- 7–18% of US AI users completed a purchase through an AI tool in the past three months, with apparel and grocery leading (McKinsey, June 2026). https://www.mckinsey.com/featured-insights/charts/from-prompt-to-purchase
+- Amazon closed 60% of consumers' most recent AI-assisted purchases; AI is changing product discovery faster than checkout (PYMNTS, October 2026). https://www.pymnts.com/?p=4257424
+- Google, Amazon and Meta complete purchases inside their own interfaces; ChatGPT dropped in-chat Instant Checkout in March 2026. Agent-completed orders rose from 0.27% of retail orders in Q2 2026 to 0.68% in Q3 2026, mostly in late September (First Page Sage). https://firstpagesage.com/?p=41091
+- Shoppers want the final say: agent checkouts with shopper approval outnumber fully autonomous purchases more than five to one. https://www.firstpagesage.com/seo-blog/agentic-commerce-statistics
+
+**What this means for AgentPay**
+1. The question is not *whether* agents buy physical goods — they already do. The gap is *who they can buy from*: agent shopping is building up around Amazon, Google and Meta, and phone-only sellers are invisible.
+2. Our demo is **human-approved** (agent finds → person approves → agent pays), matching how people actually shop with agents.
+3. Using x402 for physical goods is our design choice, not our demand evidence. Be upfront about this if asked.
+
+---
+
+## 9. Answers to expected judge questions
+
+**"Agents aren't really buying from WhatsApp sellers. Where's the demand?"**
+Concede, then reframe: agents already buy clothes and groceries, but Amazon closes most of those sales. Demand is being built by Visa, Mastercard, Google, Amazon and Meta; supply is where nobody is ready — only 11% of small businesses are agent-ready (PYMNTS/Visa) and phone-only sellers are at zero. Marketplaces are won by gathering the hard side first; here that is millions of informal sellers.
+
+**"Who actually buys first?"**
+The diaspora. Someone in London buying fabric, groceries or a gift from a seller in Kumasi for family there can't browse WhatsApp sellers 5,000 km away; an agent is the natural interface, and paying in dollars with a cedi payout is exactly our rails.
+
+**"Who confirms delivery? How do shipping and returns work?"**
+We don't change delivery — these sellers already deliver to WhatsApp customers every day by rider, bus or in person. We change who carries the risk. Today the buyer sends money upfront to a stranger with no protection; with AgentPay the money sits in escrow until the buyer or the recipient confirms, a timeout releases payment so honest sellers aren't held hostage, and refunds are built into the contract. Returns follow the seller's own policy, as today. Quality disputes are out of scope for this prototype; the next step is a seller deposit lost on proven non-delivery.
+
+**"You're just wrapping x402, MCP and anchors."**
+This is a Stellar hackathon; using the ecosystem's rails is the point. What nobody has built is the part we own: onboarding a seller who has only a phone, making her readable and payable by any agent, and paying her in mobile money.
+
+**20-second version**
+> "AI agents already buy clothes and groceries, but almost all of it goes to Amazon, Google and Meta. The seller on WhatsApp is invisible. We put her in the results and give buyers escrow, so she can compete without a saved card or a returns department. And we don't change delivery — she already delivers to WhatsApp customers every day. We just replace 'send money to a stranger and hope' with escrow."
