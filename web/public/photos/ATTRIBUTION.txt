@@ -1,0 +1,7 @@
+kente-6yd.jpg and kente-6yd-card.jpg
+Source: Wikimedia Commons — “Ewe kente stripes, Ghana.jpg”
+https://commons.wikimedia.org/wiki/File:Ewe_kente_stripes,_Ghana.jpg
+Photographer: ZSM (own work), 26 March 2008
+License: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
+https://creativecommons.org/licenses/by-sa/3.0/
+Changes: resized and lightly cropped for the AgentPay demo catalog and hero animation.

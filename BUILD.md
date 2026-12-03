@@ -204,6 +204,8 @@ Demo FX: fixed rate `GHS_PER_USDC` in `.env` (12.5 → GH₵ 950 = 76.00 USDC).
 | `GET /api/orders/:id` | web | Order with status and tx links. |
 | `GET /api/events` (SSE) | web simulator + order page | Pushes `order.*` and `payout.*` events live. |
 
+**demo-build additions (local demo branch):** `OrderStatus` gains `"shipped"` (between `paid` and `released`). Extra routes: `POST /api/orders/:id/ship` (seller marks shipped), `GET /api/sellers/:id/credit` (credit passport), `GET /api/sellers/:id/messages` and `POST /api/sellers/:id/reply` (simulated WhatsApp/MoMo inbox), `POST /api/onboard/message` (simulated WhatsApp onboarding), `POST /api/agent/buy` (server-side demo buyer agent). The escrow contract adds `pay_order(order_id, buyer, seller_id, amount)` (buyer pays into escrow in one call, used in direct mode), `confirm_delivery(order_id, caller)` takes the caller explicitly (admin or buyer), and `seller_stats(seller_id)` returns on-chain `{orders_completed, volume, last_release}` for the credit passport.
+
 ### 7.3 Escrow — both modes
 
 **`ESCROW_MODE=soroban` (contract A1)**

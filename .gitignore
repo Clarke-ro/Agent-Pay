@@ -5,3 +5,6 @@ dist/
 .next/
 target/
 .agentpay-role
+*.db-wal
+*.db-shm
+*.tsbuildinfo

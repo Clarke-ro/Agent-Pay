@@ -1,0 +1,21 @@
+{
+  "name": "@agentpay/mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "bin": { "agentpay-mcp": "dist/index.js" },
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
