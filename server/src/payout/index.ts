@@ -3,7 +3,7 @@ import { repo, type Order } from "../db.js";
 import { emit } from "../events.js";
 import { momoSms, whatsapp } from "../notify.js";
 import { Operation } from "@stellar/stellar-sdk";
-import { buyerKp, payoutKp, submitClassic, usdc } from "../stellar/index.js";
+import { buyerKp, payoutKp, submitClassic, usdc, usdcBalance } from "../stellar/index.js";
 
 const ghs = (n: number) => `GH₵ ${n.toLocaleString("en-GH", { maximumFractionDigits: 2 })}`;
 
@@ -38,4 +38,18 @@ async function recycle(order: Order) {
   if (order.buyerAddress !== buyer) return;
   const hash = await submitClassic(payoutKp(), [Operation.payment({ destination: buyer, asset: usdc(), amount: order.amountUsdc })]);
   console.log(`[recycle] ${order.amountUsdc} USDC payout -> demo buyer for ${order.id} tx ${hash}`);
+}
+
+/**
+ * Demo only, at server start: move any USDC sitting in the payout account back to the demo buyer.
+ * The cedi off-ramp is simulated, so this money would otherwise sit idle while the buyer runs dry.
+ */
+export async function refillDemoBuyer() {
+  if (!config.demoRecycle || config.payoutMode !== "mock") return;
+  let buyer: string; const payout = payoutKp();
+  try { buyer = buyerKp().publicKey(); } catch { return; }
+  const amount = Number(await usdcBalance(payout.publicKey()));
+  if (!(amount >= 1)) return;
+  const hash = await submitClassic(payout, [Operation.payment({ destination: buyer, asset: usdc(), amount: amount.toFixed(7) })]);
+  console.log(`[refill] moved ${amount.toFixed(2)} USDC payout -> demo buyer, tx ${hash}`);
 }
