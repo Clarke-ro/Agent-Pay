@@ -1,0 +1,27 @@
+"use client";
+import { motion, useMotionValue, animate, useTransform } from "motion/react";
+import { useEffect } from "react";
+import { CountUp } from "./Motion";
+
+/** Credit score from 300 to 850, drawn as a three-quarter ring. */
+export function CreditRing({ score, className = "w-64", compact = false }: { score: number; className?: string; compact?: boolean }) {
+  const pct = Math.max(0, Math.min(1, (score - 300) / 550));
+  const R = 92, C = 2 * Math.PI * R * 0.75;
+  const mv = useMotionValue(0);
+  const dash = useTransform(mv, (p) => `${C * p} ${2 * Math.PI * R}`);
+  useEffect(() => { const c = animate(mv, pct, { duration: 1.6, ease: [0.16, 1, 0.3, 1] }); return () => c.stop(); }, [pct, mv]);
+  const band = score >= 650 ? "Strong" : score >= 450 ? "Building" : "Early record";
+  return (
+    <div className={`relative mx-auto aspect-square ${className}`}>
+      <svg viewBox="0 0 220 220" className="h-full w-full rotate-[135deg]">
+        <circle cx="110" cy="110" r={R} fill="none" stroke="#dfe5de" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${C} ${2 * Math.PI * R}`} />
+        <motion.circle cx="110" cy="110" r={R} fill="none" stroke="#1f7a4d" strokeWidth="10" strokeLinecap="round" style={{ strokeDasharray: dash }} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <div className={`${compact ? "text-[36px]" : "text-[64px]"} font-bold leading-none [font-stretch:125%]`}><CountUp value={score} duration={1.6} /></div>
+        {!compact && <div className="mt-2 text-[13px] text-muted">{band}, out of 850</div>}
+      </div>
+    </div>
+  );
+}
+

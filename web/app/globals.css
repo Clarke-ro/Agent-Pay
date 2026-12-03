@@ -1,45 +1,57 @@
 @import "tailwindcss";
 
+/*
+ * AgentPay theme. Colours come from kente cloth: forest green and gold,
+ * on a cool bone page. One family (Archivo); headlines use its wide cut,
+ * like the hand-painted signs on market shops.
+ */
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Design tokens: dark canvas, hairlines, one emerald accent, one warm gold. */
-  --color-paper: #08090a;
-  --color-surface: #0e1012;
-  --color-soft: #15181b;
-  --color-ink: #f4f5f4;
-  --color-muted: #8b9199;
-  --color-line: rgba(255, 255, 255, 0.09);
-  --color-line-strong: rgba(255, 255, 255, 0.16);
-  --color-accent: #3fcf8e;
-  --color-accent-deep: #0e5a3a;
-  --color-accent-soft: rgba(63, 207, 142, 0.12);
-  --color-gold: #e0b45a;
-  --color-clay: #f08a73;
-  --color-lightpaper: #f6f5f1;
+  --color-paper: #eef0ea;        /* bone: page */
+  --color-surface: #ffffff;      /* cards */
+  --color-soft: #e3e8e1;         /* wells, inputs */
+  --color-ink: #13201a;          /* text */
+  --color-muted: #56635b;        /* secondary text */
+  --color-line: #cbd3cb;         /* rules, borders */
+  --color-line-strong: #aeb9af;
+  --color-forest: #0e3b2e;       /* hero, demo stage */
+  --color-forest-2: #164d3c;
+  --color-bone-on-forest: #e7efe9;
+  --color-accent: #1f7a4d;       /* done, confirmed */
+  --color-accent-deep: #0e3b2e;
+  --color-accent-soft: #dcebe1;
+  --color-gold: #f0b323;         /* actions, money moving */
+  --color-gold-deep: #c98f0a;
+  --color-clay: #c2412d;         /* refunds, errors */
+  --color-lightpaper: #f7f8f5;
   --color-wa-bg: #efeae2;
   --color-wa-out: #d9fdd3;
   --color-wa-head: #0b5c4f;
   --color-momo: #ffcb05;
 }
 
-html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; background: #08090a; }
-body { background: var(--color-paper); color: var(--color-ink); font-feature-settings: "cv11", "ss03"; }
-::selection { background: var(--color-accent); color: #04130b; }
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; background: var(--color-paper); }
+body { background: var(--color-paper); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+::selection { background: var(--color-gold); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-gold-deep); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
-@utility display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; }
-@utility headline { font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; }
-@utility eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.2em] text-muted; }
-@utility panel { @apply rounded-2xl border border-line bg-surface shadow-[0_1px_0_rgba(255,255,255,.04)_inset,0_30px_60px_-30px_rgba(0,0,0,.8)]; }
-@utility glass { @apply rounded-2xl border border-line bg-white/[0.03] backdrop-blur-xl; }
-@utility btn { @apply relative inline-flex select-none items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-[background,color,box-shadow,transform,border-color] duration-200 disabled:cursor-not-allowed disabled:opacity-40; }
-@utility btn-primary { @apply btn bg-ink text-paper hover:bg-white shadow-[0_0_0_1px_rgba(255,255,255,.1),0_10px_40px_-10px_rgba(255,255,255,.35)]; }
-@utility btn-accent { @apply btn bg-accent text-[#04130b] hover:brightness-110 shadow-[0_10px_40px_-10px_rgba(63,207,142,.65)]; }
-@utility btn-quiet { @apply btn border border-line-strong bg-white/[0.04] text-ink hover:bg-white/[0.09]; }
-@utility mono { @apply font-mono text-[12px] break-all; }
-@utility link { @apply underline decoration-white/20 decoration-1 underline-offset-4 transition-colors hover:decoration-accent; }
+/* Wide headline cut: the one bold typographic move. */
+@utility headline { font-stretch: 125%; font-weight: 750; letter-spacing: -0.012em; line-height: 1; }
+@utility display { font-stretch: 125%; font-weight: 750; }
+/* Small section label in sentence case (kept for older markup). */
+@utility eyebrow { @apply text-[13px] font-semibold text-muted; }
+@utility panel { @apply rounded-xl border border-line bg-surface; }
+@utility glass { @apply rounded-xl border border-line bg-surface; }
+@utility btn { @apply relative inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[15px] font-semibold transition-[background,color,border-color,transform] duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45; }
+@utility btn-primary { @apply btn bg-gold text-ink hover:bg-[#f5c043]; }
+@utility btn-accent { @apply btn bg-gold text-ink hover:bg-[#f5c043]; }
+@utility btn-quiet { @apply btn border border-line-strong bg-surface text-ink hover:border-ink; }
+@utility btn-on-forest { @apply btn border border-white/30 text-bone-on-forest hover:border-white; }
+@utility mono { @apply font-mono text-[12.5px] break-all; }
+@utility link { @apply underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-ink; }
 @utility fade-bottom { mask-image: linear-gradient(to bottom, #000 60%, transparent); }
 
 .typing span { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:9999px; background:#9a9a9a; animation: typing 1.2s infinite ease-in-out; }
@@ -47,9 +59,8 @@ body { background: var(--color-paper); color: var(--color-ink); font-feature-set
 @keyframes typing { 0%,60%,100% { transform: translateY(0); opacity:.5 } 30% { transform: translateY(-4px); opacity:1 } }
 
 .grain { background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 4px 4px; }
-.grid-bg { background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%); }
-.shimmer { background: linear-gradient(90deg, rgba(255,255,255,.02), rgba(255,255,255,.08), rgba(255,255,255,.02)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+.shimmer { background: linear-gradient(90deg, #e3e8e1, #eef0ea, #e3e8e1); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
-.text-gradient { background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.beam { background: conic-gradient(from 0deg, transparent 0 70%, rgba(63,207,142,.55) 85%, transparent 100%); animation: spin 6s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg) } }
+/* Retired decorative effects: kept as no-ops so older markup renders plainly. */
+.text-gradient { color: inherit; }
+.grid-bg, .beam { display: none; }
