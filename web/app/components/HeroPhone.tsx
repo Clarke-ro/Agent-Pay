@@ -116,7 +116,7 @@ export function HeroPhone() {
   }, [reduce]);
 
   useEffect(() => { play(); return clear; }, [play, run]);
-  useEffect(() => { scroller.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" }); }, [shown, typing, momo, reduce]);
+  useEffect(() => { { const el = scroller.current?.parentElement; el?.scrollTo({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" }); }; }, [shown, typing, momo, reduce]);
 
   const replay = () => { clear(); setRun((n) => n + 1); };
 
@@ -124,7 +124,7 @@ export function HeroPhone() {
 
   return (
     <div className="relative mx-auto w-full max-w-[380px]">
-      <div className="absolute -inset-10 -z-10 rounded-[4rem] bg-[radial-gradient(ellipse_at_center,rgba(14,90,58,0.16),transparent_70%)]" />
+      <div className="absolute -inset-10 -z-10 rounded-[4rem] bg-[radial-gradient(ellipse_at_center,rgba(63,207,142,0.28),transparent_68%)] blur-2xl" />
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -7, 0] }}
@@ -139,7 +139,7 @@ export function HeroPhone() {
         <span className="absolute -right-[3px] top-[168px] h-[72px] w-[3px] rounded-r-sm bg-[#2a2a2c]" />
 
         {/* Device chassis */}
-        <div className="rounded-[3rem] bg-gradient-to-b from-[#3a3a3e] via-[#1a1a1c] to-[#0c0c0e] p-[11px] shadow-[0_40px_80px_-28px_rgba(0,0,0,.55),0_0_0_1px_rgba(255,255,255,.08)_inset,0_2px_0_rgba(255,255,255,.12)_inset]">
+        <div className="rounded-[3rem] bg-gradient-to-b from-[#3a3a3e] via-[#1a1a1c] to-[#0c0c0e] p-[11px] shadow-[0_60px_120px_-30px_rgba(0,0,0,.9),0_0_80px_-20px_rgba(63,207,142,.25),0_0_0_1px_rgba(255,255,255,.14)_inset,0_2px_0_rgba(255,255,255,.22)_inset]">
           <div className="relative flex h-[680px] flex-col overflow-hidden rounded-[2.35rem] bg-[#efeae2]">
             {/* Dynamic Island */}
             <div className="pointer-events-none absolute left-1/2 top-[10px] z-30 h-[26px] w-[108px] -translate-x-1/2 rounded-full bg-black shadow-[0_0_0_1px_rgba(255,255,255,.06)_inset]">

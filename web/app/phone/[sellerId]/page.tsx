@@ -24,7 +24,7 @@ export default function SellerPhone({ params }: { params: Promise<{ sellerId: st
     const lastMomo = [...msgs].reverse().find((m) => m.kind === "momo");
     if (seen.current === null) seen.current = lastMomo?.id ?? 0;
     else if (lastMomo && lastMomo.id > seen.current) { seen.current = lastMomo.id; setToast(lastMomo); setTimeout(() => setToast(null), 8000); }
-    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    { const el = end.current?.parentElement; el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); };
   }, [msgs]);
 
   const wa = (msgs ?? []).filter((m) => m.kind === "whatsapp");

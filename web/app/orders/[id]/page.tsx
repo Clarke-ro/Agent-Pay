@@ -65,7 +65,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                 return (
                   <li key={s.label} className="relative">
                     <span className="absolute -left-9 top-0.5 grid h-[23px] w-[23px] place-items-center">
-                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#0e5a3a" : active ? "#c39a3d" : "#e7e5df" }}
+                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#3fcf8e" : active ? "#e0b45a" : "rgba(255,255,255,0.14)" }}
                         className="h-[11px] w-[11px] rounded-full" />
                       {(active || (done && i === r - 1)) && <span className={`absolute inset-0 animate-ping rounded-full ${active ? "bg-gold/30" : "bg-accent/20"}`} style={{ animationIterationCount: active ? "infinite" : 2 }} />}
                     </span>
@@ -80,9 +80,9 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
           <div className="mt-8 flex flex-wrap gap-3 border-t border-line pt-6">
             <Press onClick={() => act("ship")} disabled={o.status !== "paid" || !!busy} className="btn-quiet">{busy === "ship" ? "Marking shipped" : "Seller · mark shipped"}</Press>
             <Press onClick={() => act("confirm")} disabled={!["paid", "shipped"].includes(o.status) || !!busy} className="btn-accent">{busy === "confirm" ? "Releasing escrow" : "Buyer · confirm delivery"}</Press>
-            {["paid", "shipped"].includes(o.status) && <Press onClick={() => act("refund")} disabled={!!busy} className="btn text-clay hover:bg-[#fbeae6]">Refund buyer</Press>}
+            {["paid", "shipped"].includes(o.status) && <Press onClick={() => act("refund")} disabled={!!busy} className="btn text-clay hover:bg-clay/10">Refund buyer</Press>}
           </div>
-          {err && <p className="mt-4 rounded-lg bg-[#fbeae6] p-3 text-[13px] text-clay">{err}</p>}
+          {err && <p className="mt-4 rounded-lg bg-clay/10 p-3 text-[13px] text-clay">{err}</p>}
 
           <AnimatePresence>
             {credit && (

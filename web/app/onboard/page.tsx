@@ -34,7 +34,7 @@ export default function Onboard() {
   const [listing, setListing] = useState<string | null>(null);
   const [products, setProducts] = useState<any[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => { scroller.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, typing]);
+  useEffect(() => { { const el = scroller.current?.parentElement; el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }; }, [msgs, typing]);
 
   async function send(text: string, photo?: string) {
     if (!text.trim() || typing) return;
@@ -83,7 +83,7 @@ export default function Onboard() {
             <ul className="space-y-2">
               <AnimatePresence initial={false}>
                 {products.map((p, i) => (
-                  <motion.li key={p.name + i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 rounded-xl bg-paper p-2.5">
+                  <motion.li key={p.name + i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 rounded-xl bg-soft p-2.5">
                     <Swatch seed={`efua-${i + 1}`} className="h-10 w-10 rounded-lg" />
                     <span className="text-[14px] font-medium">{p.name}</span>
                     <span className="ml-auto text-right text-[13px] tabular-nums"><span className="font-medium">GH₵ {p.priceGhs}</span><span className="block text-[11px] text-muted">{p.priceUsdc} USDC</span></span>
@@ -96,9 +96,9 @@ export default function Onboard() {
 
         <AnimatePresence>
           {listing && (
-            <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="flex items-center justify-between gap-4 rounded-2xl bg-ink p-5 text-white">
-              <div><div className="text-[15px] font-semibold">The shop is live</div><div className="text-[13px] text-white/60">Agents can now find it with search_products.</div></div>
-              <Link href={`/sellers/${listing}`} className="btn bg-white text-ink hover:bg-white/90">Open listing</Link>
+            <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="flex items-center justify-between gap-4 rounded-2xl bg-ink p-5 text-paper">
+              <div><div className="text-[15px] font-semibold">The shop is live</div><div className="text-[13px] text-paper/60">Agents can now find it with search_products.</div></div>
+              <Link href={`/sellers/${listing}`} className="btn bg-paper text-ink hover:bg-black">Open listing</Link>
             </motion.div>
           )}
         </AnimatePresence>
