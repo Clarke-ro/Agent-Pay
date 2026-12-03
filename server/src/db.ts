@@ -74,11 +74,11 @@ export const repo = {
     db.prepare(`INSERT INTO products (id,sellerId,name,description,priceGhs,priceUsdc,imageUrl)
       VALUES (@id,@sellerId,@name,@description,@priceGhs,@priceUsdc,@imageUrl)`).run(p),
   search: (q: string, maxUsdc?: number) => {
-    const like = `%${q.toLowerCase()}%`;
     const rows = db.prepare(`SELECT p.*, s.name AS sellerName, s.town AS sellerTown FROM products p
-      JOIN sellers s ON s.id=p.sellerId WHERE s.active=1 AND (lower(p.name) LIKE ? OR lower(p.description) LIKE ? OR lower(s.name) LIKE ?)
-      ORDER BY p.priceGhs DESC`).all(like, like, like) as any[];
-    return maxUsdc ? rows.filter((r) => Number(r.priceUsdc) <= maxUsdc) : rows;
+      JOIN sellers s ON s.id=p.sellerId WHERE s.active=1 ORDER BY p.priceGhs DESC`).all() as any[];
+    const terms = q.toLowerCase().split(/\s+/).filter((t) => t.length > 1);
+    const hay = (r: any) => `${r.name} ${r.description} ${r.sellerName} ${r.sellerTown}`.toLowerCase();
+    return rows.filter((r) => terms.every((t) => hay(r).includes(t)) && (!maxUsdc || Number(r.priceUsdc) <= maxUsdc));
   },
   order: (id: string) => {
     const r = db.prepare("SELECT * FROM orders WHERE id=?").get(id);
