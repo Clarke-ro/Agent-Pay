@@ -40,11 +40,11 @@ async function ensureAccount(name: string, envKey: string) {
   let secret = getEnv(envKey);
   if (!secret) { secret = Keypair.random().secret(); setEnv(envKey, secret); }
   const k = Keypair.fromSecret(secret);
-  try { await horizon.loadAccount(k.publicKey()); console.log(`✓ ${name} exists ${k.publicKey()}`); }
+  try { await horizon.loadAccount(k.publicKey()); console.log(`- ${name} exists ${k.publicKey()}`); }
   catch {
     const r = await fetch(`https://friendbot.stellar.org/?addr=${k.publicKey()}`);
     if (!r.ok) throw new Error(`friendbot failed for ${name}: ${r.status} ${await r.text()}`);
-    console.log(`✓ ${name} funded by friendbot ${k.publicKey()}`);
+    console.log(`- ${name} funded by friendbot ${k.publicKey()}`);
   }
   return k;
 }
@@ -61,7 +61,7 @@ async function ensureTrustline(name: string, k: Keypair) {
   const acc = await horizon.loadAccount(k.publicKey());
   if (acc.balances.some((b: any) => b.asset_code === config.usdcCode && b.asset_issuer === config.usdcIssuer)) return;
   const h = await submit(k, [Operation.changeTrust({ asset: usdc() })]);
-  console.log(`✓ ${name} USDC trustline tx ${h}`);
+  console.log(`- ${name} USDC trustline tx ${h}`);
 }
 
 function cli(args: string[]) {
@@ -82,25 +82,25 @@ async function main() {
     const h = await submit(buyer, [Operation.pathPaymentStrictReceive({
       sendAsset: Asset.native(), sendMax: "2000", destination: buyer.publicKey(), destAsset: usdc(), destAmount: need, path: [],
     })]);
-    console.log(`✓ buyer bought ${need} testnet USDC on the DEX, tx ${h}`);
+    console.log(`- buyer bought ${need} testnet USDC on the DEX, tx ${h}`);
   }
   console.log(`  buyer USDC balance: ${await usdcBalance(buyer.publicKey())}`);
 
   // USDC Stellar Asset Contract (SAC)
   const sacId = usdc().contractId(config.passphrase);
-  try { cli(["contract", "asset", "deploy", "--asset", `${config.usdcCode}:${config.usdcIssuer}`, "--source-account", platform.secret(), "--network", "testnet"]); console.log("✓ deployed USDC SAC"); }
+  try { cli(["contract", "asset", "deploy", "--asset", `${config.usdcCode}:${config.usdcIssuer}`, "--source-account", platform.secret(), "--network", "testnet"]); console.log("- deployed USDC SAC"); }
   catch { /* already deployed */ }
   setEnv("USDC_SAC_CONTRACT_ID", sacId);
-  console.log(`✓ USDC SAC ${sacId}`);
+  console.log(`- USDC SAC ${sacId}`);
 
   if (!getEnv("ESCROW_CONTRACT_ID") || process.env.REDEPLOY === "1") {
     const wasm = path.join(ROOT, "contracts/target/wasm32v1-none/release/agentpay_escrow.wasm");
     if (!fs.existsSync(wasm)) throw new Error(`build the contract first: cd contracts && stellar contract build (${wasm})`);
     const id = cli(["contract", "deploy", "--wasm", wasm, "--source-account", platform.secret(), "--network", "testnet"]).split("\n").pop()!.trim();
-    console.log(`✓ escrow deployed ${id}`);
+    console.log(`- escrow deployed ${id}`);
     cli(["contract", "invoke", "--id", id, "--source-account", platform.secret(), "--network", "testnet", "--send", "yes", "--",
       "init", "--admin", platform.publicKey(), "--usdc", sacId, "--payout", payout.publicKey(), "--timeout_secs", String(config.escrowTimeoutSecs)]);
-    console.log("✓ escrow initialised");
+    console.log("- escrow initialised");
     setEnv("ESCROW_CONTRACT_ID", id);
   }
   console.log(`\nDone. Escrow: https://stellar.expert/explorer/testnet/contract/${getEnv("ESCROW_CONTRACT_ID")}`);

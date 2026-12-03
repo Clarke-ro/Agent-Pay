@@ -46,7 +46,7 @@ export async function markPaid(id: string, txHash: string) {
   const { escrowRef, lockTx } = await escrow.verifyAndLock(o, txHash.toLowerCase());
   const next = repo.updateOrder(id, { status: "paid", escrowRef, tx: { pay: txHash.toLowerCase(), ...(lockTx ? { lock: lockTx } as any : {}) } });
   const p = repo.product(o.productId)!;
-  whatsapp(o.sellerId, `🛒 New order from an AI agent: ${p.name} x1, ${ghs(o.amountGhs)}.${o.deliverTo ? ` Deliver to: ${o.deliverTo}.` : ""} Order ${o.id}. ${o.amountUsdc} USDC is locked in escrow. Reply SHIPPED when it's on the way.`);
+  whatsapp(o.sellerId, `New order from an AI agent: ${p.name} x1, ${ghs(o.amountGhs)}.${o.deliverTo ? ` Deliver to: ${o.deliverTo}.` : ""} Order ${o.id}. ${o.amountUsdc} USDC is locked in escrow. Reply SHIPPED when it's on the way.`);
   emit("order.paid", { orderId: id, txHash });
   return view(next);
 }
@@ -57,7 +57,7 @@ export function markShipped(id: string) {
   if (o.status !== "paid") throw new HttpError(409, `order is ${o.status}`);
   const next = repo.updateOrder(id, { status: "shipped", shippedAt: new Date().toISOString() });
   whatsapp(o.sellerId, "SHIPPED", "in");
-  whatsapp(o.sellerId, `👍 Marked as shipped. We'll pay you as soon as the buyer confirms delivery.`);
+  whatsapp(o.sellerId, `Marked as shipped. We'll pay you as soon as the buyer confirms delivery.`);
   emit("order.shipped", { orderId: id });
   return view(next);
 }
@@ -70,7 +70,7 @@ export async function confirmDelivery(id: string) {
   let next = repo.updateOrder(id, { status: "released", releasedAt: new Date().toISOString(), tx: { release: hash } });
   emit("order.released", { orderId: id, txHash: hash, confirmedBy });
   const credit = await recordRelease(o.sellerId, id, hash);
-  whatsapp(o.sellerId, `📈 Credit passport updated: score ${credit.score} (${credit.ordersCompleted} verified orders on Stellar).`);
+  whatsapp(o.sellerId, `Credit passport updated: score ${credit.score} (${credit.ordersCompleted} verified orders on Stellar).`);
   emit("credit.updated", { sellerId: o.sellerId, score: credit.score });
   await startPayout(next);
   next = repo.order(id)!;

@@ -19,7 +19,7 @@ export async function startPayout(order: Order) {
     repo.updateOrder(order.id, { status: "paid_out" });
     const txid = `MP${Date.now().toString().slice(-10)}`;
     momoSms(seller.id, `You have received ${ghs(order.amountGhs)} from AGENTPAY. Ref: ${order.id}. Transaction ID: ${txid}. Your new balance is available.`);
-    whatsapp(seller.id, `✅ ${ghs(order.amountGhs)} sent to your MoMo (${seller.momoNumber}). Order ${order.id} complete.`);
+    whatsapp(seller.id, `${ghs(order.amountGhs)} sent to your MoMo (${seller.momoNumber}). Order ${order.id} complete.`);
     emit("payout.completed", { orderId: order.id, amountGhs: order.amountGhs, ref, txid });
   }, 3000);
 }

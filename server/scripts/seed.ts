@@ -17,7 +17,7 @@ if (!repo.seller(SELLER_ID)) {
   repo.insertSeller({ id: SELLER_ID, name: "Ama's Kente", town: "Kumasi", momoNumber: "+233241234567", chatChannel: "whatsapp", chatId: "whatsapp:+233241234567", country: "GH", currency: "GHS", active: true, createdAt: new Date().toISOString() });
 }
 for (const p of products) {
-  if (!repo.product(p.id)) repo.insertProduct({ id: p.id, sellerId: SELLER_ID, name: p.name, description: p.description, priceGhs: p.priceGhs, priceUsdc: usdc(p.priceGhs), imageUrl: `${config.webUrl}/products/${p.img}` });
+  if (!repo.product(p.id)) repo.insertProduct({ id: p.id, sellerId: SELLER_ID, name: p.name, description: p.description, priceGhs: p.priceGhs, priceUsdc: usdc(p.priceGhs), imageUrl: "" /* no stock/AI imagery: real seller photos come from WhatsApp */ });
 }
 console.log(`Seeded ${SELLER_ID} with ${repo.productsBySeller(SELLER_ID).length} products:`);
 for (const p of repo.productsBySeller(SELLER_ID)) console.log(`  ${p.id}  ${p.name}  GH₵ ${p.priceGhs} = ${p.priceUsdc} USDC`);

@@ -25,34 +25,34 @@ async function main() {
   console.log(`Buyer USDC ${buyerBefore} | Payout USDC ${payoutBefore}`);
 
   const before = await call("GET", `/api/sellers/${SELLER}/credit`);
-  console.log(`\n① Credit score BEFORE: ${before.score} (orders on-chain: ${before.ordersCompleted}, volume ${before.volumeUsdc} USDC, source ${before.source})`);
+  console.log(`\n[1] Credit score BEFORE: ${before.score} (orders on-chain: ${before.ordersCompleted}, volume ${before.volumeUsdc} USDC, source ${before.source})`);
 
   const hits = await call("GET", `/api/products/search?q=kente&maxUsdc=80`);
   const p = hits.find((h: any) => h.sellerId === SELLER) ?? hits[0];
-  console.log(`② search_products("kente", ≤80 USDC) → ${hits.length} hits; picking ${p.name} from ${p.sellerName}, ${p.sellerTown} — GH₵ ${p.priceGhs} = ${p.priceUsdc} USDC`);
+  console.log(`[2] search_products("kente", <=80 USDC) → ${hits.length} hits; picking ${p.name} from ${p.sellerName}, ${p.sellerTown} — GH₵ ${p.priceGhs} = ${p.priceUsdc} USDC`);
 
   const { order, payment } = await call("POST", "/api/orders", { productId: p.id, buyerAddress: buyer.publicKey(), deliverTo: "Mum, Adum, Kumasi" });
-  console.log(`③ Order ${order.id} created (status ${order.status}); pay ${payment.amount} USDC to ${payment.payTo} via ${payment.method}`);
+  console.log(`[3] Order ${order.id} created (status ${order.status}); pay ${payment.amount} USDC to ${payment.payTo} via ${payment.method}`);
 
   const payHash = await escrow.buyerPay(buyer, { ...order, tx: {} });
-  console.log(`④ Buyer agent paid into escrow: ${explorer("tx", payHash)}`);
+  console.log(`[4] Buyer agent paid into escrow: ${explorer("tx", payHash)}`);
   const paid = await call("POST", `/api/orders/${order.id}/pay`, { txHash: payHash });
   console.log(`   server verified on-chain → status ${paid.status}, escrowRef ${paid.escrowRef}`);
 
   const shipped = await call("POST", `/api/orders/${order.id}/ship`);
-  console.log(`⑤ Seller marked shipped → status ${shipped.status}`);
+  console.log(`[5] Seller marked shipped → status ${shipped.status}`);
 
   const conf = await call("POST", `/api/orders/${order.id}/confirm`);
-  console.log(`⑥ Buyer confirmed delivery → escrow released: ${explorer("tx", conf.tx.release)} (signed by ${conf.confirmedBy === buyer.publicKey() ? "buyer" : "admin"})`);
+  console.log(`[6] Buyer confirmed delivery → escrow released: ${explorer("tx", conf.tx.release)} (signed by ${conf.confirmedBy === buyer.publicKey() ? "buyer" : "admin"})`);
 
   let final = conf;
   for (let i = 0; i < 10 && final.status !== "paid_out"; i++) { await sleep(1000); final = await call("GET", `/api/orders/${order.id}`); }
-  console.log(`⑦ Payout: status ${final.status} (mock SEP-24 ref ${final.tx.payout})`);
+  console.log(`[7] Payout: status ${final.status} (mock SEP-24 ref ${final.tx.payout})`);
   const msgs = await call("GET", `/api/sellers/${SELLER}/messages`);
-  for (const m of msgs.slice(-4)) console.log(`   [${m.kind}${m.direction === "in" ? " ← seller" : ""}] ${m.text}`);
+  for (const m of msgs.slice(-4)) console.log(`   [${m.kind}${m.direction === "in" ? " <- seller" : ""}] ${m.text}`);
 
   const after = await call("GET", `/api/sellers/${SELLER}/credit`);
-  console.log(`\n⑧ Credit score AFTER: ${after.score} (orders on-chain: ${after.ordersCompleted}, volume ${after.volumeUsdc} USDC, limit ${after.creditLimitUsdc} USDC) — was ${before.score}`);
+  console.log(`\n[8] Credit score AFTER: ${after.score} (orders on-chain: ${after.ordersCompleted}, volume ${after.volumeUsdc} USDC, limit ${after.creditLimitUsdc} USDC) — was ${before.score}`);
   console.log(`   attestation sha256: ${after.history.at(-1)?.attestation}`);
   console.log(`\nBuyer USDC ${buyerBefore} → ${await usdcBalance(buyer.publicKey())} | Payout USDC ${payoutBefore} → ${await usdcBalance(payoutKp().publicKey())}`);
   console.log(`Order page: ${config.webUrl}/orders/${order.id}`);

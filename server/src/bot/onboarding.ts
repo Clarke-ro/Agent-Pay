@@ -27,7 +27,7 @@ export function handleMessage(chatId: string, text: string, imageUrl?: string): 
 
   if (/^(hi|hello|start|restart)$/i.test(t) || state === "new" || state === "live" && /^(hi|hello)$/i.test(t)) {
     data.products = []; delete data.sellerId;
-    return reply("name", "Welcome to AgentPay! 👋 What's your shop name?");
+    return reply("name", "Welcome to AgentPay. What's your shop name?");
   }
   switch (state) {
     case "name": data.name = t; return reply("town", "Which town are you in?");
@@ -41,7 +41,7 @@ export function handleMessage(chatId: string, text: string, imageUrl?: string): 
       }
       const p = extractProduct(t);
       if (!p) return reply("products", "I couldn't read a price. Try a caption like: Kente, 6 yards, 950 cedis");
-      data.products.push({ ...p, imageUrl: imageUrl || `${config.webUrl}/products/kente-6yd.svg` });
+      data.products.push({ ...p, imageUrl: imageUrl || "" });
       return reply("products", `Added: ${p.name} — GH₵ ${p.priceGhs} (≈ ${p.priceUsdc} USDC). Next photo or DONE?`);
     }
     case "confirm": {
@@ -50,7 +50,7 @@ export function handleMessage(chatId: string, text: string, imageUrl?: string): 
       repo.insertSeller({ id: sellerId, name: data.name!, town: data.town!, momoNumber: data.momo!, chatChannel: "whatsapp", chatId, country: "GH", currency: "GHS", active: true, createdAt: new Date().toISOString() });
       for (const p of data.products) repo.insertProduct({ id: `prd_${nid()}`, sellerId, ...p });
       data.sellerId = sellerId;
-      return reply("live", `You're live! 🎉 AI shopping agents can now find and pay you.\nListing: ${config.webUrl}/sellers/${sellerId}`);
+      return reply("live", `You're live. AI shopping agents can now find and pay you.\nListing: ${config.webUrl}/sellers/${sellerId}`);
     }
     default: return reply(state, "Type HI to set up a new shop.");
   }
