@@ -6,7 +6,7 @@ import { usePoll } from "../../lib/usePoll";
 import { post, ghs, short } from "../../lib/api";
 import { StatusPill } from "../../components/StatusPill";
 import { CountUp, Press } from "../../components/Motion";
-import { Swatch } from "../../components/Swatch";
+import { ProductVisual } from "../../components/ProductVisual";
 
 const STEPS = [
   { label: "Paid into escrow", sub: "USDC locked in the Soroban escrow contract" },
@@ -102,7 +102,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
         <div className="space-y-6">
           <div className="panel overflow-hidden">
-            <Swatch seed={o.productId} className="h-28 w-full" />
+            <ProductVisual src={o.product?.imageUrl} seed={o.productId} alt={o.product?.name ?? ""} className="h-28 w-full" />
             <div className="p-6">
               <h2 className="mb-4 text-[15px] font-semibold">On-chain proof</h2>
               <dl className="space-y-4 text-[13px]">

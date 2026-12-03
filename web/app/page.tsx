@@ -5,9 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api, post, ghs, short, DEMO_SELLER, EASE } from "./lib/api";
 import { CountUp, Item, Press, Stagger } from "./components/Motion";
-import { Swatch } from "./components/Swatch";
+import { ProductVisual } from "./components/ProductVisual";
+import { HeroPhone } from "./components/HeroPhone";
 
-type Hit = { id: string; name: string; description: string; priceGhs: number; priceUsdc: string; sellerId: string; sellerName: string; sellerTown: string };
+type Hit = { id: string; name: string; description: string; priceGhs: number; priceUsdc: string; imageUrl?: string; sellerId: string; sellerName: string; sellerTown: string };
 type Step = { label: string; detail?: string; href?: string; state: "wait" | "run" | "done" | "fail" };
 
 const PLAN = ["Search agent-ready sellers", "Check price against your budget", "Create order with the seller", "Sign USDC payment into escrow", "Verify escrow on Stellar"];
@@ -57,7 +58,7 @@ export default function Home() {
   return (
     <div className="space-y-28">
       {/* Hero */}
-      <section className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+      <section className="grid items-center gap-12 lg:grid-cols-[1.05fr_minmax(0,420px)] lg:gap-16">
         <Stagger className="space-y-7" gap={0.09}>
           <Item><div className="eyebrow">Stellar Buildathon 2026 · Accra</div></Item>
           <Item>
@@ -72,10 +73,22 @@ export default function Home() {
               <Link href={`/passport/${DEMO_SELLER}`} className="btn-quiet">Credit passport{credit ? <span className="tabular-nums text-muted">· {credit.score}</span> : null}</Link>
             </div>
           </Item>
+          <Item>
+            <p className="max-w-sm text-[13px] leading-relaxed text-muted">Watch a sale play out on the seller&apos;s phone: an AI agent orders, the payment sits in escrow, she ships, the buyer confirms, and cedis arrive on MoMo.</p>
+          </Item>
         </Stagger>
 
-        {/* Agent console */}
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
+        <HeroPhone />
+      </section>
+
+      {/* Live buyer agent — same loop, for real, on Stellar testnet */}
+      <section className="grid items-start gap-8 lg:grid-cols-[1fr_1.15fr]">
+        <div className="space-y-3 lg:pt-6">
+          <div className="eyebrow">Try it</div>
+          <h2 className="display text-[40px] leading-[1.02] sm:text-[48px]">Approve a purchase. The agent pays into escrow.</h2>
+          <p className="max-w-md text-[15px] leading-relaxed text-muted">This is not a mock of the payment. The agent signs real testnet USDC into the Soroban escrow contract. You can open the transaction on stellar.expert afterwards.</p>
+        </div>
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: EASE }}
           className="panel relative overflow-hidden shadow-[0_30px_60px_-30px_rgba(0,0,0,.25)]">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <span className="text-[13px] font-medium">Buyer&apos;s agent</span>
@@ -163,7 +176,7 @@ export default function Home() {
             <Item key={p.id}>
               <motion.div whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }}
                 className="panel group flex h-full flex-col overflow-hidden transition-shadow duration-300 hover:shadow-[0_24px_50px_-24px_rgba(0,0,0,.25)]">
-                <div className="overflow-hidden"><Swatch seed={p.id} className="aspect-[5/4] w-full transition-transform duration-700 ease-out group-hover:scale-[1.04]" /></div>
+                <div className="overflow-hidden"><ProductVisual src={p.imageUrl} seed={p.id} alt={p.name} className="aspect-[5/4] w-full" imgClassName="transition-transform duration-700 ease-out group-hover:scale-[1.04]" /></div>
                 <div className="flex flex-1 flex-col p-5">
                   <div className="text-[12px] text-muted">{p.sellerName} · {p.sellerTown}</div>
                   <div className="mt-1 text-[16px] font-semibold">{p.name}</div>

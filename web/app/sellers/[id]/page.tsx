@@ -5,7 +5,7 @@ import { use } from "react";
 import { usePoll } from "../../lib/usePoll";
 import { ghs } from "../../lib/api";
 import { Item, Stagger } from "../../components/Motion";
-import { Swatch } from "../../components/Swatch";
+import { ProductVisual } from "../../components/ProductVisual";
 
 export default function SellerListing({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -32,7 +32,7 @@ export default function SellerListing({ params }: { params: Promise<{ id: string
         {data.products.map((p: any) => (
           <Item key={p.id}>
             <motion.div whileHover={{ y: -4 }} className="panel group overflow-hidden">
-              <div className="overflow-hidden"><Swatch seed={p.id} className="aspect-[5/4] w-full transition-transform duration-700 group-hover:scale-[1.04]" /></div>
+              <div className="overflow-hidden"><ProductVisual src={p.imageUrl} seed={p.id} alt={p.name} className="aspect-[5/4] w-full" imgClassName="transition-transform duration-700 group-hover:scale-[1.04]" /></div>
               <div className="p-5">
                 <div className="text-[16px] font-semibold">{p.name}</div>
                 <div className="mt-1 text-[14px] tabular-nums text-muted">{ghs(p.priceGhs)} · {p.priceUsdc} USDC</div>

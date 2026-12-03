@@ -81,3 +81,12 @@ Tools: `search_products`, `get_product`, `buy_product`, `get_order`.
 | Product extraction | `EXTRACT_MODE=text`: parses captions like "Kente, 6 yards, 950 cedis". No vision LLM. Product visuals are CSS patterns, not photos |
 | Anchor payout + MoMo | **Mocked** (`PAYOUT_MODE=mock`, `MOMO_MODE=sim`): USDC lands in the payout account on-chain; the cedi conversion and MoMo credit are simulated |
 | Seller registry contract | Not built (`REGISTRY_MODE=db`) |
+
+
+### Photo credit
+The photograph of kente cloth used on the homepage hero and for “Kente cloth, 6 yards” in the catalog is a real photograph, not generated:
+
+- File: [Ewe kente stripes, Ghana.jpg](https://commons.wikimedia.org/wiki/File:Ewe_kente_stripes,_Ghana.jpg) on Wikimedia Commons
+- Photographer: [ZSM](https://commons.wikimedia.org/wiki/User:ZSM) (own work), 26 March 2008
+- License: [Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)](https://creativecommons.org/licenses/by-sa/3.0/)
+- Changes made: resized and lightly cropped for the web catalog and the in-chat product card (`web/public/photos/`). A copy of this notice also lives in `web/public/photos/ATTRIBUTION.txt`.
