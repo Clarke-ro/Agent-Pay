@@ -46,9 +46,13 @@ export function handleMessage(chatId: string, text: string, imageUrl?: string): 
     }
     case "confirm": {
       if (!/^ok$/i.test(t)) return reply("confirm", "Reply OK to go live, or HI to start again.");
-      const sellerId = `sel_${nid()}`;
-      repo.insertSeller({ id: sellerId, name: data.name!, town: data.town!, momoNumber: data.momo!, chatChannel: "whatsapp", chatId, country: "GH", currency: "GHS", active: true, createdAt: new Date().toISOString() });
+      // Re-onboarding a shop with the same name updates it instead of adding a duplicate (rehearsals).
+      const existing = repo.sellerByName(data.name!);
+      const seller = { id: existing?.id ?? `sel_${nid()}`, name: data.name!, town: data.town!, momoNumber: data.momo!, chatChannel: "whatsapp" as const, chatId, country: "GH" as const, currency: "GHS" as const, active: true, createdAt: existing?.createdAt ?? new Date().toISOString() };
+      if (existing) { repo.updateSeller(seller); repo.hideProductsBySeller(seller.id); } else repo.insertSeller(seller);
+      const sellerId = seller.id;
       for (const p of data.products) repo.insertProduct({ id: `prd_${nid()}`, sellerId, ...p });
+      repo.setSetting("featuredSeller", sellerId);
       data.sellerId = sellerId;
       return reply("live", `You're live. AI shopping agents can now find and pay you.\nListing: ${config.webUrl}/sellers/${sellerId}`);
     }

@@ -12,7 +12,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen">
+      <body className="min-h-screen overflow-x-clip">
         <Providers>
           <Nav />
           <main className="mx-auto max-w-6xl px-5 py-10 sm:py-14 [&:has([data-landing])]:max-w-none [&:has([data-landing])]:p-0">{children}</main>

@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { config, explorer } from "./config.js";
-import { repo } from "./db.js";
+import { repo, featuredSellerId, DEFAULT_SELLER } from "./db.js";
 import { subscribe } from "./events.js";
 import { confirmDelivery, createOrder, HttpError, markPaid, markShipped, refund, view } from "./orders.js";
 import { getCredit } from "./credit/index.js";
@@ -43,6 +43,19 @@ app.get("/api/products/search", h((req) => {
   return repo.search(q, max);
 }));
 app.get("/api/sellers", h(() => repo.sellers()));
+
+// Which seller the demo pages show (the last one onboarded, else the seeded seller).
+const featuredView = () => {
+  const s = repo.seller(featuredSellerId())!;
+  return { sellerId: s.id, name: s.name, town: s.town, isDefault: s.id === DEFAULT_SELLER };
+};
+app.get("/api/demo", h(() => featuredView()));
+app.post("/api/demo/featured", h((req) => {
+  const id = String(req.body?.sellerId ?? DEFAULT_SELLER);
+  if (!repo.seller(id)) throw new HttpError(404, "seller not found");
+  repo.setSetting("featuredSeller", id);
+  return featuredView();
+}));
 app.get("/api/sellers/:id", h((req) => {
   const s = repo.seller(req.params.id); if (!s) throw new HttpError(404, "seller not found");
   const { momoNumber, chatId, ...pub } = s; return pub;

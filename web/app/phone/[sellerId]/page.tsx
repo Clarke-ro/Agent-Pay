@@ -55,8 +55,8 @@ export default function SellerPhone({ params }: { params: Promise<{ sellerId: st
       </motion.div>
 
       <Stagger className="space-y-8 lg:pt-6">
-        <Item><div className="eyebrow">Seller view</div></Item>
-        <Item><h1 className="headline text-gradient text-[44px] sm:text-[64px]">{seller?.name ?? "The seller"}&apos;s phone.</h1></Item>
+        <Item><div className="eyebrow">Seller&apos;s phone</div></Item>
+        <Item><h1 className="headline text-gradient text-[44px] sm:text-[64px]">{seller?.name ?? "The seller"}</h1></Item>
         <Item><p className="max-w-lg text-[16px] leading-relaxed text-muted">Nothing new to install. Order alerts arrive on WhatsApp, and the payout lands as an ordinary mobile money credit in cedis.</p></Item>
         <Item>
           <div className="panel overflow-hidden">

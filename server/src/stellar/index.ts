@@ -52,6 +52,18 @@ export function serializeFor<T>(signer: Keypair, task: () => Promise<T>): Promis
   return run;
 }
 
+/** Sign + submit a classic (Horizon) transaction, queued per account. */
+export function submitClassic(signer: Keypair, ops: xdr.Operation[]) {
+  return serializeFor(signer, async () => {
+    const acc = await horizon.loadAccount(signer.publicKey());
+    const b = new TransactionBuilder(acc, { fee: BASE_FEE, networkPassphrase: config.passphrase }).setTimeout(60);
+    ops.forEach((o) => b.addOperation(o));
+    const tx = b.build();
+    tx.sign(signer);
+    return (await horizon.submitTransaction(tx)).hash as string;
+  });
+}
+
 /** Sign + submit a Soroban contract call and wait for the result. */
 export function invoke(signer: Keypair, contractId: string, method: string, args: xdr.ScVal[]) {
   return serializeFor(signer, () => invokeNow(signer, contractId, method, args));
