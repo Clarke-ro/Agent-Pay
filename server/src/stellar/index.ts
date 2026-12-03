@@ -37,8 +37,27 @@ export const sv = {
   u64: (v: number | bigint) => nativeToScVal(BigInt(v), { type: "u64" }),
 };
 
+/**
+ * Run transactions from the same account one at a time.
+ * Every Stellar transaction uses its account's next sequence number; two built at
+ * once from the same wallet get the same number and the network drops one.
+ */
+const queues = new Map<string, Promise<unknown>>();
+export function serializeFor<T>(signer: Keypair, task: () => Promise<T>): Promise<T> {
+  const key = signer.publicKey();
+  const run = (queues.get(key) ?? Promise.resolve()).catch(() => {}).then(task);
+  const tail = run.catch(() => {});
+  queues.set(key, tail);
+  tail.then(() => { if (queues.get(key) === tail) queues.delete(key); });
+  return run;
+}
+
 /** Sign + submit a Soroban contract call and wait for the result. */
-export async function invoke(signer: Keypair, contractId: string, method: string, args: xdr.ScVal[]) {
+export function invoke(signer: Keypair, contractId: string, method: string, args: xdr.ScVal[]) {
+  return serializeFor(signer, () => invokeNow(signer, contractId, method, args));
+}
+
+async function invokeNow(signer: Keypair, contractId: string, method: string, args: xdr.ScVal[]) {
   const account = await soroban.getAccount(signer.publicKey());
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.passphrase })
     .addOperation(new Contract(contractId).call(method, ...args))

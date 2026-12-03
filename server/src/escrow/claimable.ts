@@ -1,19 +1,21 @@
 import { Claimant, Memo, Operation, TransactionBuilder, BASE_FEE } from "@stellar/stellar-sdk";
 import { config } from "../config.js";
-import { horizon, usdc, platformKp, payoutKp } from "../stellar/index.js";
+import { horizon, usdc, platformKp, payoutKp, serializeFor } from "../stellar/index.js";
 import type { Keypair } from "@stellar/stellar-sdk";
 import type { EscrowDriver } from "./types.js";
 
 // Fallback (BUILD.md §7.3): buyer pays the platform account with memo = order id,
 // platform locks the funds in a claimable balance (payout unconditional, buyer after deadline+1d).
-async function submit(signer: Keypair, build: (b: TransactionBuilder) => TransactionBuilder, memo?: string) {
-  const acc = await horizon.loadAccount(signer.publicKey());
-  let b = new TransactionBuilder(acc, { fee: BASE_FEE, networkPassphrase: config.passphrase }).setTimeout(60);
-  if (memo) b = b.addMemo(Memo.text(memo.slice(0, 28)));
-  const tx = build(b).build();
-  tx.sign(signer);
-  const res = await horizon.submitTransaction(tx);
-  return res.hash;
+function submit(signer: Keypair, build: (b: TransactionBuilder) => TransactionBuilder, memo?: string) {
+  return serializeFor(signer, async () => {
+    const acc = await horizon.loadAccount(signer.publicKey());
+    let b = new TransactionBuilder(acc, { fee: BASE_FEE, networkPassphrase: config.passphrase }).setTimeout(60);
+    if (memo) b = b.addMemo(Memo.text(memo.slice(0, 28)));
+    const tx = build(b).build();
+    tx.sign(signer);
+    const res = await horizon.submitTransaction(tx);
+    return res.hash;
+  });
 }
 
 export const claimableEscrow: EscrowDriver = {
