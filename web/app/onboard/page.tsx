@@ -57,7 +57,7 @@ export default function Onboard() {
     <div className="grid items-start gap-14 lg:grid-cols-[1fr_400px]">
       <Stagger className="space-y-8 lg:pt-6">
         <Item><div className="eyebrow">Seller onboarding</div></Item>
-        <Item><h1 className="display text-[52px] leading-[1] sm:text-[64px]">Agent-ready in two minutes, on WhatsApp.</h1></Item>
+        <Item><h1 className="headline text-gradient text-[44px] sm:text-[64px]">Agent-ready in two minutes, on WhatsApp.</h1></Item>
         <Item><p className="max-w-lg text-[16px] leading-relaxed text-muted">No website, card machine or bank account. The seller chats with the AgentPay number, sends a photo and a price for each product, and her shop goes live for AI shopping agents.</p></Item>
 
         <Item>

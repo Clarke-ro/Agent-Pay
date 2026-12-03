@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { use, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { usePoll } from "../../lib/usePoll";
-import { post, ghs, short } from "../../lib/api";
+import { api, post, ghs, short } from "../../lib/api";
 import { StatusPill } from "../../components/StatusPill";
 import { CountUp, Press } from "../../components/Motion";
 import { ProductVisual } from "../../components/ProductVisual";
+import { EscrowVault, MomoNotification, ScoreJump } from "../../components/Moments";
 
 const STEPS = [
   { label: "Paid into escrow", sub: "USDC locked in the Soroban escrow contract" },
@@ -22,9 +23,18 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [credit, setCredit] = useState<any>(null);
+  const [momoAmt, setMomoAmt] = useState<number | null>(null);
+  const [before, setBefore] = useState<number | null>(null);
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (!o) return;
+    if (last.current && last.current !== o.status && o.status === "paid_out") { setMomoAmt(Number(o.amountGhs)); setTimeout(() => setMomoAmt(null), 7000); }
+    last.current = o.status;
+  }, [o?.status]);
 
   async function act(action: "ship" | "confirm" | "refund") {
     setBusy(action); setErr(null);
+    if (action === "confirm") api(`/api/sellers/${o.sellerId}/credit`).then((c: any) => setBefore(c.score)).catch(() => {});
     try { const r = await post(`/api/orders/${id}/${action}`); if (r.credit) setCredit(r.credit); await reload(); }
     catch (e: any) { setErr(e.message); } finally { setBusy(null); }
   }
@@ -40,7 +50,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="space-y-2">
           <div className="eyebrow">Order {o.id}</div>
-          <h1 className="display text-[48px] leading-none">{o.product?.name}</h1>
+          <h1 className="headline text-gradient text-[44px] sm:text-[56px]">{o.product?.name}</h1>
           <div className="text-[14px] text-muted">{o.seller?.name}, {o.seller?.town}{o.deliverTo ? ` · deliver to ${o.deliverTo}` : ""}</div>
         </div>
         <div className="text-right">
@@ -55,6 +65,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             <h2 className="text-[15px] font-semibold">Escrow timeline</h2>
             <span className="text-[12px] text-muted">updates live</span>
           </div>
+          <EscrowVault status={o.status} amount={Number(o.amountUsdc)} payHash={o.tx?.pay} payHref={o.links?.pay} releaseHash={o.tx?.release} releaseHref={o.links?.release} />
           <div className="relative pl-9">
             <div className="absolute bottom-3 left-[11px] top-3 w-px bg-line" />
             <motion.div className="absolute left-[11px] top-3 w-px origin-top bg-accent" initial={false}
@@ -84,20 +95,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
           </div>
           {err && <p className="mt-4 rounded-lg bg-clay/10 p-3 text-[13px] text-clay">{err}</p>}
 
-          <AnimatePresence>
-            {credit && (
-              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6 flex items-center justify-between gap-4 rounded-2xl bg-accent-soft p-5">
-                <div>
-                  <div className="text-[13px] text-accent">Credit passport updated</div>
-                  <div className="text-[14px] text-ink">{credit.ordersCompleted} verified order{credit.ordersCompleted === 1 ? "" : "s"} on Stellar</div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="text-[36px] font-semibold leading-none tabular-nums text-accent"><CountUp value={credit.score} /></div>
-                  <Link href={`/passport/${o.sellerId}`} className="btn-quiet">View</Link>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {credit && <ScoreJump from={before ?? Math.max(300, credit.score - 65)} to={credit.score} orders={credit.ordersCompleted} href={`/passport/${o.sellerId}`} />}
         </div>
 
         <div className="space-y-6">
@@ -127,6 +125,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
           </Link>
         </div>
       </div>
+      <div className="pointer-events-none fixed inset-x-0 top-16 z-50 mx-auto flex max-w-6xl justify-end px-5"><div className="pointer-events-auto w-full max-w-sm"><AnimatePresence>{momoAmt !== null && <MomoNotification amount={momoAmt} onClose={() => setMomoAmt(null)} />}</AnimatePresence></div></div>
     </div>
   );
 }

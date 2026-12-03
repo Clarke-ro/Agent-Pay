@@ -16,7 +16,7 @@ function Ring({ score }: { score: number }) {
     <div className="relative mx-auto aspect-square w-64">
       <svg viewBox="0 0 220 220" className="h-full w-full rotate-[135deg]">
         <circle cx="110" cy="110" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${C} ${2 * Math.PI * R}`} />
-        <motion.circle cx="110" cy="110" r={R} fill="none" stroke="#3fcf8e" strokeWidth="10" strokeLinecap="round" style={{ strokeDasharray: dash }} />
+        <motion.circle cx="110" cy="110" r={R} fill="none" stroke="#3fcf8e" strokeWidth="10" strokeLinecap="round" style={{ strokeDasharray: dash, filter: "drop-shadow(0 0 8px rgba(63,207,142,.55))" }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className="text-[64px] font-semibold leading-none tracking-tight tabular-nums"><CountUp value={score} duration={1.6} /></div>
@@ -38,7 +38,7 @@ export default function Passport({ params }: { params: Promise<{ sellerId: strin
     <div className="space-y-10">
       <Stagger className="max-w-3xl space-y-4">
         <Item><div className="eyebrow">Credit passport</div></Item>
-        <Item><h1 className="display text-[52px] leading-[1] sm:text-[64px]">{s?.name ?? "Seller"}</h1></Item>
+        <Item><h1 className="headline text-gradient text-[44px] sm:text-[64px]">{s?.name ?? "Seller"}</h1></Item>
         <Item><p className="text-[16px] leading-relaxed text-muted">Each order released by the escrow contract is counted on Stellar. A lender can recompute this score from the chain without trusting AgentPay&apos;s database.</p></Item>
       </Stagger>
 
@@ -68,7 +68,7 @@ export default function Passport({ params }: { params: Promise<{ sellerId: strin
                       <div className="mono truncate text-muted">attestation {short(h.attestation, 14)}</div>
                     </div>
                     <div className="text-right">
-                      <div className="rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-medium tabular-nums text-accent">+{h.score - prev}</div>
+                      <div className={`rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${h.score - prev >= 0 ? "bg-accent-soft text-accent" : "bg-clay/10 text-clay"}`}>{h.score - prev >= 0 ? "+" : "−"}{Math.abs(h.score - prev)}</div>
                       <div className="mt-1 text-[11px] text-muted">{new Date(h.createdAt).toLocaleDateString([], { day: "numeric", month: "short" })}</div>
                     </div>
                   </div>

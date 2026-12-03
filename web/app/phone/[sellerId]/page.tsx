@@ -4,6 +4,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { usePoll } from "../../lib/usePoll";
 import { api, post } from "../../lib/api";
 import { Bubble, Phone } from "../../components/Phone";
+import { MomoNotification } from "../../components/Moments";
 import { Item, Stagger } from "../../components/Motion";
 
 type M = { id: number; kind: "whatsapp" | "momo"; direction: "in" | "out"; text: string; createdAt: string };
@@ -33,15 +34,7 @@ export default function SellerPhone({ params }: { params: Promise<{ sellerId: st
   const overlay = (
     <AnimatePresence>
       {toast && (
-        <motion.div initial={{ y: -120, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -120, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 380, damping: 30 }} onClick={() => setToast(null)}
-          className="absolute inset-x-3 top-9 z-30 cursor-pointer rounded-[20px] bg-white/90 p-3.5 shadow-[0_20px_40px_-12px_rgba(0,0,0,.35)] ring-1 ring-black/5 backdrop-blur-xl">
-          <div className="mb-1 flex items-center gap-2 text-[11px] font-medium text-[#54656f]">
-            <span className="rounded-[5px] bg-momo px-1.5 py-0.5 text-[9px] font-bold text-black">MoMo</span>
-            MobileMoney <span className="ml-auto">now</span>
-          </div>
-          <div className="text-[13px] leading-snug text-[#111b21]">{toast.text}</div>
-        </motion.div>
+        <div className="absolute inset-x-3 top-9 z-30"><MomoNotification amount={Number(toast.text.match(/GH₵\s?([\d,]+)/)?.[1]?.replace(/,/g, "") ?? 0)} onClose={() => setToast(null)} /></div>
       )}
     </AnimatePresence>
   );
@@ -63,7 +56,7 @@ export default function SellerPhone({ params }: { params: Promise<{ sellerId: st
 
       <Stagger className="space-y-8 lg:pt-6">
         <Item><div className="eyebrow">Seller view</div></Item>
-        <Item><h1 className="display text-[52px] leading-[1] sm:text-[64px]">{seller?.name ?? "The seller"}&apos;s phone.</h1></Item>
+        <Item><h1 className="headline text-gradient text-[44px] sm:text-[64px]">{seller?.name ?? "The seller"}&apos;s phone.</h1></Item>
         <Item><p className="max-w-lg text-[16px] leading-relaxed text-muted">Nothing new to install. Order alerts arrive on WhatsApp, and the payout lands as an ordinary mobile money credit in cedis.</p></Item>
         <Item>
           <div className="panel overflow-hidden">

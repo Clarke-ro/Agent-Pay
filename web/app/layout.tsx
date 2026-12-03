@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="mx-auto max-w-6xl px-5 py-10 sm:py-14 [&:has([data-landing])]:max-w-none [&:has([data-landing])]:p-0">{children}</main>
           <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-8 text-xs text-muted">
             <span>Running on Stellar testnet. WhatsApp and MTN MoMo are simulated; no real money moves.</span>
-            <span className="display text-base text-ink/70">AgentPay</span>
+            <span className="text-[14px] font-semibold tracking-tight text-ink/70">AgentPay</span>
           </footer>
         </Providers>
       </body>

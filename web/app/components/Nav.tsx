@@ -18,7 +18,7 @@ export function Nav() {
     <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/75 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5">
         <Link href="/" className="flex items-baseline gap-2">
-          <span className="display text-[26px] leading-none">AgentPay</span>
+          <span className="text-[18px] font-semibold leading-none tracking-tight">AgentPay</span>
         </Link>
         <span className="hidden items-center gap-1.5 text-[11px] font-medium text-muted sm:flex">
           <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" /></span>

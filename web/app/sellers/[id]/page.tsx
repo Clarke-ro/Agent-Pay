@@ -18,7 +18,7 @@ export default function SellerListing({ params }: { params: Promise<{ id: string
       <Stagger className="flex flex-wrap items-end justify-between gap-6">
         <div className="space-y-3">
           <Item><div className="eyebrow">{data.seller.active ? "Agent-ready seller" : "Inactive"}</div></Item>
-          <Item><h1 className="display text-[56px] leading-none">{data.seller.name}</h1></Item>
+          <Item><h1 className="headline text-gradient text-[48px] sm:text-[56px]">{data.seller.name}</h1></Item>
           <Item><div className="text-[14px] text-muted">{data.seller.town}, Ghana · paid by MTN MoMo · {data.products.length} products</div></Item>
         </div>
         <Item>
