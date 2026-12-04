@@ -10,6 +10,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { sellerId, activeSeller, sellers, setSelectedSeller, backHref, incomingCount, shippedBuyerCount } = useWalletApp();
 
+  const isWelcome = pathname === "/welcome";
   const isHome = pathname === "/demo" || pathname === "/wallet";
   const isWhatsapp = pathname === "/onboard" || pathname.startsWith("/phone/");
   const isCatalog = pathname.startsWith("/sellers/");
@@ -21,13 +22,22 @@ export function WalletShell({ children }: { children: ReactNode }) {
   const isFullscreenChat = isWhatsapp || isShop;
 
   useEffect(() => {
-    const color = isWhatsapp ? "#0b5c4f" : isShop ? "#f4741c" : "#f5f4f0";
+    const m = pathname.match(/^\/(?:sellers|passport|phone)\/([^/]+)/);
+    if (m?.[1] && m[1] !== sellerId) setSelectedSeller(m[1]);
+  }, [pathname, sellerId, setSelectedSeller]);
+
+  useEffect(() => {
+    const color = isWelcome ? "#08090a" : isWhatsapp ? "#0b5c4f" : isShop ? "#f4741c" : "#f5f4f0";
     const meta = document.querySelector('meta[name="theme-color"]');
     meta?.setAttribute("content", color);
     return () => {
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#08090a");
     };
-  }, [isWhatsapp, isShop]);
+  }, [isWelcome, isWhatsapp, isShop]);
+
+  if (isWelcome) {
+    return <>{children}</>;
+  }
 
   const title = isHome
     ? "Wallet"
@@ -55,7 +65,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div data-landing data-wallet-app className="wallet-theme min-h-[100dvh] bg-[#f5f4f0] text-[#111111] lg:flex">
+    <div data-landing data-wallet-app className="wallet-theme min-h-[100dvh] overflow-x-clip overscroll-x-none bg-[#f5f4f0] text-[#111111] lg:flex">
       {/* Desktop Left Side Panel */}
       <aside className="hidden lg:flex lg:w-[264px] lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-[#111]/10 lg:bg-white lg:p-5">
         <div className="space-y-6">
@@ -166,7 +176,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
       <div
         className={
           isFullscreenChat
-            ? "flex-1 min-w-0 lg:h-[100dvh] lg:p-6 lg:overflow-hidden"
+            ? "fixed inset-0 z-20 overflow-hidden overscroll-none bg-[#f5f4f0] lg:static lg:z-auto lg:flex-1 lg:min-w-0 lg:h-[100dvh] lg:p-6 lg:overflow-hidden"
             : "flex-1 min-w-0 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-24 lg:mx-auto lg:max-w-[1060px] lg:px-8 lg:py-7 lg:pb-10"
         }
       >
@@ -190,7 +200,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
                     aria-label="Switch seller"
                     value={sellerId}
                     onChange={(e) => setSelectedSeller(e.target.value)}
-                    className="mt-0.5 max-w-[180px] truncate bg-transparent text-[11.5px] font-bold text-[#57534e] underline underline-offset-2 outline-none"
+                    className="mt-0.5 max-w-[200px] truncate bg-transparent text-[16px] font-bold leading-tight text-[#57534e] underline underline-offset-2 outline-none lg:text-[11.5px]"
                   >
                     {sellers.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -313,7 +323,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
 
       {/* Mobile Floating Bottom Pill Bar (hidden on desktop and full-viewport WhatsApp/Shop) */}
       {!isFullscreenChat && (
-        <div className="fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[440px] items-center gap-2 px-4 lg:hidden">
+        <div className="fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[440px] touch-pan-y select-none items-center gap-2 px-4 lg:hidden">
           <nav aria-label="App navigation" className="flex flex-1 items-center justify-between rounded-full border border-[#111]/15 bg-white/95 p-1.5 backdrop-blur-md">
             <Link
               href="/demo"

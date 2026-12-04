@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { post } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
+import { useVisualViewport } from "../lib/useVisualViewport";
 import { Bubble, Typing } from "./Phone";
 import { MomoNotification } from "./Moments";
 import { Swatch } from "./Swatch";
@@ -64,6 +65,7 @@ export function WhatsAppView({
 }) {
   const router = useRouter();
   const inputId = useId();
+  const vp = useVisualViewport();
   const [tab, setTab] = useState<"onboard" | "alerts">(initialTab);
   const { activeSeller, waMsgs, waStep, waTyping, waListing, waProducts, sendWaOnboard, resetWaOnboard, reloadAll } = useWalletApp();
 
@@ -110,7 +112,7 @@ export function WhatsAppView({
     if (tab !== "onboard") return;
     const el = scroller.current?.parentElement;
     el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [waMsgs, waTyping, tab]);
+  }, [waMsgs, waTyping, tab, vp.height]);
 
   useEffect(() => {
     if (tab !== "alerts" || !serverMsgs) return;
@@ -173,7 +175,10 @@ export function WhatsAppView({
   const latestMomo = momoAlerts[momoAlerts.length - 1] ?? null;
 
   return (
-    <div className="h-[100dvh] w-full lg:grid lg:h-full lg:grid-cols-[1fr_330px] lg:gap-5">
+    <div
+      style={vp.height ? { height: `${vp.height}px`, transform: vp.offsetTop ? `translateY(${vp.offsetTop}px)` : undefined } : undefined}
+      className="h-[100dvh] w-full overscroll-none lg:grid lg:h-full lg:grid-cols-[1fr_330px] lg:gap-5"
+    >
       {/* Main Full-Viewport Phone / Desktop Chat Pane */}
       <div className="relative flex h-full flex-col overflow-hidden bg-wa-bg lg:rounded-[24px] lg:border lg:border-[#111]/12">
         {/* MoMo SMS Notification Toast Overlay */}
@@ -293,12 +298,15 @@ export function WhatsAppView({
         {tab === "onboard" && waListing && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/10 bg-[#d9fdd3] px-3.5 py-2 text-[12px] text-[#111b21]">
             <span className="font-bold">Shop live ({waProducts.length} items)</span>
-            <div className="flex gap-1.5">
-              <Link href={`/sellers/${waListing}`} className="rounded-full border border-[#111]/20 bg-white px-2.5 py-0.5 text-[11px] font-bold">
-                View Catalog
+            <div className="flex flex-wrap gap-1.5">
+              <Link href="/demo" className="rounded-full bg-[#0b5c4f] px-3 py-1 text-[11px] font-bold text-white">
+                Open Wallet →
               </Link>
-              <Link href="/shop" className="rounded-full bg-[#f4741c] px-2.5 py-0.5 text-[11px] font-bold text-[#111]">
-                AI Shop →
+              <Link href={`/sellers/${waListing}`} className="rounded-full border border-[#111]/20 bg-white px-2.5 py-1 text-[11px] font-bold">
+                Catalog
+              </Link>
+              <Link href="/shop" className="rounded-full bg-[#f4741c] px-2.5 py-1 text-[11px] font-bold text-[#111]">
+                AI Shop
               </Link>
             </div>
           </div>
@@ -360,8 +368,9 @@ export function WhatsAppView({
                   id={inputId}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  onFocus={() => setTimeout(() => scroller.current?.scrollIntoView({ block: "end" }), 140)}
                   placeholder={attachPhoto ? "Caption + price (e.g. Kente, 900 cedis)" : "Type a message"}
-                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[13.5px] text-[#111b21] placeholder:text-[#667781] outline-none"
+                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[16px] text-[#111b21] placeholder:text-[#667781] outline-none ring-1 ring-black/10 transition focus:ring-2 focus:ring-[#0b5c4f]/35 lg:text-[13.5px]"
                 />
                 <button
                   type="submit"
@@ -431,8 +440,9 @@ export function WhatsAppView({
                 <input
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
+                  onFocus={() => setTimeout(() => scroller.current?.scrollIntoView({ block: "end" }), 140)}
                   placeholder="Reply as seller, e.g. SHIPPED"
-                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[13.5px] text-[#111b21] placeholder:text-[#667781] outline-none"
+                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[16px] text-[#111b21] placeholder:text-[#667781] outline-none ring-1 ring-black/10 transition focus:ring-2 focus:ring-[#0b5c4f]/35 lg:text-[13.5px]"
                 />
                 <button
                   type="submit"

@@ -21,7 +21,7 @@ export function Nav() {
             Overview
           </Link>
           <Link
-            href="/demo"
+            href="/welcome"
             className="btn-primary shrink-0 whitespace-nowrap !px-3.5 !py-1.5 !text-[13.5px]"
           >
             Run the demo
