@@ -63,15 +63,15 @@ body { background: var(--color-paper); color: var(--color-ink); font-variant-num
 .marketing .btn-primary { box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 10px 40px -10px rgba(255,255,255,.35); }
 .marketing .btn-accent { box-shadow: 0 10px 40px -10px rgba(63,207,142,.65); }
 
-/* Scoped neo-brutalist tactile theme for the unified Wallet app shell (all non-marketing pages). */
+/* Scoped flat clean card theme for the Wallet app shell (all non-marketing pages). */
 .wallet-theme {
   --color-paper: #f5f4f0;
   --color-surface: #ffffff;
   --color-soft: #f5f4f0;
   --color-ink: #111111;
   --color-muted: #57534e;
-  --color-line: rgba(17, 17, 17, 0.14);
-  --color-line-strong: rgba(17, 17, 17, 0.25);
+  --color-line: rgba(17, 17, 17, 0.10);
+  --color-line-strong: rgba(17, 17, 17, 0.18);
   --color-forest: #f4741c;
   --color-forest-2: #e95d0c;
   --color-bone-on-forest: #111111;
@@ -84,15 +84,15 @@ body { background: var(--color-paper); color: var(--color-ink); font-variant-num
   color: #111111;
 }
 .wallet-theme .headline { font-stretch: normal; font-weight: 800; letter-spacing: -0.025em; line-height: 1.05; color: #111111; }
-.wallet-theme .panel { background: #ffffff; border: 2px solid #111111; border-radius: 1.5rem; box-shadow: 0 4px 0 #111111; }
-.wallet-theme .btn { border-radius: 9999px; border: 2px solid #111111; font-weight: 700; transition: transform 150ms, background-color 150ms, box-shadow 150ms; }
-.wallet-theme .btn-primary { background: #f4741c; color: #111111; box-shadow: 0 3px 0 #111111; }
-.wallet-theme .btn-primary:hover { background: #ff862e; }
-.wallet-theme .btn-accent { background: #2dd4bf; color: #111111; box-shadow: 0 3px 0 #111111; }
+.wallet-theme .panel { background: #ffffff; border: 1.5px solid rgba(17, 17, 17, 0.12); border-radius: 1.25rem; box-shadow: none; }
+.wallet-theme .btn { border-radius: 9999px; border: 1.5px solid rgba(17, 17, 17, 0.16); font-weight: 700; transition: background-color 150ms, border-color 150ms, opacity 150ms; box-shadow: none; }
+.wallet-theme .btn-primary { background: #f4741c; border-color: #f4741c; color: #111111; }
+.wallet-theme .btn-primary:hover { background: #ff862e; border-color: #ff862e; }
+.wallet-theme .btn-accent { background: #14b8a6; border-color: #14b8a6; color: #ffffff; }
 .wallet-theme .btn-accent:hover { filter: brightness(1.04); }
-.wallet-theme .btn-quiet { background: #ffffff; color: #111111; box-shadow: 0 2px 0 #111111; }
-.wallet-theme .btn-quiet:hover { background: #f5f4f0; }
-.wallet-theme .btn-on-forest { background: #ffffff; color: #111111; box-shadow: 0 2px 0 #111111; }
+.wallet-theme .btn-quiet { background: #ffffff; color: #111111; border-color: rgba(17, 17, 17, 0.16); }
+.wallet-theme .btn-quiet:hover { background: #f5f4f0; border-color: rgba(17, 17, 17, 0.30); }
+.wallet-theme .btn-on-forest { background: #ffffff; color: #111111; }
 .wallet-theme .link { color: #0f766e; text-decoration-color: rgba(15, 118, 110, 0.45); }
 .wallet-theme .link:hover { text-decoration-color: #0f766e; }
 .wallet-theme .shimmer { background: linear-gradient(90deg, rgba(17,17,17,.04), rgba(17,17,17,.10), rgba(17,17,17,.04)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }

@@ -1,179 +1,300 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode } from "react";
 import { useWalletApp } from "./WalletContext";
-import { BackIcon, BagIcon, ChatIcon, HomeIcon, SparkleIcon, TrophyIcon } from "./WalletIcons";
+import { BackIcon, BagIcon, ChatIcon, HomeIcon, MobileStatusBar, SparkleIcon, TrophyIcon } from "./WalletIcons";
 
 export function WalletShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const sp = useSearchParams();
   const router = useRouter();
-  const { role, setRole, sellerId, sellers, setSelectedSeller, backHref } = useWalletApp();
+  const { sellerId, activeSeller, sellers, setSelectedSeller, backHref } = useWalletApp();
 
-  const isGuided = pathname === "/demo" && (sp.get("tab") === "guided" || sp.has("step"));
-  const isHome = (pathname === "/demo" && !isGuided) || pathname === "/wallet";
+  const isHome = pathname === "/demo" || pathname === "/wallet";
   const isWhatsapp = pathname === "/onboard" || pathname.startsWith("/phone/");
   const isCatalog = pathname.startsWith("/sellers/");
   const isCredit = pathname.startsWith("/passport/");
   const isShop = pathname === "/shop";
   const isOrder = pathname.startsWith("/orders/");
+  const isFullscreenChat = isWhatsapp || isShop;
 
   const title = isHome
     ? "Wallet"
     : isShop
       ? "AI Agent Shop"
-      : isGuided
-        ? "Guided Demo"
-        : isWhatsapp
-          ? "WhatsApp"
-          : isCatalog
-            ? "Store Catalog"
-            : isCredit
-              ? "Credit Passport"
-              : isOrder
-                ? "Order Escrow"
-                : "Wallet";
+      : isWhatsapp
+        ? "WhatsApp"
+        : isCatalog
+          ? "Store Catalog"
+          : isCredit
+            ? "Credit Passport"
+            : isOrder
+              ? "Order Escrow"
+              : "Wallet";
 
-  const activeToggle: "seller" | "agent" =
-    isShop || ((isOrder || isGuided) && role === "buyer") ? "agent" : "seller";
-
-  function switchToSeller() {
-    setRole("seller");
-    if (isShop || isOrder || isGuided || isHome) {
-      router.push("/demo");
-    }
-  }
-
-  function switchToAgent() {
-    setRole("buyer");
-    if (!isShop) {
-      router.push("/shop");
-    }
-  }
+  const navItems = [
+    { href: "/demo", label: "Wallet", active: isHome, icon: <HomeIcon />, accent: "bg-[#f4741c] text-[#111]" },
+    { href: "/onboard", label: "WhatsApp", active: isWhatsapp, icon: <ChatIcon />, accent: "bg-[#d9fdd3] text-[#0b5c4f]" },
+    { href: `/sellers/${sellerId}`, label: "Store Catalog", active: isCatalog, icon: <BagIcon />, accent: "bg-[#ccfbf1] text-[#0f766e]" },
+    { href: `/passport/${sellerId}`, label: "Credit Passport", active: isCredit, icon: <TrophyIcon />, accent: "bg-[#ede9fe] text-[#5b21b6]" },
+  ];
 
   return (
-    <div data-landing data-wallet-app className="wallet-theme min-h-[calc(100dvh-3.5rem)] bg-[#f5f4f0] pb-28 text-[#111111]">
-      <div className="mx-auto max-w-[460px] px-4 pt-3.5 sm:pt-4">
-        {/* Compact Mobile-First Header */}
-        <header className="mb-4 flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            {!isHome && (
-              <Link
-                href={backHref}
-                aria-label="Back"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-[#111] bg-white shadow-[0_2px_0_#111] transition active:translate-y-0.5"
-              >
-                <BackIcon />
-              </Link>
-            )}
+    <div data-landing data-wallet-app className="wallet-theme min-h-[100dvh] bg-[#f5f4f0] text-[#111111] lg:flex">
+      {/* Desktop Left Side Panel */}
+      <aside className="hidden lg:flex lg:w-[264px] lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-[#111]/10 lg:bg-white lg:p-5">
+        <div className="space-y-6">
+          <div className="flex items-center gap-3 px-1">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f4741c] text-[14px] font-extrabold text-[#111]">
+              AP
+            </div>
             <div className="min-w-0">
-              <h1 className="truncate text-[20px] font-extrabold leading-tight tracking-tight">{title}</h1>
-              {isHome && sellers && sellers.length > 1 && (
-                <select
-                  aria-label="Switch seller"
-                  value={sellerId}
-                  onChange={(e) => setSelectedSeller(e.target.value)}
-                  className="mt-0.5 max-w-[175px] truncate bg-transparent text-[11.5px] font-bold text-[#57534e] underline underline-offset-2 outline-none"
-                >
-                  {sellers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.town})
-                    </option>
-                  ))}
-                </select>
-              )}
+              <div className="text-[17px] font-extrabold leading-tight tracking-tight">AgentPay</div>
+              <div className="truncate text-[11.5px] font-medium text-[#57534e]">Stellar Seller Workspace</div>
             </div>
           </div>
 
-          <div className="inline-flex shrink-0 rounded-full border-2 border-[#111] bg-white p-0.5 shadow-[0_2px_0_#111]" role="group" aria-label="Switch role">
-            <button
-              type="button"
-              onClick={switchToSeller}
-              aria-pressed={activeToggle === "seller"}
-              className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${activeToggle === "seller" ? "bg-[#f4741c] text-[#111]" : "text-[#57534e]"}`}
-            >
-              Seller
-            </button>
-            <button
-              type="button"
-              onClick={switchToAgent}
-              aria-pressed={activeToggle === "agent"}
-              className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${activeToggle === "agent" ? "bg-[#f4741c] text-[#111]" : "text-[#57534e]"}`}
-            >
-              Agent
-            </button>
-          </div>
-        </header>
+          <nav aria-label="Sidebar navigation" className="space-y-1.5">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-bold transition ${
+                  item.active
+                    ? `${item.accent} border border-[#111]/15`
+                    : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+                }`}
+              >
+                <span className="shrink-0">{item.icon}</span>
+                <span>{item.label}</span>
+              </Link>
+            ))}
+
+            <div className="pt-2">
+              <Link
+                href="/shop"
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-[14px] font-extrabold transition ${
+                  isShop
+                    ? "bg-[#14b8a6] text-white"
+                    : "bg-[#f4741c] text-[#111] hover:bg-[#ff862e]"
+                }`}
+              >
+                <SparkleIcon />
+                <span>AI Agent Shop</span>
+              </Link>
+            </div>
+          </nav>
+        </div>
+
+        <div className="space-y-3 border-t border-[#111]/10 pt-4">
+          {sellers && sellers.length > 1 ? (
+            <div>
+              <label htmlFor="desktop-seller-select" className="mb-1 block px-1 text-[11px] font-bold uppercase tracking-wider text-[#57534e]">
+                Active shop
+              </label>
+              <select
+                id="desktop-seller-select"
+                value={sellerId}
+                onChange={(e) => setSelectedSeller(e.target.value)}
+                className="w-full rounded-xl border border-[#111]/15 bg-[#f5f4f0] px-3 py-2 text-[12.5px] font-bold text-[#111] outline-none focus:border-[#111]/40"
+              >
+                {sellers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.town})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="rounded-xl bg-[#f5f4f0] px-3 py-2.5">
+              <div className="truncate text-[13px] font-bold">{activeSeller.name}</div>
+              <div className="truncate text-[11.5px] text-[#57534e]">{activeSeller.town}, Ghana</div>
+            </div>
+          )}
+
+          <Link
+            href="/"
+            className="flex items-center justify-between rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[#57534e] transition hover:bg-[#f5f4f0] hover:text-[#111]"
+          >
+            <span>Marketing Overview</span>
+            <span>↗</span>
+          </Link>
+        </div>
+      </aside>
+
+      {/* Mobile Non-Chat Status Bar (only on non-fullscreen screens) */}
+      {!isFullscreenChat && <MobileStatusBar tone="light" />}
+
+      {/* Main Workspace Area */}
+      <div
+        className={
+          isFullscreenChat
+            ? "flex-1 min-w-0 lg:h-[100dvh] lg:p-6 lg:overflow-hidden"
+            : "flex-1 min-w-0 px-4 pt-2 pb-24 lg:mx-auto lg:max-w-[1060px] lg:px-8 lg:py-7 lg:pb-10"
+        }
+      >
+        {/* Mobile Header (shown on Wallet, Catalog, Credit, Order; hidden on full-viewport WhatsApp/Shop) */}
+        {!isFullscreenChat && (
+          <header className="mb-4 flex items-center justify-between gap-2 lg:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {!isHome && (
+                <Link
+                  href={backHref}
+                  aria-label="Back"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-white transition hover:bg-black/5"
+                >
+                  <BackIcon />
+                </Link>
+              )}
+              <div className="min-w-0">
+                <h1 className="truncate text-[21px] font-extrabold leading-tight tracking-tight">{title}</h1>
+                {isHome && sellers && sellers.length > 1 && (
+                  <select
+                    aria-label="Switch seller"
+                    value={sellerId}
+                    onChange={(e) => setSelectedSeller(e.target.value)}
+                    className="mt-0.5 max-w-[180px] truncate bg-transparent text-[11.5px] font-bold text-[#57534e] underline underline-offset-2 outline-none"
+                  >
+                    {sellers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.town})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+
+            {/* Seller | Agent switcher shown ONLY on Wallet Home */}
+            {isHome && (
+              <div className="inline-flex shrink-0 rounded-full border border-[#111]/15 bg-white p-0.5" role="group" aria-label="Switch mode">
+                <button
+                  type="button"
+                  aria-pressed="true"
+                  className="rounded-full bg-[#f4741c] px-3 py-1 text-[12px] font-bold text-[#111]"
+                >
+                  Seller
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push("/shop")}
+                  aria-pressed="false"
+                  className="rounded-full px-3 py-1 text-[12px] font-bold text-[#57534e] transition hover:text-[#111]"
+                >
+                  Agent
+                </button>
+              </div>
+            )}
+          </header>
+        )}
+
+        {/* Desktop Workspace Header (for Wallet, Catalog, Credit, Order) */}
+        {!isFullscreenChat && (
+          <header className="mb-6 hidden lg:flex lg:items-center lg:justify-between lg:gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              {!isHome && (
+                <Link
+                  href={backHref}
+                  aria-label="Back"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-white transition hover:bg-black/5"
+                >
+                  <BackIcon />
+                </Link>
+              )}
+              <div>
+                <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">{title}</h1>
+                <p className="text-[13px] font-medium text-[#57534e]">
+                  {isHome
+                    ? `${activeSeller.name} · ${activeSeller.town}, Ghana`
+                    : isCatalog
+                      ? `${activeSeller.name} · Active inventory ready for AI checkout`
+                      : isCredit
+                        ? `${activeSeller.name} · Verifiable on-chain sales & working capital`
+                        : "Live Soroban escrow & cedi settlement"}
+                </p>
+              </div>
+            </div>
+
+            {isHome && (
+              <div className="inline-flex shrink-0 rounded-full border border-[#111]/15 bg-white p-1" role="group" aria-label="Switch mode">
+                <button
+                  type="button"
+                  aria-pressed="true"
+                  className="rounded-full bg-[#f4741c] px-4 py-1.5 text-[12.5px] font-bold text-[#111]"
+                >
+                  Seller
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push("/shop")}
+                  aria-pressed="false"
+                  className="rounded-full px-4 py-1.5 text-[12.5px] font-bold text-[#57534e] transition hover:text-[#111]"
+                >
+                  Agent
+                </button>
+              </div>
+            )}
+          </header>
+        )}
 
         {children}
       </div>
 
-      {/* Pinned Bottom Floating Pill Bar */}
-      <div className="fixed inset-x-0 bottom-3.5 z-40 mx-auto flex max-w-[460px] items-center gap-2 px-4">
-        <nav aria-label="App navigation" className="flex flex-1 items-center justify-between rounded-full border-2 border-[#111] bg-white p-1.5 shadow-[0_4px_0_#111]">
-          <Link
-            href="/demo"
-            className={`flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[12px] font-extrabold transition ${
-              isHome ? "border-2 border-[#111] bg-[#f4741c] text-[#111]" : "text-[#111]/75 hover:bg-[#f5f4f0]"
-            }`}
-          >
-            <HomeIcon />
-            {isHome && <span>Wallet</span>}
-          </Link>
-          <Link
-            href="/onboard"
-            aria-label="WhatsApp"
-            title="WhatsApp"
-            className={`grid h-9 w-9 place-items-center rounded-full transition ${
-              isWhatsapp ? "border-2 border-[#111] bg-[#d9fdd3] text-[#111]" : "text-[#111]/75 hover:bg-[#f5f4f0]"
-            }`}
-          >
-            <ChatIcon />
-          </Link>
-          <Link
-            href={`/sellers/${sellerId}`}
-            aria-label="Store Catalog"
-            title="Catalog"
-            className={`grid h-9 w-9 place-items-center rounded-full transition ${
-              isCatalog ? "border-2 border-[#111] bg-[#5eead4] text-[#111]" : "text-[#111]/75 hover:bg-[#f5f4f0]"
-            }`}
-          >
-            <BagIcon />
-          </Link>
-          <Link
-            href={`/passport/${sellerId}`}
-            aria-label="Credit Passport"
-            title="Credit Passport"
-            className={`grid h-9 w-9 place-items-center rounded-full transition ${
-              isCredit ? "border-2 border-[#111] bg-[#d8b4fe] text-[#111]" : "text-[#111]/75 hover:bg-[#f5f4f0]"
-            }`}
-          >
-            <TrophyIcon />
-          </Link>
-          <Link
-            href="/demo?tab=guided"
-            aria-label="Guided Demo"
-            title="Guided Demo"
-            className={`rounded-full px-2.5 py-1.5 text-[11.5px] font-extrabold transition ${
-              isGuided ? "border-2 border-[#111] bg-[#ffcb05] text-[#111]" : "text-[#111]/75 hover:bg-[#f5f4f0]"
-            }`}
-          >
-            Demo
-          </Link>
-        </nav>
+      {/* Mobile Floating Bottom Pill Bar (hidden on desktop and full-viewport WhatsApp/Shop) */}
+      {!isFullscreenChat && (
+        <div className="fixed inset-x-0 bottom-3.5 z-40 mx-auto flex max-w-[440px] items-center gap-2 px-4 lg:hidden">
+          <nav aria-label="App navigation" className="flex flex-1 items-center justify-between rounded-full border border-[#111]/15 bg-white/95 p-1.5 backdrop-blur-md">
+            <Link
+              href="/demo"
+              className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-extrabold transition ${
+                isHome ? "bg-[#f4741c] text-[#111]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+              }`}
+            >
+              <HomeIcon />
+              {isHome && <span>Wallet</span>}
+            </Link>
+            <Link
+              href="/onboard"
+              aria-label="WhatsApp"
+              title="WhatsApp"
+              className={`grid h-9 w-9 place-items-center rounded-full transition ${
+                isWhatsapp ? "bg-[#d9fdd3] text-[#0b5c4f]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+              }`}
+            >
+              <ChatIcon />
+            </Link>
+            <Link
+              href={`/sellers/${sellerId}`}
+              aria-label="Store Catalog"
+              title="Store Catalog"
+              className={`grid h-9 w-9 place-items-center rounded-full transition ${
+                isCatalog ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+              }`}
+            >
+              <BagIcon />
+            </Link>
+            <Link
+              href={`/passport/${sellerId}`}
+              aria-label="Credit Passport"
+              title="Credit Passport"
+              className={`grid h-9 w-9 place-items-center rounded-full transition ${
+                isCredit ? "bg-[#ede9fe] text-[#5b21b6]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+              }`}
+            >
+              <TrophyIcon />
+            </Link>
+          </nav>
 
-        <Link
-          href="/shop"
-          aria-label="AI Agent Shop"
-          title="AI Agent Shop"
-          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full border-2 border-[#111] text-[#111] shadow-[0_4px_0_#111] transition active:translate-y-0.5 ${
-            isShop ? "bg-[#2dd4bf]" : "bg-gradient-to-br from-[#ff9843] to-[#f46812]"
-          }`}
-        >
-          <SparkleIcon />
-        </Link>
-      </div>
+          <Link
+            href="/shop"
+            aria-label="AI Agent Shop"
+            title="AI Agent Shop"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-[#f4741c] text-[#111] transition hover:bg-[#ff862e]"
+          >
+            <SparkleIcon />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
