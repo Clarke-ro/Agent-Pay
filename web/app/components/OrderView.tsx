@@ -26,15 +26,24 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
   const [momoAmt, setMomoAmt] = useState<number | null>(null);
   const [before, setBefore] = useState<number | null>(null);
   const last = useRef<string | null>(null);
+  const momoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (momoTimer.current) clearTimeout(momoTimer.current); }, []);
   useEffect(() => {
     if (!o) return;
-    if (last.current && last.current !== o.status && o.status === "paid_out") { setMomoAmt(Number(o.amountGhs)); setTimeout(() => setMomoAmt(null), 7000); }
+    if (last.current && last.current !== o.status && o.status === "paid_out") {
+      setMomoAmt(Number(o.amountGhs));
+      if (momoTimer.current) clearTimeout(momoTimer.current);
+      momoTimer.current = setTimeout(() => setMomoAmt(null), 7000);
+    }
     last.current = o.status;
-  }, [o?.status]);
+  }, [o?.status, o?.amountGhs]);
 
   async function act(action: "ship" | "confirm" | "refund") {
     setBusy(action); setErr(null);
-    if (action === "confirm") api(`/api/sellers/${o.sellerId}/credit`).then((c: any) => setBefore(c.score)).catch(() => {});
+    if (action === "confirm") {
+      const c = await api(`/api/sellers/${o.sellerId}/credit`).catch(() => null);
+      if (c?.score !== undefined) setBefore(c.score);
+    }
     try { const r = await post(`/api/orders/${id}/${action}`); if (r.credit) setCredit(r.credit); await reload(); }
     catch (e: any) { setErr(e.message); } finally { setBusy(null); }
   }
@@ -43,7 +52,7 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
   if (!o) return <div className="space-y-4"><div className="h-28 rounded-xl shimmer" /><div className="h-72 rounded-xl shimmer" /></div>;
   const r = rank[o.status] ?? 0;
   const pending = busy === "confirm" ? 2 : busy === "ship" ? 1 : o.status === "payout_pending" ? 3 : -1;
-  const proofs = [["Escrow payment", o.tx?.pay, o.links?.pay], ["Escrow release", o.tx?.release, o.links?.release], ["Refund", o.tx?.refund, o.links?.refund]].filter(([, v]) => v);
+  const proofs = [["Escrow payment", o.tx?.pay, o.links?.pay], ["Escrow lock", o.tx?.lock, o.links?.lock], ["Escrow release", o.tx?.release, o.links?.release], ["Refund", o.tx?.refund, o.links?.refund]].filter(([, v]) => v);
 
   return (
     <div className="space-y-8">
@@ -66,6 +75,11 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
             <span className="text-[13px] text-muted">Updates live</span>
           </div>
           <EscrowVault status={o.status} amount={Number(o.amountUsdc)} payHash={o.tx?.pay} payHref={o.links?.pay} releaseHash={o.tx?.release} releaseHref={o.links?.release} />
+          {o.status === "refunded" ? (
+            <div className="rounded-lg border border-clay/30 bg-clay/10 p-4 text-[14px] text-clay">
+              This order was refunded on-chain. The {Number(o.amountUsdc).toFixed(2)} USDC was returned from escrow to the buyer&apos;s wallet.
+            </div>
+          ) : (
           <div className="relative pl-9">
             <div className="absolute bottom-3 left-[11px] top-3 w-px bg-line" />
             <motion.div className="absolute left-[11px] top-3 w-px origin-top bg-accent" initial={false}
@@ -87,6 +101,7 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
               })}
             </ol>
           </div>
+          )}
 
           <div className="mt-8 flex flex-wrap gap-3 border-t border-line pt-6">
             <Press onClick={() => act("ship")} disabled={o.status !== "paid" || !!busy} className="btn-quiet">{busy === "ship" ? "Marking as shipped…" : "Seller: mark as shipped"}</Press>
@@ -96,7 +111,7 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
           {err && <p role="alert" className="mt-4 rounded-lg bg-clay/10 p-3 text-[14px] text-clay">{err}</p>}
           {after && <div className="mt-6">{after(o)}</div>}
 
-          {credit && <ScoreJump from={before ?? Math.max(300, credit.score - 65)} to={credit.score} orders={credit.ordersCompleted} href={`/passport/${o.sellerId}`} />}
+          {credit && <ScoreJump from={credit.previousScore ?? before ?? Math.max(300, credit.score - 65)} to={credit.score} orders={credit.ordersCompleted} href={`/passport/${o.sellerId}`} />}
         </div>
 
         <div className="space-y-6">

@@ -26,18 +26,17 @@ server.registerTool("search_products", {
   description: "Search products from small sellers in Ghana who sell on WhatsApp. Prices in GHS and USDC (Stellar).",
   inputSchema: { query: z.string().describe("What to look for, e.g. 'kente'"), maxUsdc: z.number().optional().describe("Budget cap in USDC") },
 }, async ({ query, maxUsdc }) => {
-  const hits = await call("GET", `/api/products/search?q=${encodeURIComponent(query)}${maxUsdc ? `&maxUsdc=${maxUsdc}` : ""}`);
-  return text(hits.map((h: any) => ({ productId: h.id, name: h.name, description: h.description, seller: h.sellerName, town: h.sellerTown, priceGhs: h.priceGhs, priceUsdc: h.priceUsdc })));
+  const cap = maxUsdc !== undefined ? `&maxUsdc=${maxUsdc}` : "";
+  const hits = await call("GET", `/api/products/search?q=${encodeURIComponent(query)}${cap}`);
+  return text(hits.map((h: any) => ({ productId: h.id, name: h.name, description: h.description, seller: h.sellerName, town: h.sellerTown, priceGhs: h.priceGhs, priceUsdc: h.priceUsdc, imageUrl: h.imageUrl })));
 });
 
 server.registerTool("get_product", {
   description: "Get one product and its seller's details (including whether the seller is active).",
   inputSchema: { productId: z.string() },
 }, async ({ productId }) => {
-  const all = await call("GET", `/api/products/search?q=`);
-  const p = all.find((x: any) => x.id === productId);
-  if (!p) throw new Error("product not found");
-  const seller = await call("GET", `/api/sellers/${p.sellerId}`);
+  const p = await call("GET", `/api/products/${encodeURIComponent(productId)}`);
+  const seller = await call("GET", `/api/sellers/${encodeURIComponent(p.sellerId)}`);
   return text({ ...p, seller });
 });
 
@@ -45,9 +44,7 @@ server.registerTool("buy_product", {
   description: `Buy a product. Pays USDC into the AgentPay escrow contract on Stellar testnet; the seller is paid only after delivery is confirmed. Ask the user to approve the price first. Refuses anything above ${MAX} USDC.`,
   inputSchema: { productId: z.string(), deliverTo: z.string().optional().describe("Delivery address / recipient") },
 }, async ({ productId, deliverTo }) => {
-  const all = await call("GET", `/api/products/search?q=`);
-  const p = all.find((x: any) => x.id === productId);
-  if (!p) throw new Error("product not found");
+  const p = await call("GET", `/api/products/${encodeURIComponent(productId)}`);
   if (Number(p.priceUsdc) > MAX) throw new Error(`Guardrail: ${p.priceUsdc} USDC is above the ${MAX} USDC limit`);
   const r = await call("POST", "/api/agent/buy", { productId, deliverTo });
   return text({ orderId: r.order.id, amountUsdc: r.order.amountUsdc, amountGhs: r.order.amountGhs, status: r.order.status, txHash: r.txHash, explorer: r.order.links?.pay, orderPage: r.order.orderPage });
@@ -57,7 +54,7 @@ server.registerTool("get_order", {
   description: "Check an order's escrow status and on-chain transaction links.",
   inputSchema: { orderId: z.string() },
 }, async ({ orderId }) => {
-  const o = await call("GET", `/api/orders/${orderId}`);
+  const o = await call("GET", `/api/orders/${encodeURIComponent(orderId)}`);
   return text({ id: o.id, status: o.status, amountUsdc: o.amountUsdc, links: o.links, orderPage: o.orderPage });
 });
 

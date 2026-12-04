@@ -6,6 +6,7 @@
   "bin": { "agentpay-mcp": "dist/index.js" },
   "scripts": {
     "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts"
   },

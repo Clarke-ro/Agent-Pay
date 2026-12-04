@@ -47,13 +47,13 @@ export type Seller = {
 };
 export type Product = {
   id: string; sellerId: string; name: string; description: string;
-  priceGhs: number; priceUsdc: string; imageUrl: string;
+  priceGhs: number; priceUsdc: string; imageUrl: string; active?: number;
 };
 export type OrderStatus = "created" | "paid" | "shipped" | "released" | "payout_pending" | "paid_out" | "refunded";
 export type Order = {
   id: string; productId: string; sellerId: string; buyerAddress: string;
   amountUsdc: string; amountGhs: number; status: OrderStatus; escrowRef: string | null;
-  deadline: string; tx: { pay?: string; release?: string; refund?: string; payout?: string };
+  deadline: string; tx: { pay?: string; lock?: string; release?: string; refund?: string; payout?: string };
   deliverTo: string; channel: string; createdAt: string; shippedAt: string | null; releasedAt: string | null;
 };
 
@@ -79,9 +79,10 @@ export const repo = {
   search: (q: string, maxUsdc?: number) => {
     const rows = db.prepare(`SELECT p.*, s.name AS sellerName, s.town AS sellerTown FROM products p
       JOIN sellers s ON s.id=p.sellerId WHERE s.active=1 AND p.active=1 ORDER BY p.priceGhs DESC`).all() as any[];
-    const terms = q.toLowerCase().split(/\s+/).filter((t) => t.length > 1);
+    const terms = q.toLowerCase().split(/[\s,.;:!?]+/).filter((t) => t.length > 1);
     const hay = (r: any) => `${r.name} ${r.description} ${r.sellerName} ${r.sellerTown}`.toLowerCase();
-    const hits = rows.filter((r) => terms.every((t) => hay(r).includes(t)) && (!maxUsdc || Number(r.priceUsdc) <= maxUsdc));
+    const hasMax = maxUsdc !== undefined && Number.isFinite(maxUsdc);
+    const hits = rows.filter((r) => terms.every((t) => hay(r).includes(t)) && (!hasMax || Number(r.priceUsdc) <= maxUsdc));
     // The seller being demoed (usually the one just onboarded) ranks first, so the agent buys from her.
     const featured = featuredSellerId();
     return [...hits.filter((r) => r.sellerId === featured), ...hits.filter((r) => r.sellerId !== featured)];
@@ -92,6 +93,8 @@ export const repo = {
   },
   ordersBySeller: (sellerId: string) =>
     db.prepare("SELECT * FROM orders WHERE sellerId=? ORDER BY createdAt DESC").all(sellerId).map(rowToOrder),
+  ordersByStatus: (status: OrderStatus) =>
+    db.prepare("SELECT * FROM orders WHERE status=? ORDER BY createdAt ASC").all(status).map(rowToOrder),
   insertOrder: (o: Order) =>
     db.prepare(`INSERT INTO orders (id,productId,sellerId,buyerAddress,amountUsdc,amountGhs,status,escrowRef,deadline,tx,deliverTo,channel,createdAt)
       VALUES (@id,@productId,@sellerId,@buyerAddress,@amountUsdc,@amountGhs,@status,@escrowRef,@deadline,@tx,@deliverTo,@channel,@createdAt)`)
@@ -120,6 +123,7 @@ export const repo = {
   getSetting: (key: string) => (db.prepare("SELECT value FROM settings WHERE key=?").get(key) as { value: string } | undefined)?.value ?? null,
   setSetting: (key: string, value: string) =>
     db.prepare("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key, value),
+  isTxUsed: (hash: string) => !!db.prepare("SELECT 1 FROM used_tx WHERE hash=?").get(hash),
   claimTx: (hash: string) => {
     try { db.prepare("INSERT INTO used_tx (hash) VALUES (?)").run(hash); return true; } catch { return false; }
   },
@@ -129,5 +133,43 @@ export const repo = {
 export const DEFAULT_SELLER = "sel_amaskente";
 export function featuredSellerId(): string {
   const id = repo.getSetting("featuredSeller");
-  return id && repo.seller(id)?.active ? id : DEFAULT_SELLER;
+  if (id && repo.seller(id)?.active) return id;
+  if (repo.seller(DEFAULT_SELLER)?.active) return DEFAULT_SELLER;
+  return repo.sellers().find((s) => s.active)?.id ?? DEFAULT_SELLER;
+}
+
+const DEMO_PRODUCTS = [
+  {
+    id: "prd_kente6yd",
+    name: "Kente cloth, 6 yards",
+    description: "Hand-woven Bonwire kente, 6 yards, gold/green/red. Ideal gift.",
+    priceGhs: 950,
+    // Real photograph (not generated): ZSM, “Ewe kente stripes, Ghana”, CC BY-SA 3.0, Wikimedia Commons.
+    imageUrl: "/photos/kente-6yd.jpg",
+  },
+  { id: "prd_kentestole", name: "Kente graduation stole", description: "Kente stole, 72 inches, can be personalised.", priceGhs: 250, imageUrl: "" },
+  { id: "prd_kentebag", name: "Kente clutch bag", description: "Kente-trim clutch bag with zip, 30cm.", priceGhs: 180, imageUrl: "" },
+];
+
+/** Seeds Ama's Kente + 3 demo products. Safe to re-run; clears transient tables when reset=true. */
+export function seedDefaultSeller(reset = false) {
+  if (reset) {
+    db.exec("DELETE FROM orders; DELETE FROM messages; DELETE FROM credit_history; DELETE FROM used_tx; DELETE FROM onboarding;");
+  }
+  if (!repo.seller(DEFAULT_SELLER)) {
+    repo.insertSeller({
+      id: DEFAULT_SELLER, name: "Ama's Kente", town: "Kumasi", momoNumber: "+233241234567",
+      chatChannel: "whatsapp", chatId: "whatsapp:+233241234567", country: "GH", currency: "GHS",
+      active: true, createdAt: new Date().toISOString(),
+    });
+  }
+  for (const p of DEMO_PRODUCTS) {
+    const row = {
+      id: p.id, sellerId: DEFAULT_SELLER, name: p.name, description: p.description,
+      priceGhs: p.priceGhs, priceUsdc: (p.priceGhs / config.ghsPerUsdc).toFixed(2), imageUrl: p.imageUrl,
+    };
+    if (!repo.product(p.id)) repo.insertProduct(row);
+    else db.prepare("UPDATE products SET name=@name, description=@description, priceGhs=@priceGhs, priceUsdc=@priceUsdc, imageUrl=@imageUrl WHERE id=@id").run(row);
+  }
+  return repo.productsBySeller(DEFAULT_SELLER);
 }

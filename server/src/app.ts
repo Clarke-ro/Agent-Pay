@@ -39,39 +39,71 @@ app.get("/api/health", h(async () => {
 // Catalog (BUILD.md §7.2)
 app.get("/api/products/search", h((req) => {
   const q = String(req.query.q ?? "");
-  const max = req.query.maxUsdc ? Number(req.query.maxUsdc) : undefined;
+  let max: number | undefined;
+  if (req.query.maxUsdc !== undefined && req.query.maxUsdc !== "") {
+    max = Number(req.query.maxUsdc);
+    if (!Number.isFinite(max) || max < 0) throw new HttpError(400, "maxUsdc must be a non-negative number");
+  }
   return repo.search(q, max);
+}));
+app.get("/api/products/:id", h((req) => {
+  const p = repo.product(req.params.id);
+  if (!p || p.active === 0) throw new HttpError(404, "product not found");
+  const s = repo.seller(p.sellerId);
+  if (!s || !s.active) throw new HttpError(404, "product not found");
+  return { ...p, sellerName: s.name, sellerTown: s.town };
 }));
 app.get("/api/sellers", h(() => repo.sellers()));
 
+const requireSeller = (id: string) => {
+  const s = repo.seller(id);
+  if (!s) throw new HttpError(404, "seller not found");
+  return s;
+};
+
 // Which seller the demo pages show (the last one onboarded, else the seeded seller).
 const featuredView = () => {
-  const s = repo.seller(featuredSellerId())!;
+  const s = repo.seller(featuredSellerId());
+  if (!s) throw new HttpError(404, "no sellers available — run `npm run seed`");
   return { sellerId: s.id, name: s.name, town: s.town, isDefault: s.id === DEFAULT_SELLER };
 };
 app.get("/api/demo", h(() => featuredView()));
 app.post("/api/demo/featured", h((req) => {
   const id = String(req.body?.sellerId ?? DEFAULT_SELLER);
-  if (!repo.seller(id)) throw new HttpError(404, "seller not found");
+  requireSeller(id);
   repo.setSetting("featuredSeller", id);
   return featuredView();
 }));
 app.get("/api/sellers/:id", h((req) => {
-  const s = repo.seller(req.params.id); if (!s) throw new HttpError(404, "seller not found");
-  const { momoNumber, chatId, ...pub } = s; return pub;
+  const { momoNumber, chatId, ...pub } = requireSeller(req.params.id);
+  return pub;
 }));
 app.get("/api/sellers/:id/catalog", h((req) => {
-  const s = repo.seller(req.params.id); if (!s) throw new HttpError(404, "seller not found");
-  const { momoNumber, chatId, ...pub } = s;
-  return { seller: pub, products: repo.productsBySeller(s.id) };
+  const { momoNumber, chatId, ...pub } = requireSeller(req.params.id);
+  return { seller: pub, products: repo.productsBySeller(pub.id) };
 }));
-app.get("/api/sellers/:id/credit", h((req) => getCredit(req.params.id)));
-app.get("/api/sellers/:id/messages", h((req) => repo.messages(req.params.id)));
-app.get("/api/sellers/:id/orders", h((req) => repo.ordersBySeller(req.params.id).map(view)));
+app.get("/api/sellers/:id/credit", h((req) => {
+  requireSeller(req.params.id);
+  return getCredit(req.params.id);
+}));
+app.get("/api/sellers/:id/messages", h((req) => {
+  requireSeller(req.params.id);
+  return repo.messages(req.params.id);
+}));
+app.get("/api/sellers/:id/orders", h((req) => {
+  requireSeller(req.params.id);
+  return repo.ordersBySeller(req.params.id).map(view);
+}));
 
 // Orders
-app.post("/api/orders", h((req) => createOrder(req.body.productId, req.body.buyerAddress, req.body.deliverTo, req.body.channel)));
-app.post("/api/orders/:id/pay", h((req) => markPaid(req.params.id, String(req.body.txHash ?? ""))));
+app.post("/api/orders", h((req) => {
+  const body = req.body ?? {};
+  return createOrder(body.productId, body.buyerAddress, body.deliverTo, body.channel);
+}));
+app.post("/api/orders/:id/pay", h((req) => {
+  const body = req.body ?? {};
+  return markPaid(req.params.id, String(body.txHash ?? ""));
+}));
 app.post("/api/orders/:id/ship", h((req) => markShipped(req.params.id)));
 app.post("/api/orders/:id/confirm", h((req) => confirmDelivery(req.params.id)));
 app.post("/api/orders/:id/refund", h((req) => refund(req.params.id)));
@@ -87,7 +119,9 @@ app.post("/api/onboard/message", h((req) => {
 }));
 // Seller replying SHIPPED/DELIVERED from the phone page
 app.post("/api/sellers/:id/reply", h((req) => {
-  const text = String(req.body.text ?? "").trim();
+  requireSeller(req.params.id);
+  const text = String(req.body?.text ?? "").trim();
+  if (!text) throw new HttpError(400, "text is required");
   const open = repo.ordersBySeller(req.params.id).find((o) => o.status === "paid");
   if (/^(shipped|delivered)$/i.test(text) && open) return markShipped(open.id);
   whatsapp(req.params.id, text, "in");

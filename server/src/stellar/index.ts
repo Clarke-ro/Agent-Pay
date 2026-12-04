@@ -19,8 +19,11 @@ export const buyerKp = () => kp(config.buyerSecret);
 
 /** USDC has 7 decimals on Stellar. "76.00" -> 760000000n */
 export const toStroops = (amount: string) => {
-  const [i, f = ""] = amount.split(".");
-  return BigInt(i) * 10_000_000n + BigInt((f + "0000000").slice(0, 7));
+  const clean = amount.trim();
+  const neg = clean.startsWith("-");
+  const [i, f = ""] = (neg ? clean.slice(1) : clean).split(".");
+  const v = BigInt(i || "0") * 10_000_000n + BigInt((f + "0000000").slice(0, 7));
+  return neg ? -v : v;
 };
 export const fromStroops = (v: bigint) => {
   const s = v.toString().padStart(8, "0");

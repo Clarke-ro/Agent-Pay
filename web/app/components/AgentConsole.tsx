@@ -1,7 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, post, ghs, short } from "../lib/api";
+import { api, post, ghs, short, parseBuyerPrompt } from "../lib/api";
 import { Press } from "./Motion";
 import { ProductVisual } from "./ProductVisual";
 
@@ -24,6 +24,7 @@ export function AgentConsole({ onPaid, after }: { onPaid?: (order: any) => void;
   const [done, setDone] = useState<any>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
+  useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
   useEffect(() => {
     api<Hit[]>("/api/products/search?q=").then(setProducts).catch((e) => setErr(`Couldn't load the catalog: ${e.message}`));
   }, []);
@@ -34,14 +35,14 @@ export function AgentConsole({ onPaid, after }: { onPaid?: (order: any) => void;
     timers.current.forEach(clearTimeout); timers.current = [];
     [700, 1500, 2300, 6500].forEach((t, i) => timers.current.push(setTimeout(() =>
       setSteps((s) => s.map((x, j) => ({ ...x, state: j <= i ? "done" : j === i + 1 ? "run" : x.state }))), t)));
-    const max = Number(prompt.match(/\$\s?(\d+)/)?.[1] ?? 0) || undefined;
+    const { query, maxUsdc: max } = parseBuyerPrompt(prompt);
     try {
-      const r = await post("/api/agent/buy", { productId, query: /kente/i.test(prompt) ? "kente" : prompt.split(/\s+/).find((w) => w.length > 4), maxUsdc: max, deliverTo: "Mum, Adum, Kumasi" });
+      const r = await post("/api/agent/buy", { productId, query, maxUsdc: max, deliverTo: "Mum, Adum, Kumasi" });
       timers.current.forEach(clearTimeout);
       const o = r.order;
       setSteps([
         { label: "Search agent-ready sellers", detail: `${o.seller?.name}, ${o.seller?.town}`, state: "done" },
-        { label: "Check the price against your budget", detail: `${o.amountUsdc} USDC${max ? `, under $${max}` : ""}`, state: "done" },
+        { label: "Check the price against your budget", detail: `${o.amountUsdc} USDC${max !== undefined ? `, under $${max}` : ""}`, state: "done" },
         { label: "Create the order", detail: o.id, state: "done" },
         { label: "Pay USDC into escrow", detail: short(r.txHash, 8), href: o.links?.pay, state: "done" },
         { label: "Check the escrow on Stellar", detail: "funds locked", href: o.links?.escrowContract, state: "done" },
