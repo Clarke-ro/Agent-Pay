@@ -21,16 +21,6 @@ export function CatalogView({ sellerIdProp }: { sellerIdProp?: string }) {
 
   return (
     <div className="space-y-5">
-      {sellers && sellers.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {sellers.map((s) => (
-            <Link key={s.id} href={`/sellers/${s.id}`} data-active={s.id === sid} className="chip">
-              {s.name}
-            </Link>
-          ))}
-        </div>
-      )}
-
       {!catalog ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="aspect-[4/5] rounded-[20px] shimmer" />)}

@@ -1,11 +1,11 @@
 "use client";
+import { useVisualViewport } from "../lib/useVisualViewport";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { post } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
-import { useVisualViewport } from "../lib/useVisualViewport";
 import { Bubble, Typing } from "./Phone";
 import { MomoNotification } from "./Moments";
 import { Swatch } from "./Swatch";
@@ -63,9 +63,9 @@ export function WhatsAppView({
 }) {
   const router = useRouter();
   const inputId = useId();
-  const vp = useVisualViewport();
   const [tab, setTab] = useState<"onboard" | "alerts">(initialTab);
   const { activeSeller, waMsgs, waStep, waTyping, waListing, waProducts, sendWaOnboard, resetWaOnboard, reloadAll } = useWalletApp();
+  const vp = useVisualViewport();
 
   const [input, setInput] = useState("");
   const [attachPhoto, setAttachPhoto] = useState(false);
@@ -174,8 +174,7 @@ export function WhatsAppView({
 
   return (
     <div
-      style={vp.height ? { height: `${vp.height}px`, transform: vp.offsetTop ? `translateY(${vp.offsetTop}px)` : undefined } : undefined}
-      className="h-[100dvh] w-full overscroll-none lg:grid lg:h-full lg:grid-cols-[1fr_330px] lg:gap-5"
+      className="h-full w-full overscroll-none lg:grid lg:grid-cols-[1fr_330px] lg:gap-5"
     >
       {/* Main Full-Viewport Phone / Desktop Chat Pane */}
       <div className="relative flex h-full flex-col overflow-hidden bg-wa-bg lg:rounded-[20px] lg:shadow-[var(--shadow-card)]">

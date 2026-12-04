@@ -83,7 +83,7 @@ export function OrderView({
           <h3 className={compact ? "title-1" : "headline text-[30px] sm:text-[38px]"}>{o.product?.name}</h3>
           <div className="truncate text-[13.5px] text-muted">{o.seller?.name}, {o.seller?.town}</div>
         </div>
-        <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
+        <div className="mt-4 flex items-baseline justify-between">
           <Fit max={28} min={14} className="min-w-0 flex-1 font-semibold tracking-[-0.02em] num">{usd(o.amountUsdc)} USDC</Fit>
           <div className="num shrink-0 pl-3 text-[14px] text-muted">{ghs(o.amountGhs)}</div>
         </div>
@@ -124,7 +124,7 @@ export function OrderView({
           </div>
           )}
 
-          <div className="mt-7 space-y-3 border-t border-line pt-5">
+          <div className="mt-7 space-y-3">
 
 
             <div className={compact ? "grid grid-cols-1 gap-2.5" : "flex flex-wrap gap-3"}>
@@ -187,10 +187,6 @@ export function OrderView({
               
             </div>
           </div>
-          <Link href="/purchases" className="card-interactive group flex items-center justify-between gap-3 p-4 sm:p-5">
-            <div className="text-[15px] font-medium">All purchases</div>
-            <span className="shrink-0 text-faint"><ChevronIcon /></span>
-          </Link>
         </div>
       </div>
       <div className="pointer-events-none fixed inset-x-0 top-16 z-50 mx-auto flex max-w-6xl justify-end px-5"><div className="pointer-events-auto w-full max-w-sm"><AnimatePresence>{momoAmt !== null && <MomoNotification amount={momoAmt} onClose={() => setMomoAmt(null)} />}</AnimatePresence></div></div>

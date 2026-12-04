@@ -39,7 +39,7 @@ export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) 
 
           <CreditRing score={credit.score} tierLabel={credit.tier?.name} className="mt-4 w-52 sm:w-56" />
 
-          <dl className="mt-6 grid grid-cols-3 divide-x divide-line rounded-[14px] bg-soft py-4 text-center [&>*]:min-w-0">
+          <dl className="mt-6 grid grid-cols-3 rounded-[14px] bg-soft py-4 text-center [&>*]:min-w-0">
             <div className="px-2">
               <dd className="num"><Fit max={20} min={11} className="font-semibold"><CountUp value={credit.ordersCompleted} /></Fit></dd>
               <dt className="mt-0.5 text-[12px] text-muted">Orders</dt>
@@ -88,7 +88,7 @@ export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) 
               <p className="text-[14px] text-muted">None yet</p>
             )
           ) : (
-            <ul className="-mx-2 divide-y divide-line">
+            <ul className="-mx-2 space-y-0.5">
               {[...credit.history].reverse().map((h: any, i: number, arr: any[]) => {
                 const prev = arr[i + 1]?.score ?? 300;
                 const delta = h.score - prev;

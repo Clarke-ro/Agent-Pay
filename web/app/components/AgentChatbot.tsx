@@ -1,13 +1,13 @@
 "use client";
+import { useVisualViewport } from "../lib/useVisualViewport";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, ghs, parseBuyerPrompt, post, short } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
-import { useVisualViewport } from "../lib/useVisualViewport";
 import { ProductVisual } from "./ProductVisual";
 import { type ShopHit, useWalletApp } from "./WalletContext";
-import { BackIcon, CloseIcon, SendIcon } from "./WalletIcons";
+import { CloseIcon, SendIcon } from "./WalletIcons";
 import { STATUS_LABEL, StatusPill } from "./StatusPill";
 import { AnimatePresence, motion } from "motion/react";
 
@@ -29,7 +29,6 @@ export function AgentChatbot({
   onOpenOrder?: (orderId: string) => void;
 }) {
   const router = useRouter();
-  const vp = useVisualViewport();
   const {
     health,
     shopMessages,
@@ -43,6 +42,7 @@ export function AgentChatbot({
     buyerNotice,
     clearBuyerNotice,
   } = useWalletApp();
+  const vp = useVisualViewport();
   const { data: featuredHits } = usePoll<ShopHit[]>("/api/products/search?q=", 15000);
   const [chatModeLabel, setChatModeLabel] = useState<string | null>(null);
 
@@ -164,17 +164,13 @@ export function AgentChatbot({
 
   return (
     <div
-      style={vp.height ? { height: `${vp.height}px`, transform: vp.offsetTop ? `translateY(${vp.offsetTop}px)` : undefined } : undefined}
-      className="h-[100dvh] w-full overscroll-none lg:grid lg:h-full lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6"
+      className="h-full w-full overscroll-none lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6"
     >
       {/* Chat pane */}
       <div className="flex h-full flex-col overflow-hidden bg-paper lg:card lg:bg-surface">
         {/* Header */}
         <header className="frosted hairline-b relative z-10 pt-[env(safe-area-inset-top)] lg:pt-0">
           <div className="flex h-14 items-center gap-1.5 px-2 sm:px-4">
-            <Link href="/demo" aria-label="Back to wallet" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent-ink transition-colors hover:bg-black/5 lg:hidden">
-              <BackIcon />
-            </Link>
             <div className="min-w-0 flex-1 pl-1">
               <div className="truncate text-[16px] font-semibold leading-tight">Shopping agent</div>
               <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
@@ -182,15 +178,6 @@ export function AgentChatbot({
                 <span className="truncate">{statusLine}</span>
               </div>
             </div>
-            <Link
-              href="/purchases"
-              onClick={() => clearBuyerNotice()}
-              aria-label={shippedBuyerCount > 0 ? `${shippedBuyerCount} shipped purchases ready for delivery confirmation` : "Purchases"}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[14px] font-medium text-accent-ink transition-colors hover:bg-accent-soft"
-            >
-              Orders
-              <span className={`count ${shippedBuyerCount > 0 ? "" : "!bg-soft !text-ink-2"}`}>{shippedBuyerCount > 0 ? shippedBuyerCount : buyerOrders.length}</span>
-            </Link>
             <button type="button" onClick={resetShopChat} className="shrink-0 rounded-full px-2.5 py-1.5 text-[14px] font-medium text-accent-ink transition-colors hover:bg-accent-soft">
               Reset
             </button>
@@ -250,7 +237,7 @@ export function AgentChatbot({
                     {m.note && <p className="text-[12px] text-muted">{m.note}</p>}
 
                     {m.hits && m.hits.length > 0 && (
-                      <ul className="-mx-1 divide-y divide-line">
+                      <ul className="-mx-1 space-y-1">
                         {m.hits.map((h) => (
                           <li key={h.id} className="flex items-center gap-3 px-1 py-2.5 first:pt-1 last:pb-0.5">
                             <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[10px] bg-soft">

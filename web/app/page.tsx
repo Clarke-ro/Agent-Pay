@@ -171,7 +171,7 @@ export default function Home() {
     <div data-landing className="overflow-x-clip">
       {/* HERO */}
       <div className="relative isolate overflow-hidden bg-surface">
-        <Section className="grid items-center gap-10 pb-24 pt-16 lg:grid-cols-[1.15fr_minmax(0,400px)] lg:gap-14 lg:pt-24">
+        <Section className="grid items-center gap-10 pb-24 pt-28 lg:grid-cols-[1.15fr_minmax(0,400px)] lg:gap-14 lg:pt-36">
           <Stagger className="space-y-8" gap={0.09}>
             <Item>
               <span className="inline-flex items-center gap-2 rounded-full bg-soft py-1 pl-1.5 pr-3.5 text-[13px] text-ink-2">

@@ -281,8 +281,8 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
     ? prevRoute && prevRoute !== pathname
       ? prevRoute
       : "/purchases"
-    : pathname === "/purchases"
-      ? "/shop"
+    : pathname === "/incoming"
+      ? `/sellers/${sellerId}`
       : "/demo";
 
   return (

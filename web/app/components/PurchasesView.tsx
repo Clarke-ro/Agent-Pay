@@ -74,7 +74,7 @@ export function PurchasesView() {
                     {o.seller?.name && <div className="mt-0.5 truncate text-[13px] text-muted">{o.seller.name}</div>}
                   </div>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-line pt-3.5 text-[13px]">
+                <div className="mt-4 flex items-center justify-between pt-1 text-[13px]">
                   <span className={o.status === "shipped" ? "font-medium text-accent-ink" : "text-muted"}>
                     {o.status === "shipped" ? "Confirm delivery" : "View order"}
                   </span>

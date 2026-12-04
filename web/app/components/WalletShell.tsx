@@ -1,17 +1,21 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useWalletApp } from "./WalletContext";
-import { BackIcon } from "./WalletIcons";
+import { BackIcon, ChevronIcon } from "./WalletIcons";
+import { FloatingNav } from "./FloatingNav";
+import { useVisualViewport } from "../lib/useVisualViewport";
 
 const PAGE_BG = "#f5f5f7";
 
-/** App frame for every non-marketing page: sidebar on desktop, frosted header and tab bar on mobile. */
+/** App frame for every non-marketing page: one floating nav, a slim mobile header, then the page. */
 export function WalletShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { sellerId, activeSeller, sellers, setSelectedSeller, backHref, incomingCount, shippedBuyerCount } = useWalletApp();
+  const router = useRouter();
+  const vp = useVisualViewport();
+  const [typing, setTyping] = useState(false);
 
   const isWelcome = pathname === "/welcome";
   const isHome = pathname === "/demo" || pathname === "/wallet";
@@ -29,6 +33,15 @@ export function WalletShell({ children }: { children: ReactNode }) {
     if (m?.[1] && m[1] !== sellerId) setSelectedSeller(m[1]);
   }, [pathname, sellerId, setSelectedSeller]);
 
+  // On phones the keyboard takes the nav's place while a chat input is focused.
+  useEffect(() => {
+    const on = (e: FocusEvent) => setTyping(["INPUT", "TEXTAREA"].includes((e.target as HTMLElement)?.tagName));
+    const off = () => setTyping(false);
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); };
+  }, []);
+
   useEffect(() => {
     const color = isWhatsapp ? "#c44a08" : PAGE_BG;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
@@ -38,6 +51,9 @@ export function WalletShell({ children }: { children: ReactNode }) {
   }, [isWhatsapp]);
 
   if (isWelcome) return <>{children}</>;
+
+  // Where an order was opened from decides which destination stays lit.
+  const orderFrom = isOrder ? (backHref.startsWith("/passport") ? "passport" : backHref.startsWith("/incoming") || backHref.startsWith("/sellers") ? "catalog" : backHref === "/demo" ? "wallet" : "purchases") : null;
 
   const title = isHome
     ? "Wallet"
@@ -57,32 +73,48 @@ export function WalletShell({ children }: { children: ReactNode }) {
                   ? "Order"
                   : "Wallet";
 
-  const sellerNav = [
-    { href: "/demo", label: "Wallet", active: isHome, badge: 0 },
-    { href: `/sellers/${sellerId}`, label: "Catalog", active: isCatalog || isIncoming, badge: incomingCount },
-    { href: `/passport/${sellerId}`, label: "Credit passport", active: isCredit, badge: 0 },
-    { href: "/onboard", label: "WhatsApp", active: isWhatsapp, badge: 0 },
-  ];
-  const buyerNav = [
-    { href: "/shop", label: "Shopping agent", active: isShop, badge: 0 },
-    { href: "/purchases", label: "Purchases", active: isPurchases || isOrder, badge: shippedBuyerCount },
-  ];
-  const tabs = [
-    { href: "/demo", label: "Wallet", active: isHome, badge: 0 },
-    { href: `/sellers/${sellerId}`, label: "Catalog", active: isCatalog || isIncoming, badge: incomingCount },
+  // Five destinations: three for the seller, two for the buyer.
+  const items = [
+    { href: "/demo", label: "Wallet", active: isHome || pathname === "/onboard" || orderFrom === "wallet", badge: 0 },
+    { href: `/sellers/${sellerId}`, label: "Catalog", active: isCatalog || isIncoming || pathname.startsWith("/phone/") || orderFrom === "catalog", badge: incomingCount },
+    { href: `/passport/${sellerId}`, label: "Passport", active: isCredit || orderFrom === "passport", badge: 0 },
     { href: "/shop", label: "Agent", active: isShop, badge: 0 },
-    { href: "/purchases", label: "Purchases", active: isPurchases || isOrder, badge: shippedBuyerCount },
-    { href: `/passport/${sellerId}`, label: "Passport", active: isCredit, badge: 0 },
+    { href: "/purchases", label: "Purchases", active: isPurchases || orderFrom === "purchases", badge: shippedBuyerCount },
   ];
 
-  const modeSwitch = (
-    <div className="seg" role="group" aria-label="Switch view">
-      <button type="button" aria-pressed="true" className="seg-item">Seller</button>
-      <button type="button" aria-pressed="false" onClick={() => router.push("/shop")} className="seg-item">Buyer</button>
-    </div>
-  );
+  // Detail pages get a back button; the five destinations do not.
+  const isDetail = isOrder || isIncoming || isWhatsapp;
+  const isSellerPage = isHome || isCatalog || isCredit || isIncoming;
 
-  const incomingLink = (
+  const shopSwitch = isSellerPage ? (
+    sellers && sellers.length > 1 ? (
+      <div className="relative min-w-0 max-w-[220px] shrink">
+        <select
+          aria-label="Switch shop"
+          value={sellerId}
+          onChange={(e) => {
+            const id = e.target.value;
+            setSelectedSeller(id);
+            // Seller-scoped URLs carry the shop id, so move to the same page for the new shop.
+            if (isCatalog) router.replace(`/sellers/${id}`);
+            else if (isCredit) router.replace(`/passport/${id}`);
+          }}
+          className="w-full appearance-none truncate rounded-full bg-surface py-2 pl-3.5 pr-8 text-[14px] font-medium text-ink shadow-[var(--shadow-card)] outline-none transition-shadow focus-visible:shadow-[var(--shadow-focus)]"
+        >
+          {sellers.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90 text-faint"><ChevronIcon /></span>
+      </div>
+    ) : (
+      <span className="truncate rounded-full bg-surface px-3.5 py-2 text-[14px] font-medium shadow-[var(--shadow-card)]">{activeSeller.name}</span>
+    )
+  ) : null;
+
+  const incomingLink = isCatalog ? (
     <Link
       href="/incoming"
       aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
@@ -91,180 +123,60 @@ export function WalletShell({ children }: { children: ReactNode }) {
       Incoming
       {incomingCount > 0 && <span className="count">{incomingCount > 9 ? "9+" : incomingCount}</span>}
     </Link>
-  );
+  ) : null;
+
+  const chatStyle = {
+    "--nav-space": typing ? "0px" : "calc(5rem + env(safe-area-inset-bottom))",
+    "--chat-h": `calc(${vp.height ? `${vp.height}px` : "100dvh"} - var(--nav-space))`,
+    transform: vp.offsetTop ? `translateY(${vp.offsetTop}px)` : undefined,
+  } as React.CSSProperties;
 
   return (
-    <div data-landing data-wallet-app className="min-h-[100dvh] overflow-x-clip overscroll-x-none bg-paper text-ink lg:flex">
-      {/* Desktop sidebar */}
-      <div className="hidden lg:block lg:w-[248px] lg:shrink-0 lg:border-r lg:border-line lg:bg-surface/70">
-      <aside className="lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:flex-col lg:justify-between lg:px-4 lg:py-6">
-        <div className="space-y-8">
-          <Link href="/demo" className="block px-3">
-            <div className="wordmark text-[21px] leading-none">AgentPay</div>
-            <div className="mt-1.5 text-[12px] text-muted">Testnet</div>
-          </Link>
+    <div data-landing data-wallet-app className="min-h-[100dvh] overflow-x-clip overscroll-x-none bg-paper text-ink">
+      <FloatingNav items={items} split={3} hidden={isFullscreenChat && typing} />
 
-          <nav aria-label="Sidebar" className="space-y-6">
-            <NavGroup label="Seller" items={sellerNav} />
-            <NavGroup label="Buyer" items={buyerNav} />
-          </nav>
-        </div>
+      {/* Mobile header: wordmark, or a back button on detail pages. Desktop uses the nav's wordmark. */}
+      {!isFullscreenChat && (
+        <header className="frosted hairline-b sticky top-0 z-30 pt-[env(safe-area-inset-top)] lg:hidden">
+          <div className="flex h-12 items-center gap-2 px-3">
+            {isDetail && (
+              <Link href={backHref} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent-ink transition-colors hover:bg-black/5">
+                <BackIcon />
+              </Link>
+            )}
+            <Link href="/" className={`wordmark text-[17px] ${isDetail ? "" : "pl-1.5"}`}>AgentPay</Link>
+          </div>
+        </header>
+      )}
 
-        <div className="space-y-3">
-          {sellers && sellers.length > 1 ? (
-            <div className="px-1">
-              <label htmlFor="desktop-seller-select" className="eyebrow mb-1.5 block px-2 !text-[11px]">
-                Active shop
-              </label>
-              <select
-                id="desktop-seller-select"
-                value={sellerId}
-                onChange={(e) => setSelectedSeller(e.target.value)}
-                className="field !rounded-[10px] !px-3 !py-2 !text-[13px] font-medium"
-              >
-                {sellers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.town})
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <div className="well px-3 py-2.5">
-              <div className="truncate text-[13px] font-medium">{activeSeller.name}</div>
-              <div className="truncate text-[12px] text-muted">{activeSeller.town}, Ghana</div>
-            </div>
-          )}
-          <Link href="/" className="block rounded-[10px] px-3 py-2 text-[13px] text-muted transition-colors hover:bg-soft hover:text-ink">
-            About AgentPay
-          </Link>
-        </div>
-      </aside>
-      </div>
-
-      {/* Main area */}
       <div
+        style={isFullscreenChat ? chatStyle : undefined}
         className={
           isFullscreenChat
-            ? "fixed inset-0 z-20 overflow-hidden overscroll-none bg-paper lg:static lg:z-auto lg:h-[100dvh] lg:min-w-0 lg:flex-1 lg:overflow-hidden lg:p-6"
-            : "min-w-0 flex-1 pb-28 lg:pb-12"
+            ? "fixed inset-x-0 top-0 z-20 h-[var(--chat-h)] overflow-hidden overscroll-none bg-paper lg:h-[100dvh] lg:px-6 lg:pb-6 lg:pt-[5.5rem]"
+            : "min-w-0 pb-28 lg:pb-14 lg:pt-[5.5rem]"
         }
       >
-        {/* Mobile header: frosted, sticky, never truncates actions */}
-        {!isFullscreenChat && (
-          <header className="frosted hairline-b sticky top-0 z-30 pt-[env(safe-area-inset-top)] lg:hidden">
-            <div className="flex h-12 items-center gap-2 px-3">
-              {!isHome ? (
-                <Link href={backHref} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent-ink transition-colors hover:bg-black/5">
-                  <BackIcon />
-                </Link>
-              ) : (
-                <span className="wordmark shrink-0 pl-1.5 text-[17px]">AgentPay</span>
-              )}
-              <div className="min-w-0 flex-1 text-center">
-                {!isHome && <span className="wordmark text-[16px]">AgentPay</span>}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {isHome && modeSwitch}
-                {isCatalog && incomingLink}
-                {!isHome && !isCatalog && <span className="w-9" aria-hidden />}
-              </div>
-            </div>
-          </header>
-        )}
-
-        <div className={isFullscreenChat ? "h-full" : "mx-auto w-full max-w-[1080px] px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10"}>
-          {/* Page title */}
+        <div className={isFullscreenChat ? "mx-auto h-full w-full lg:max-w-[1180px]" : "mx-auto w-full max-w-[1080px] px-4 pt-5 sm:px-6 lg:px-10 lg:pt-8"}>
           {!isFullscreenChat && (
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:mb-8">
               <div className="flex min-w-0 items-center gap-3">
-                {!isHome && (
+                {isDetail && (
                   <Link href={backHref} aria-label="Back" className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-surface text-accent-ink shadow-[var(--shadow-card)] transition hover:bg-soft lg:grid">
                     <BackIcon />
                   </Link>
                 )}
-                <div className="min-w-0">
-                  <h1 className="title-1 lg:text-[32px]">{isHome ? activeSeller.name : title}</h1>
-                  {isHome && <p className="mt-1 truncate text-[14px] text-muted">{activeSeller.town}, Ghana</p>}
-                  {isHome && sellers && sellers.length > 1 && (
-                    <select
-                      aria-label="Switch seller"
-                      value={sellerId}
-                      onChange={(e) => setSelectedSeller(e.target.value)}
-                      className="mt-1 max-w-[240px] truncate bg-transparent text-[16px] font-medium text-accent-ink outline-none lg:hidden"
-                    >
-                      {sellers.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} ({s.town})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+                <h1 className="title-1 min-w-0 truncate lg:text-[32px]">{title}</h1>
               </div>
-              <div className="hidden shrink-0 lg:block">
-                {isHome && modeSwitch}
-                {isCatalog && incomingLink}
+              <div className="flex min-w-0 items-center gap-2">
+                {incomingLink}
+                {shopSwitch}
               </div>
             </div>
           )}
           {children}
         </div>
       </div>
-
-      {/* Mobile tab bar */}
-      {!isFullscreenChat && (
-        <nav
-          aria-label="App navigation"
-          className="frosted hairline-t fixed inset-x-0 bottom-0 z-40 select-none pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
-        >
-          <div className="mx-auto flex max-w-[520px] items-stretch justify-between px-2 pt-1.5">
-            {tabs.map((t) => (
-              <Link
-                key={t.label}
-                href={t.href}
-                aria-current={t.active ? "page" : undefined}
-                className={`relative flex flex-1 flex-col items-center gap-1 rounded-[10px] px-1 py-1.5 text-[11.5px] font-medium transition-colors ${
-                  t.active ? "text-accent-ink" : "text-muted hover:text-ink"
-                }`}
-              >
-                <span className={`h-[3px] w-5 rounded-full transition-colors ${t.active ? "bg-accent" : "bg-transparent"}`} />
-                <span className="flex items-center gap-1">
-                  {t.label}
-                  {t.badge > 0 && <span className="count !h-4 !min-w-4 !px-1 !text-[10px]">{t.badge > 9 ? "9+" : t.badge}</span>}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </nav>
-      )}
-    </div>
-  );
-}
-
-function NavGroup({ label, items }: { label: string; items: { href: string; label: string; active: boolean; badge: number }[] }) {
-  return (
-    <div>
-      <div className="eyebrow mb-1.5 px-3 !text-[11px]">{label}</div>
-      <ul className="space-y-0.5">
-        {items.map((item) => (
-          <li key={item.label}>
-            <Link
-              href={item.href}
-              aria-current={item.active ? "page" : undefined}
-              className={`flex items-center justify-between gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors duration-150 ${
-                item.active ? "bg-soft font-semibold text-ink" : "text-ink-2 hover:bg-soft/70 hover:text-ink"
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <span className={`h-1.5 w-1.5 rounded-full ${item.active ? "bg-accent" : "bg-transparent"}`} />
-                {item.label}
-              </span>
-              {item.badge > 0 && <span className="count">{item.badge > 9 ? "9+" : item.badge}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

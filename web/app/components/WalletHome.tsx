@@ -64,13 +64,6 @@ export function WalletHome() {
   const displaySettledUsdc = hasOnchainFallback ? onchainVol : stats.settledUsdc;
   const displaySettledGhs = hasOnchainFallback ? Math.round(onchainVol * 12.5) : stats.settledGhs;
 
-  const links = [
-    { href: "/shop", title: "Shopping agent" },
-    { href: "/onboard", title: "WhatsApp" },
-    { href: `/sellers/${sellerId}`, title: "Catalog" },
-    { href: `/passport/${sellerId}`, title: "Credit passport" },
-  ];
-
   const filters: ("all" | "escrow" | "settled" | "refunded")[] = stats.hasRefunded
     ? ["all", "escrow", "settled", "refunded"]
     : ["all", "escrow", "settled"];
@@ -90,12 +83,12 @@ export function WalletHome() {
               {usd(displaySettledUsdc)} USDC
             </Fit>
 
-            <div className="mt-6 grid min-w-0 grid-cols-2 rounded-[16px] bg-white/90">
-              <div className="min-w-0 p-4">
+            <div className="mt-6 grid min-w-0 grid-cols-2 gap-2">
+              <div className="min-w-0 rounded-[16px] bg-white/90 p-4">
                 <div className="text-[12px] text-muted">Settled, USDC</div>
                 <Fit max={19} min={11} className="mt-1 font-semibold num">+{usd(displaySettledUsdc)}</Fit>
               </div>
-              <div className="min-w-0 border-l border-line p-4">
+              <div className="min-w-0 rounded-[16px] bg-white/90 p-4">
                 <div className="text-[12px] text-muted">In escrow, USDC</div>
                 <Fit max={19} min={11} className="mt-1 font-semibold num">{usd(stats.escrowUsdc)}</Fit>
               </div>
@@ -132,16 +125,12 @@ export function WalletHome() {
           </div>
         </Rise>
 
-        {/* Shortcuts */}
+        {/* The only destination not in the nav */}
         <Rise delay={0.1}>
-          <div className="card divide-y divide-line overflow-hidden">
-            {links.map((c) => (
-              <Link key={c.title} href={c.href} className="flex items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium transition-colors hover:bg-soft/60">
-                {c.title}
-                <span className="shrink-0 text-faint"><ChevronIcon /></span>
-              </Link>
-            ))}
-          </div>
+          <Link href="/onboard" className="card-interactive flex items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium">
+            WhatsApp
+            <span className="shrink-0 text-faint"><ChevronIcon /></span>
+          </Link>
         </Rise>
       </div>
 
@@ -173,7 +162,7 @@ export function WalletHome() {
               <Link href="/shop" className="btn-primary btn-sm mt-4">Open shopping agent</Link>
             </div>
           ) : (
-            <ul className="-mx-2 divide-y divide-line">
+            <ul className="-mx-2 space-y-0.5">
               {visibleOrders.map((o) => {
                 const settled = ["released", "payout_pending", "paid_out"].includes(o.status);
                 const refunded = o.status === "refunded";

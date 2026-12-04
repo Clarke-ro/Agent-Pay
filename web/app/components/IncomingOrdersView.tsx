@@ -66,7 +66,7 @@ export function IncomingOrdersView() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
                   {o.status === "paid" ? (
                     <>
                       <span className="text-[13px] text-muted">In escrow</span>
