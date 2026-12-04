@@ -65,6 +65,8 @@ function extractJson(raw: string): { reply?: string; productIds?: string[] } | n
   }
 }
 
+let discoveredGeminiModel: string | null = null;
+
 function extractGeminiText(data: any): string {
   const parts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
   const nonThought = parts
@@ -75,14 +77,24 @@ function extractGeminiText(data: any): string {
   return nonThought || parts.find((p) => typeof p?.text === "string")?.text || "";
 }
 
-async function callGeminiModel(model: string, system: string, message: string, key: string) {
+class HttpStatusError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function postGemini(model: string, system: string, message: string, key: string, withThinkingCfg = true) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const generationConfig: Record<string, unknown> = {
     responseMimeType: "application/json",
     temperature: 0.2,
   };
-  if (model.includes("2.5")) {
-    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  if (withThinkingCfg) {
+    if (model.startsWith("gemini-3.8") || model.startsWith("gemini-3.")) {
+      generationConfig.thinkingConfig = { thinkingLevel: "low" };
+    } else if (model.includes("2.5")) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
   }
   const res = await fetch(url, {
     method: "POST",
@@ -96,16 +108,47 @@ async function callGeminiModel(model: string, system: string, message: string, k
   });
   if (!res.ok) {
     const errBody: any = await res.json().catch(() => null);
-    const detail = errBody?.error?.message ? `: ${String(errBody.error.message).slice(0, 120)}` : "";
-    throw new Error(`Gemini HTTP ${res.status}${detail}`);
+    const detail = errBody?.error?.message ? `: ${String(errBody.error.message).slice(0, 180)}` : "";
+    throw new HttpStatusError(res.status, `Gemini HTTP ${res.status}${detail}`);
   }
   const data: any = await res.json();
   const content = extractGeminiText(data);
   const parsed = extractJson(content);
   if (!parsed || typeof parsed.reply !== "string" || !parsed.reply.trim()) {
-    throw new Error(`Gemini returned non-JSON or empty reply (${model})`);
+    throw new HttpStatusError(502, `Gemini returned non-JSON or empty reply (${model})`);
   }
   return { parsed, provider: "gemini" as const, model };
+}
+
+async function callGeminiModel(model: string, system: string, message: string, key: string) {
+  try {
+    return await postGemini(model, system, message, key, true);
+  } catch (e: any) {
+    // Some model variants disallow thinkingConfig; retry once cleanly without it on 400.
+    if (e instanceof HttpStatusError && e.status === 400 && /thinking/i.test(e.message)) {
+      return await postGemini(model, system, message, key, false);
+    }
+    throw e;
+  }
+}
+
+async function discoverGeminiFlashModels(key: string): Promise<string[]> {
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+      signal: AbortSignal.timeout(8_000),
+      headers: { "x-goog-api-key": key },
+    });
+    if (!res.ok) return [];
+    const data: any = await res.json();
+    const list: any[] = Array.isArray(data?.models) ? data.models : [];
+    return list
+      .filter((m) => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map((m) => String(m.name ?? "").replace(/^models\//, ""))
+      .filter((name) => name.includes("flash") && !/(tts|image|audio|embedding|live|exp)/i.test(name))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  } catch {
+    return [];
+  }
 }
 
 async function callLlm(message: string, catalog: any[]) {
@@ -157,17 +200,58 @@ Reply strictly with raw JSON (no markdown): {"reply":"<helpful 1-3 sentence answ
     return { parsed: extractJson(content), provider: "anthropic" as const, model };
   }
 
-  const candidates = Array.from(new Set([config.llmModel || "gemini-2.5-flash", "gemini-2.0-flash"]));
-  let lastErr: Error | null = null;
-  for (const model of candidates) {
+  const initialCandidates = Array.from(
+    new Set(
+      [discoveredGeminiModel, config.llmModel, "gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(
+        Boolean,
+      ) as string[],
+    ),
+  );
+  const tried = new Set<string>();
+  const errors: string[] = [];
+
+  for (const model of initialCandidates) {
+    tried.add(model);
     try {
-      return await callGeminiModel(model, system, message, key);
+      const out = await callGeminiModel(model, system, message, key);
+      discoveredGeminiModel = model;
+      return out;
     } catch (e: any) {
-      lastErr = e instanceof Error ? e : new Error(String(e));
-      console.warn(`[agent/chat] ${model} failed:`, lastErr.message);
+      const msg = e instanceof Error ? e.message : String(e);
+      errors.push(`${model}: ${msg}`);
+      console.warn(`[agent/chat] ${model} failed:`, msg);
+      // If Gemini tells us the exact replacement model in a 404 message, try it immediately.
+      const suggested = Array.from(msg.matchAll(/use\s+models\/([a-z0-9._-]+)/gi), (m) => m[1]);
+      for (const next of suggested) {
+        if (tried.has(next)) continue;
+        tried.add(next);
+        try {
+          const out = await callGeminiModel(next, system, message, key);
+          discoveredGeminiModel = next;
+          return out;
+        } catch (se: any) {
+          const smsg = se instanceof Error ? se.message : String(se);
+          errors.push(`${next}: ${smsg}`);
+        }
+      }
     }
   }
-  throw lastErr ?? new Error("Gemini call failed");
+
+  // Last-resort auto-discovery from /v1beta/models so model deprecations never break chat.
+  const discovered = await discoverGeminiFlashModels(key);
+  for (const model of discovered) {
+    if (tried.has(model)) continue;
+    tried.add(model);
+    try {
+      const out = await callGeminiModel(model, system, message, key);
+      discoveredGeminiModel = model;
+      return out;
+    } catch (e: any) {
+      const msg = e instanceof Error ? e.message : String(e);
+      errors.push(`${model}: ${msg}`);
+    }
+  }
+  throw new Error(errors[errors.length - 1] ?? "Gemini call failed");
 }
 
 /** Conversational shopping search: uses LLM when LLM_API_KEY is configured, else falls back cleanly to rule search. */
