@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useWalletApp } from "./WalletContext";
-import { BackIcon, BagIcon, ChatIcon, HomeIcon, MobileStatusBar, SparkleIcon, TrophyIcon } from "./WalletIcons";
+import { BackIcon, BagIcon, ChatIcon, HomeIcon, SparkleIcon, TrophyIcon } from "./WalletIcons";
 
 export function WalletShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -17,6 +17,15 @@ export function WalletShell({ children }: { children: ReactNode }) {
   const isShop = pathname === "/shop";
   const isOrder = pathname.startsWith("/orders/");
   const isFullscreenChat = isWhatsapp || isShop;
+
+  useEffect(() => {
+    const color = isWhatsapp ? "#0b5c4f" : isShop ? "#f4741c" : "#f5f4f0";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    meta?.setAttribute("content", color);
+    return () => {
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#08090a");
+    };
+  }, [isWhatsapp, isShop]);
 
   const title = isHome
     ? "Wallet"
@@ -122,15 +131,12 @@ export function WalletShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile Non-Chat Status Bar (only on non-fullscreen screens) */}
-      {!isFullscreenChat && <MobileStatusBar tone="light" />}
-
       {/* Main Workspace Area */}
       <div
         className={
           isFullscreenChat
             ? "flex-1 min-w-0 lg:h-[100dvh] lg:p-6 lg:overflow-hidden"
-            : "flex-1 min-w-0 px-4 pt-2 pb-24 lg:mx-auto lg:max-w-[1060px] lg:px-8 lg:py-7 lg:pb-10"
+            : "flex-1 min-w-0 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-24 lg:mx-auto lg:max-w-[1060px] lg:px-8 lg:py-7 lg:pb-10"
         }
       >
         {/* Mobile Header (shown on Wallet, Catalog, Credit, Order; hidden on full-viewport WhatsApp/Shop) */}
@@ -242,7 +248,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
 
       {/* Mobile Floating Bottom Pill Bar (hidden on desktop and full-viewport WhatsApp/Shop) */}
       {!isFullscreenChat && (
-        <div className="fixed inset-x-0 bottom-3.5 z-40 mx-auto flex max-w-[440px] items-center gap-2 px-4 lg:hidden">
+        <div className="fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[440px] items-center gap-2 px-4 lg:hidden">
           <nav aria-label="App navigation" className="flex flex-1 items-center justify-between rounded-full border border-[#111]/15 bg-white/95 p-1.5 backdrop-blur-md">
             <Link
               href="/demo"
