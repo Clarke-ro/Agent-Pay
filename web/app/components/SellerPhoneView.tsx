@@ -12,24 +12,62 @@ const t = (s: string) => new Date(s).toLocaleTimeString([], { hour: "2-digit", m
 
 /** The seller's phone: WhatsApp order alerts on the left, MTN MoMo credits on the right. */
 export function SellerPhoneView({ sellerId, heading = true, aside }: { sellerId: string; heading?: boolean; aside?: ReactNode }) {
-  const { data: msgs } = usePoll<M[]>(`/api/sellers/${sellerId}/messages`, 1000);
+  const { data: msgs, reload } = usePoll<M[]>(`/api/sellers/${sellerId}/messages`, 1000);
   const [seller, setSeller] = useState<any>(null);
   const [toast, setToast] = useState<M | null>(null);
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [replyErr, setReplyErr] = useState<string | null>(null);
   const seen = useRef<number | null>(null);
+  const prevWaCount = useRef(0);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { api(`/api/sellers/${sellerId}`).then(setSeller).catch(() => {}); }, [sellerId]);
+  useEffect(() => {
+    seen.current = null;
+    prevWaCount.current = 0;
+    setToast(null);
+    setSeller(null);
+    api(`/api/sellers/${sellerId}`).then(setSeller).catch(() => {});
+  }, [sellerId]);
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
   useEffect(() => {
     if (!msgs) return;
     const lastMomo = [...msgs].reverse().find((m) => m.kind === "momo");
     if (seen.current === null) seen.current = lastMomo?.id ?? 0;
-    else if (lastMomo && lastMomo.id > seen.current) { seen.current = lastMomo.id; setToast(lastMomo); setTimeout(() => setToast(null), 8000); }
-    { const el = end.current?.parentElement; el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); };
+    else if (lastMomo && lastMomo.id > seen.current) {
+      seen.current = lastMomo.id;
+      setToast(lastMomo);
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setToast(null), 8000);
+    }
+    const waCount = msgs.filter((m) => m.kind === "whatsapp").length;
+    if (waCount > prevWaCount.current) {
+      prevWaCount.current = waCount;
+      const el = end.current?.parentElement;
+      el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   }, [msgs]);
 
   const wa = (msgs ?? []).filter((m) => m.kind === "whatsapp");
   const momo = (msgs ?? []).filter((m) => m.kind === "momo");
+
+  async function sendReply(e: React.FormEvent) {
+    e.preventDefault();
+    const text = input.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setReplyErr(null);
+    try {
+      await post(`/api/sellers/${sellerId}/reply`, { text });
+      setInput("");
+      await reload();
+    } catch (err: any) {
+      setReplyErr(err?.message ?? "Couldn't send reply");
+    } finally {
+      setSending(false);
+    }
+  }
 
   const overlay = (
     <AnimatePresence>
@@ -43,10 +81,13 @@ export function SellerPhoneView({ sellerId, heading = true, aside }: { sellerId:
     <div className="grid items-start gap-14 lg:grid-cols-[400px_1fr]">
       <div>
         <Phone title="AgentPay" subtitle={seller ? `Chat with ${seller.name}` : "Business account"} overlay={overlay} footer={
-          <form onSubmit={async (e) => { e.preventDefault(); if (!input.trim()) return; await post(`/api/sellers/${sellerId}/reply`, { text: input }); setInput(""); }} className="flex gap-2">
-            <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Reply as the seller, e.g. SHIPPED" className="flex-1 rounded-full bg-white px-4 py-2 text-[13.5px] outline-none" />
-            <button className="rounded-full bg-wa-head px-4 text-[12px] font-medium text-white transition active:scale-95">Send</button>
-          </form>
+          <div className="space-y-1.5">
+            <form onSubmit={sendReply} className="flex gap-2">
+              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Reply as the seller, e.g. SHIPPED" className="flex-1 rounded-full bg-white px-4 py-2 text-[13.5px] text-[#111b21] placeholder:text-[#667781] outline-none" />
+              <button disabled={sending} className="rounded-full bg-wa-head px-4 text-[12px] font-medium text-white transition active:scale-95 disabled:opacity-50">{sending ? "…" : "Send"}</button>
+            </form>
+            {replyErr && <div className="px-2 text-[11.5px] text-[#b42318]">{replyErr}</div>}
+          </div>
         }>
           {wa.length === 0 && <div className="mx-auto mt-16 w-fit rounded-md bg-white px-3 py-2 text-[12px] text-[#54656f]">No orders yet</div>}
           {wa.map((m) => <Bubble key={m.id} out={m.direction === "in"} time={t(m.createdAt)}>{m.text}</Bubble>)}

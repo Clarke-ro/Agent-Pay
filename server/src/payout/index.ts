@@ -7,24 +7,43 @@ import { buyerKp, payoutKp, submitClassic, usdc, usdcBalance } from "../stellar/
 
 const ghs = (n: number) => `GH₵ ${n.toLocaleString("en-GH", { maximumFractionDigits: 2 })}`;
 
+function completeMockPayout(order: Order) {
+  try {
+    const cur = repo.order(order.id);
+    if (!cur || cur.status !== "payout_pending") return;
+    const seller = repo.seller(cur.sellerId);
+    if (!seller) return;
+    repo.updateOrder(cur.id, { status: "paid_out" });
+    const txid = `MP${Date.now().toString().slice(-10)}`;
+    const ref = cur.tx.payout ?? `MOCK-SEP24-${cur.id.slice(4, 12).toUpperCase()}`;
+    momoSms(seller.id, `You have received ${ghs(cur.amountGhs)} from AGENTPAY. Ref: ${cur.id}. Transaction ID: ${txid}. Your new balance is available.`);
+    whatsapp(seller.id, `${ghs(cur.amountGhs)} sent to your MoMo (${seller.momoNumber}). Order ${cur.id} complete.`);
+    emit("payout.completed", { orderId: cur.id, amountGhs: cur.amountGhs, ref, txid });
+    recycle(cur).catch((e) => console.warn(`[recycle] ${cur.id}: ${e?.message ?? e}`));
+  } catch (e: any) {
+    console.error(`[payout] failed to complete ${order.id}:`, e?.message ?? e);
+  }
+}
+
 // PAYOUT_MODE / MOMO_MODE branch here only. This build ships the fallbacks:
 // PAYOUT_MODE=mock (SEP-24-like pending -> completed) and MOMO_MODE=sim (simulator page).
 export async function startPayout(order: Order) {
   if (config.payoutMode !== "mock" || config.momoMode !== "sim") {
     console.warn(`[payout] ${config.payoutMode}/${config.momoMode} not implemented in this build; using mock/sim`);
   }
-  const seller = repo.seller(order.sellerId)!;
+  const seller = repo.seller(order.sellerId);
+  if (!seller) throw new Error(`seller not found: ${order.sellerId}`);
   const ref = `MOCK-SEP24-${order.id.slice(4, 12).toUpperCase()}`;
   repo.updateOrder(order.id, { status: "payout_pending", tx: { payout: ref } });
   emit("payout.pending", { orderId: order.id, amountGhs: order.amountGhs, ref });
-  setTimeout(() => {
-    repo.updateOrder(order.id, { status: "paid_out" });
-    const txid = `MP${Date.now().toString().slice(-10)}`;
-    momoSms(seller.id, `You have received ${ghs(order.amountGhs)} from AGENTPAY. Ref: ${order.id}. Transaction ID: ${txid}. Your new balance is available.`);
-    whatsapp(seller.id, `${ghs(order.amountGhs)} sent to your MoMo (${seller.momoNumber}). Order ${order.id} complete.`);
-    emit("payout.completed", { orderId: order.id, amountGhs: order.amountGhs, ref, txid });
-    recycle(order).catch((e) => console.warn(`[recycle] ${order.id}: ${e?.message ?? e}`));
-  }, 3000);
+  setTimeout(() => completeMockPayout(order), 3000);
+}
+
+/** Completes any payouts left in payout_pending if the server restarted mid-timer. */
+export function reconcilePendingPayouts() {
+  for (const order of repo.ordersByStatus("payout_pending")) {
+    completeMockPayout(order);
+  }
 }
 
 /**

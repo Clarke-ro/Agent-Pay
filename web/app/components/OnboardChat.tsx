@@ -37,7 +37,7 @@ export function OnboardChat({ onLive, live }: { onLive?: (sellerId: string) => v
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = scroller.current?.parentElement; el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [msgs, typing]);
 
-  async function send(text: string, photo?: string) {
+  async function send(text: string, photo?: string, advanceScript = false) {
     if (!text.trim() || typing) return;
     setMsgs((m) => [...m, { out: true, text, photo, time: now() }]);
     setInput(""); setTyping(true);
@@ -46,8 +46,10 @@ export function OnboardChat({ onLive, live }: { onLive?: (sellerId: string) => v
       await new Promise((res) => setTimeout(res, 500));
       setMsgs((m) => [...m, ...r.replies.map((t: string) => ({ out: false, text: t, time: now() }))]);
       setProducts(r.state?.data?.products ?? []);
-      const sid = r.state?.data?.sellerId;
-      if (sid && sid !== listing) { setListing(sid); onLive?.(sid); }
+      const sid = r.state?.data?.sellerId ?? null;
+      if (!sid) setListing(null);
+      else if (sid !== listing) { setListing(sid); onLive?.(sid); }
+      if (advanceScript) setStep((s) => s + 1);
     } catch (e: any) {
       setMsgs((m) => [...m, { out: false, text: `Couldn't reach the AgentPay server: ${e.message}. Check that it's running, then send again.`, time: now() }]);
     } finally { setTyping(false); }
@@ -95,7 +97,7 @@ export function OnboardChat({ onLive, live }: { onLive?: (sellerId: string) => v
           <AnimatePresence mode="wait">
             {next && (
               <motion.div key={step} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                <Press onClick={() => { send(next.text, next.photo); setStep(step + 1); }} disabled={typing}
+                <Press onClick={() => send(next.text, next.photo, true)} disabled={typing}
                   className="flex w-full items-center gap-2 rounded-full bg-white px-3.5 py-2 text-left text-[13.5px] text-[#111b21] shadow-sm ring-2 ring-gold disabled:opacity-50">
                   <span className="rounded bg-gold px-1.5 py-0.5 text-[11px] font-bold text-[#1a1406]">Tap to send</span>
                   <span className="truncate">{next.photo ? `Photo: ${next.text}` : next.text}</span>

@@ -93,7 +93,7 @@ async function main() {
   setEnv("USDC_SAC_CONTRACT_ID", sacId);
   console.log(`- USDC SAC ${sacId}`);
 
-  if (!getEnv("ESCROW_CONTRACT_ID") || process.env.REDEPLOY === "1") {
+  if (!getEnv("ESCROW_CONTRACT_ID") || process.env.REDEPLOY === "1" || process.argv.includes("--redeploy")) {
     const wasm = path.join(ROOT, "contracts/target/wasm32v1-none/release/agentpay_escrow.wasm");
     if (!fs.existsSync(wasm)) throw new Error(`build the contract first: cd contracts && stellar contract build (${wasm})`);
     const id = cli(["contract", "deploy", "--wasm", wasm, "--source-account", platform.secret(), "--network", "testnet"]).split("\n").pop()!.trim();

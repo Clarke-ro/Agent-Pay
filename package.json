@@ -15,9 +15,9 @@
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
     "demo:flow": "npm run demo:flow -w server",
-    "demo:fresh": "REDEPLOY=1 npm run setup:testnet && npm run seed -w server -- --reset",
+    "demo:fresh": "npm run setup:testnet -- --redeploy && npm run seed -w server -- --reset",
     "build:mcp": "npm run build -w mcp",
-    "typecheck": "npm run typecheck -w server && tsc -p web --noEmit"
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w mcp && npm run typecheck -w web"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

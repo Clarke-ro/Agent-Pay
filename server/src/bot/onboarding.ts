@@ -14,9 +14,16 @@ const save = (chatId: string, state: string, data: Draft) =>
   db.prepare("INSERT INTO onboarding (chatId,state,data) VALUES (?,?,?) ON CONFLICT(chatId) DO UPDATE SET state=excluded.state, data=excluded.data")
     .run(chatId, state, JSON.stringify(data));
 
-const toE164 = (s: string) => {
+const toE164 = (s: string): string | null => {
   const d = s.replace(/\D/g, "");
+  if (d.length < 9 || d.length > 15) return null;
   return d.startsWith("233") ? `+${d}` : d.startsWith("0") ? `+233${d.slice(1)}` : `+${d}`;
+};
+
+const safeImageUrl = (url?: string) => {
+  if (typeof url !== "string") return "";
+  const u = url.trim();
+  return /^(\/photos\/|https?:\/\/)/i.test(u) ? u : "";
 };
 
 /** WhatsApp onboarding script from BUILD.md §7.7. Returns the bot's replies. */
@@ -25,14 +32,23 @@ export function handleMessage(chatId: string, text: string, imageUrl?: string): 
   const t = (text ?? "").trim();
   const reply = (next: string, ...msgs: string[]) => { save(chatId, next, data); return msgs; };
 
-  if (/^(hi|hello|start|restart)$/i.test(t) || state === "new" || state === "live" && /^(hi|hello)$/i.test(t)) {
+  if (/^(hi|hello|start|restart)$/i.test(t) || state === "new" || (state === "live" && /^(hi|hello)$/i.test(t))) {
     data.products = []; delete data.sellerId;
     return reply("name", "Welcome to AgentPay. What's your shop name?");
   }
   switch (state) {
-    case "name": data.name = t; return reply("town", "Which town are you in?");
-    case "town": data.town = t; return reply("momo", "What MoMo number should we pay you on?");
-    case "momo": data.momo = toE164(t); return reply("products", "Send a photo of each product with the name and price in the caption. Type DONE when finished.");
+    case "name":
+      if (!t) return reply("name", "Please send your shop name.");
+      data.name = t; return reply("town", "Which town are you in?");
+    case "town":
+      if (!t) return reply("town", "Which town are you in?");
+      data.town = t; return reply("momo", "What MoMo number should we pay you on?");
+    case "momo": {
+      const momo = toE164(t);
+      if (!momo) return reply("momo", "Please send a valid mobile money number (e.g. 024 123 4567).");
+      data.momo = momo;
+      return reply("products", "Send a photo of each product with the name and price in the caption. Type DONE when finished.");
+    }
     case "products": {
       if (/^done$/i.test(t)) {
         if (!data.products.length) return reply("products", "Send at least one photo with a caption first.");
@@ -41,7 +57,7 @@ export function handleMessage(chatId: string, text: string, imageUrl?: string): 
       }
       const p = extractProduct(t);
       if (!p) return reply("products", "I couldn't read a price. Try a caption like: Kente, 6 yards, 950 cedis");
-      data.products.push({ ...p, imageUrl: imageUrl || "" });
+      data.products.push({ ...p, imageUrl: safeImageUrl(imageUrl) });
       return reply("products", `Added: ${p.name} — GH₵ ${p.priceGhs} (≈ ${p.priceUsdc} USDC). Next photo or DONE?`);
     }
     case "confirm": {

@@ -7,6 +7,7 @@
  */
 @theme {
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Dark canvas (the original AgentPay look): hairlines, one green accent, one warm gold. */
@@ -17,7 +18,7 @@
   --color-muted: #8b9199;        /* secondary text */
   --color-line: rgba(255, 255, 255, 0.09);
   --color-line-strong: rgba(255, 255, 255, 0.18);
-  --color-forest: #0b1511;       /* tinted bands: hero, demo header, nav */
+  --color-forest: #0b1511;       /* tinted bands: demo header, nav */
   --color-forest-2: #10201a;
   --color-bone-on-forest: #dfe7e2;
   --color-accent: #3fcf8e;       /* done, confirmed */
@@ -26,7 +27,7 @@
   --color-gold: #e0b45a;         /* in progress, money moving */
   --color-gold-deep: #e0b45a;
   --color-clay: #f08a73;         /* refunds, errors */
-  --color-lightpaper: #0c0e10;   /* alternate section band */
+  --color-lightpaper: #f6f5f1;   /* light contrast band on marketing page */
   --color-wa-bg: #efeae2;
   --color-wa-out: #d9fdd3;
   --color-wa-head: #0b5c4f;
@@ -39,11 +40,10 @@ body { background: var(--color-paper); color: var(--color-ink); font-variant-num
 :focus-visible { outline: 2px solid var(--color-gold-deep); outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
-/* Wide headline cut: the one bold typographic move. */
+/* Wide headline cut for /demo and inner pages. */
 @utility headline { font-stretch: 125%; font-weight: 750; letter-spacing: -0.012em; line-height: 1; }
-@utility display { font-stretch: 125%; font-weight: 750; }
-/* Small section label in sentence case (kept for older markup). */
-@utility eyebrow { @apply text-[13px] font-semibold text-muted; }
+@utility display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; }
+@utility eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.2em] text-muted; }
 @utility panel { @apply rounded-xl border border-line bg-surface; }
 @utility glass { @apply rounded-xl border border-line bg-surface; }
 @utility btn { @apply relative inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[15px] font-semibold transition-[background,color,border-color,transform] duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45; }
@@ -55,13 +55,22 @@ body { background: var(--color-paper); color: var(--color-ink); font-variant-num
 @utility link { @apply underline decoration-white/25 decoration-1 underline-offset-4 transition-colors hover:decoration-accent; }
 @utility fade-bottom { mask-image: linear-gradient(to bottom, #000 60%, transparent); }
 
+/* Scoped original styling for the marketing page (/). */
+.marketing { font-family: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-feature-settings: "cv11", "ss03"; }
+.marketing .headline { font-stretch: normal; font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; }
+.marketing .panel { border-radius: 1rem; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 30px 60px -30px rgba(0,0,0,.8); }
+.marketing .btn { border-radius: 9999px; padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 500; }
+.marketing .btn-primary { box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 10px 40px -10px rgba(255,255,255,.35); }
+.marketing .btn-accent { box-shadow: 0 10px 40px -10px rgba(63,207,142,.65); }
+
 .typing span { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:9999px; background:#9a9a9a; animation: typing 1.2s infinite ease-in-out; }
 .typing span:nth-child(2) { animation-delay: .15s } .typing span:nth-child(3) { animation-delay: .3s }
 @keyframes typing { 0%,60%,100% { transform: translateY(0); opacity:.5 } 30% { transform: translateY(-4px); opacity:1 } }
 
 .grain { background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 4px 4px; }
+.grid-bg { background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%); }
 .shimmer { background: linear-gradient(90deg, rgba(255,255,255,.02), rgba(255,255,255,.07), rgba(255,255,255,.02)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
-/* Retired decorative effects: kept as no-ops so older markup renders plainly. */
-.text-gradient { color: inherit; }
-.grid-bg, .beam { display: none; }
+.text-gradient { background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.beam { background: conic-gradient(from 0deg, transparent 0 70%, rgba(63,207,142,.55) 85%, transparent 100%); animation: spin 6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }

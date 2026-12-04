@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { EASE } from "../lib/api";
@@ -58,7 +59,7 @@ export function ScoreJump({ from, to, orders, href }: { from: number; to: number
             </svg>
             <Roll value={shown} className="text-[34px] font-semibold text-accent" />
           </div>
-          <a href={href} className="btn-quiet">View</a>
+          <Link href={href} className="btn-quiet">View</Link>
         </div>
       </div>
     </motion.div>
@@ -87,6 +88,7 @@ export function MomoNotification({ amount, onClose, className = "" }: { amount: 
 export function EscrowVault({ status, amount, payHash, releaseHash, payHref, releaseHref }: { status: string; amount: number; payHash?: string; releaseHash?: string; payHref?: string; releaseHref?: string }) {
   const locked = status === "paid" || status === "shipped";
   const out = ["released", "payout_pending", "paid_out"].includes(status);
+  const refunded = status === "refunded";
   const prev = useRef<string | null>(null);
   const [flow, setFlow] = useState<"in" | "out" | null>(null);
   useEffect(() => {
@@ -119,15 +121,15 @@ export function EscrowVault({ status, amount, payHash, releaseHash, payHref, rel
       <div className="flex items-center">
         <Node label="Buyer agent" sub="USDC wallet" glow={flow === "in"} />
         <Lane active={flow === "in"} dir="in" />
-        <motion.div animate={{ boxShadow: locked ? "0 0 0 2px #e0b45a" : "0 0 0 1px rgba(255,255,255,.18)" }}
+        <motion.div animate={{ boxShadow: locked ? "0 0 0 2px #e0b45a" : refunded ? "0 0 0 2px #f08a73" : "0 0 0 1px rgba(255,255,255,.18)" }}
           className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface sm:h-32 sm:w-32">
           <motion.div className="absolute inset-x-0 bottom-0 bg-gold/45" initial={false} animate={{ height: locked ? "78%" : "0%" }} transition={{ duration: 1.4, ease: EASE }}>
             <motion.div className="absolute inset-x-0 -top-1 h-2 bg-gold blur-[2px]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 2.2, repeat: Infinity }} />
           </motion.div>
           <div className="relative flex h-full flex-col items-center justify-center text-center">
             <div className="text-[12px] font-semibold text-ink/80">In escrow</div>
-            <div className="mt-1 text-[22px] font-semibold tabular-nums leading-none">{locked ? amount.toFixed(2) : out ? "0.00" : "—"}</div>
-            <div className="mt-1 text-[11px] text-ink/75">{locked ? "USDC locked" : out ? "released" : "awaiting"}</div>
+            <div className="mt-1 text-[22px] font-semibold tabular-nums leading-none">{locked ? amount.toFixed(2) : out || refunded ? "0.00" : "—"}</div>
+            <div className={`mt-1 text-[11px] ${refunded ? "text-clay" : "text-ink/75"}`}>{locked ? "USDC locked" : out ? "released" : refunded ? "refunded" : "awaiting"}</div>
           </div>
         </motion.div>
         <Lane active={flow === "out"} dir="out" />

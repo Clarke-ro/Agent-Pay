@@ -1,6 +1,7 @@
 import { Claimant, Memo, Operation, TransactionBuilder, BASE_FEE } from "@stellar/stellar-sdk";
 import { config } from "../config.js";
-import { horizon, usdc, platformKp, payoutKp, serializeFor } from "../stellar/index.js";
+import { HttpError } from "../errors.js";
+import { horizon, usdc, platformKp, payoutKp, serializeFor, toStroops } from "../stellar/index.js";
 import type { Keypair } from "@stellar/stellar-sdk";
 import type { EscrowDriver } from "./types.js";
 
@@ -27,13 +28,19 @@ export const claimableEscrow: EscrowDriver = {
     return submit(buyer, (b) => b.addOperation(Operation.payment({ destination: platformKp().publicKey(), asset: usdc(), amount: order.amountUsdc })), order.id);
   },
   async verifyAndLock(order, txHash) {
-    const tx = await horizon.transactions().transaction(txHash).call();
-    if (!tx.successful) throw new Error("payment failed");
-    if (tx.memo !== order.id.slice(0, 28)) throw new Error("memo mismatch");
+    let tx: any;
+    try { tx = await horizon.transactions().transaction(txHash).call(); }
+    catch { throw new HttpError(400, "payment transaction not found on Horizon"); }
+    if (!tx.successful) throw new HttpError(400, "payment failed");
+    if (tx.memo !== order.id.slice(0, 28)) throw new HttpError(400, "memo mismatch");
     const ops = await horizon.operations().forTransaction(txHash).call();
-    const ok = ops.records.some((op: any) => op.type === "payment" && op.to === platformKp().publicKey() &&
-      op.asset_code === config.usdcCode && op.asset_issuer === config.usdcIssuer && Number(op.amount) === Number(order.amountUsdc) && op.from === order.buyerAddress);
-    if (!ok) throw new Error("no matching USDC payment in tx");
+    const expected = toStroops(order.amountUsdc);
+    const ok = ops.records.some((op: any) =>
+      op.type === "payment" && op.to === platformKp().publicKey() &&
+      op.asset_code === config.usdcCode && op.asset_issuer === config.usdcIssuer &&
+      toStroops(String(op.amount)) === expected && op.from === order.buyerAddress,
+    );
+    if (!ok) throw new HttpError(400, "no matching USDC payment in tx");
     const refundAfter = Math.floor(new Date(order.deadline).getTime() / 1000) + 86400;
     const lockTx = await submit(platformKp(), (b) => b.addOperation(Operation.createClaimableBalance({
       asset: usdc(), amount: order.amountUsdc,
@@ -51,9 +58,14 @@ export const claimableEscrow: EscrowDriver = {
     return { hash, confirmedBy: payoutKp().publicKey() };
   },
   async refund(order) {
-    // Payout account claims, then pays the buyer back (simplest path with the claimants above).
-    await submit(payoutKp(), (b) => b.addOperation(Operation.claimClaimableBalance({ balanceId: order.escrowRef! })));
-    return submit(payoutKp(), (b) => b.addOperation(Operation.payment({ destination: order.buyerAddress, asset: usdc(), amount: order.amountUsdc })), order.id);
+    // Atomic 2-op tx: payout account claims the balance and sends USDC back to the buyer together.
+    return submit(
+      payoutKp(),
+      (b) => b
+        .addOperation(Operation.claimClaimableBalance({ balanceId: order.escrowRef! }))
+        .addOperation(Operation.payment({ destination: order.buyerAddress, asset: usdc(), amount: order.amountUsdc })),
+      order.id,
+    );
   },
   async sellerStats() { return null; },
 };
