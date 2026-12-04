@@ -12,18 +12,18 @@ export function Nav() {
           <Link href="/" className="text-[19px] font-bold text-white [font-stretch:125%]">AgentPay</Link>
           <span className="hidden text-[13px] text-muted sm:inline">on Stellar testnet</span>
         </div>
-        <nav className="flex items-center gap-2 text-[14px]" aria-label="Main">
+        <nav className="flex shrink-0 items-center gap-2 text-[14px]" aria-label="Main">
           <Link
             href="/"
             aria-current={isHome ? "page" : undefined}
-            className={`rounded-md px-2.5 py-1.5 ${isHome ? "bg-white/10 text-ink" : "text-muted hover:text-ink"}`}
+            className={`whitespace-nowrap rounded-md px-2.5 py-1.5 ${isHome ? "bg-white/10 text-ink" : "text-muted hover:text-ink"}`}
           >
             Overview
           </Link>
           <Link
             href="/demo"
             aria-current={!isHome ? "page" : undefined}
-            className="btn-primary !px-3.5 !py-1.5 !text-[13.5px]"
+            className="btn-primary shrink-0 whitespace-nowrap !px-3.5 !py-1.5 !text-[13.5px]"
           >
             Run the demo
           </Link>

@@ -1,8 +1,8 @@
 "use client";
 import { use } from "react";
-import { AgentPayApp } from "../../components/AgentPayApp";
+import { OrderView } from "../../../components/OrderView";
 
 export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <AgentPayApp initialView="order" initialRole="buyer" initialOrderId={id} />;
+  return <OrderView id={id} compact />;
 }

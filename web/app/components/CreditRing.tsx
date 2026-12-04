@@ -19,7 +19,7 @@ export function CreditRing({ score, className = "w-64", compact = false }: { sco
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className={`${compact ? "text-[36px]" : "text-[64px]"} font-bold leading-none [font-stretch:125%]`}><CountUp value={score} duration={1.6} /></div>
-        {!compact && <div className="mt-2 text-[13px] text-muted">{band}, out of 850</div>}
+        {!compact && <div className="mt-2 max-w-[110px] text-center text-[11px] leading-tight text-muted sm:max-w-none sm:text-[13px]">{band}, out of 850</div>}
       </div>
     </div>
   );

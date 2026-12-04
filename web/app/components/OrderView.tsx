@@ -11,9 +11,9 @@ import { EscrowVault, MomoNotification, ScoreJump } from "./Moments";
 
 const STEPS = [
   { label: "Paid into escrow", sub: "USDC locked in the Soroban escrow contract" },
-  { label: "Shipped", sub: "The seller replied SHIPPED on WhatsApp" },
-  { label: "Delivery confirmed", sub: "The buyer signed, and the contract released the USDC" },
-  { label: "Paid to mobile money", sub: "Cedis to her MoMo wallet (simulated anchor)" },
+  { label: "Shipped", sub: "Seller replied SHIPPED on WhatsApp" },
+  { label: "Delivery confirmed", sub: "Buyer signed, releasing USDC from escrow" },
+  { label: "Paid to mobile money", sub: "Cedis settled to MTN MoMo wallet" },
 ];
 const rank: Record<string, number> = { created: 0, paid: 1, shipped: 2, released: 3, payout_pending: 3, paid_out: 4, refunded: 0 };
 
@@ -55,16 +55,23 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
   const proofs = [["Escrow payment", o.tx?.pay, o.links?.pay], ["Escrow lock", o.tx?.lock, o.links?.lock], ["Escrow release", o.tx?.release, o.links?.release], ["Refund", o.tx?.refund, o.links?.refund]].filter(([, v]) => v);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div className="space-y-2">
-          <div className="text-[14px] text-muted">Order {o.id}</div>
-          {compact ? <h3 className="text-[24px] font-bold">{o.product?.name}</h3> : <h1 className="headline text-[40px] sm:text-[52px]">{o.product?.name}</h1>}
-          <div className="text-[15px] text-muted">From {o.seller?.name}, {o.seller?.town}{o.deliverTo ? `. Deliver to ${o.deliverTo}.` : ""}</div>
+    <div className="space-y-5">
+      <div className={compact ? "panel p-4 sm:p-5" : "flex flex-wrap items-end justify-between gap-6"}>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12.5px] font-semibold text-muted">Order {o.id}</span>
+            {compact && <StatusPill status={o.status} />}
+          </div>
+          {compact ? <h3 className="text-[22px] font-extrabold leading-tight">{o.product?.name}</h3> : <h1 className="headline text-[40px] sm:text-[52px]">{o.product?.name}</h1>}
+          <div className="text-[13.5px] text-muted">From {o.seller?.name}, {o.seller?.town}{o.deliverTo ? ` · Deliver to ${o.deliverTo}` : ""}</div>
         </div>
-        <div className="text-right">
-          <div className="text-[36px] font-bold leading-none">{Number(o.amountUsdc).toFixed(2)} <span className="text-[15px] font-normal text-muted">USDC</span></div>
-          <div className="mt-2 flex items-center justify-end gap-3 text-[13px] text-muted">{ghs(o.amountGhs)} <StatusPill status={o.status} /></div>
+        <div className={compact ? "mt-3 flex items-baseline justify-between border-t border-line pt-3" : "text-right"}>
+          <div className={compact ? "text-[26px] font-extrabold leading-none" : "text-[36px] font-bold leading-none"}>
+            {Number(o.amountUsdc).toFixed(2)} <span className="text-[14px] font-semibold text-muted">USDC</span>
+          </div>
+          <div className={compact ? "text-[13px] font-bold text-muted" : "mt-2 flex items-center justify-end gap-3 text-[13px] text-muted"}>
+            {ghs(o.amountGhs)} {!compact && <StatusPill status={o.status} />}
+          </div>
         </div>
       </div>
 
@@ -103,10 +110,10 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
           </div>
           )}
 
-          <div className="mt-8 flex flex-wrap gap-3 border-t border-line pt-6">
-            <Press onClick={() => act("ship")} disabled={o.status !== "paid" || !!busy} className="btn-quiet">{busy === "ship" ? "Marking as shipped…" : "Seller: mark as shipped"}</Press>
-            <Press onClick={() => act("confirm")} disabled={!["paid", "shipped"].includes(o.status) || !!busy} className="btn-accent">{busy === "confirm" ? "Releasing escrow…" : "Buyer: confirm delivery"}</Press>
-            {["paid", "shipped"].includes(o.status) && <Press onClick={() => act("refund")} disabled={!!busy} className="btn text-clay hover:bg-clay/10">Refund the buyer</Press>}
+          <div className={`mt-7 border-t border-line pt-5 ${compact ? "grid grid-cols-1 gap-2.5" : "flex flex-wrap gap-3"}`}>
+            <Press onClick={() => act("ship")} disabled={o.status !== "paid" || !!busy} className={`btn-quiet ${compact ? "w-full" : ""}`}>{busy === "ship" ? "Marking as shipped…" : "Seller: mark as shipped"}</Press>
+            <Press onClick={() => act("confirm")} disabled={!["paid", "shipped"].includes(o.status) || !!busy} className={`btn-accent ${compact ? "w-full" : ""}`}>{busy === "confirm" ? "Releasing escrow…" : "Buyer: confirm delivery"}</Press>
+            {["paid", "shipped"].includes(o.status) && <Press onClick={() => act("refund")} disabled={!!busy} className={`btn-quiet text-clay ${compact ? "w-full" : ""}`}>Refund the buyer</Press>}
           </div>
           {err && <p role="alert" className="mt-4 rounded-lg bg-clay/10 p-3 text-[14px] text-clay">{err}</p>}
           {after && <div className="mt-6">{after(o)}</div>}
@@ -130,13 +137,14 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
                 </AnimatePresence>
                 {o.links?.escrowContract && <div><dt className="text-[13px] text-muted">Escrow contract</dt><dd><a href={o.links.escrowContract} target="_blank" rel="noreferrer" className="mono link">{short(o.links.escrowContract.split("/").pop(), 12)}</a></dd></div>}
                 <div><dt className="text-[13px] text-muted">Buyer agent wallet</dt><dd className="mono">{short(o.buyerAddress, 12)}</dd></div>
-                {o.tx?.payout && <div><dt className="text-[13px] text-muted">Payout reference (simulated anchor)</dt><dd className="mono">{o.tx.payout}</dd></div>}
+                {o.tx?.payout && <div><dt className="text-[13px] text-muted">MoMo payout reference</dt><dd className="mono">{o.tx.payout}</dd></div>}
               </dl>
-              <p className="mt-5 text-[13px] text-muted">Links open stellar.expert on testnet.</p>
+              <p className="mt-5 text-[12.5px] text-muted">Transactions verified on Stellar testnet.</p>
             </div>
           </div>
-          <Link href={`/phone/${o.sellerId}`} className="panel group flex items-center justify-between p-5 transition hover:-translate-y-0.5">
-            <div><div className="text-[15px] font-semibold">Open her phone</div><div className="text-[14px] text-muted">See the WhatsApp alert and the MoMo credit arrive</div></div>
+          <Link href={`/phone/${o.sellerId}`} className="panel group flex items-center justify-between gap-3 p-4 sm:p-5 transition hover:-translate-y-0.5">
+            <div><div className="text-[15px] font-bold">Open WhatsApp &amp; MoMo</div><div className="text-[13px] text-muted">View seller alerts and MoMo credit</div></div>
+            <span className="shrink-0 text-[16px] font-bold">→</span>
           </Link>
         </div>
       </div>

@@ -45,21 +45,21 @@ export function ScoreJump({ from, to, orders, href }: { from: number; to: number
   return (
     <motion.div initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}
       className="relative mt-6 overflow-hidden rounded-lg border border-accent/30 bg-accent-soft p-5">
-      <div className="relative flex items-center justify-between gap-4">
-        <div>
-          <div className="text-[13px] text-accent">Credit passport updated</div>
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-semibold text-accent-deep">Credit passport updated</div>
           <div className="mt-1 text-[14px]">{orders} verified order{orders === 1 ? "" : "s"} on Stellar</div>
-          <div className="mt-3 text-[12px] text-muted">{from} to {to} <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.6, type: "spring" }} className="ml-1 inline-block rounded-full bg-accent px-2 py-0.5 font-semibold text-[#04130b]">{to - from >= 0 ? "+" : "−"}{Math.abs(to - from)}</motion.span></div>
+          <div className="mt-2.5 text-[12px] text-muted">{from} to {to} <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.6, type: "spring" }} className="ml-1 inline-block rounded-full bg-accent px-2 py-0.5 font-semibold text-[#04130b]">{to - from >= 0 ? "+" : "−"}{Math.abs(to - from)}</motion.span></div>
         </div>
-        <div className="flex items-center gap-5">
-          <div className="relative grid h-[120px] w-[120px] place-items-center">
+        <div className="flex items-center gap-3">
+          <div className="relative grid h-24 w-24 shrink-0 place-items-center">
             <svg viewBox="0 0 130 130" className="absolute inset-0 h-full w-full rotate-[135deg]">
               <circle cx="65" cy="65" r={R} fill="none" stroke="rgba(17,17,17,.12)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${C * 0.75} ${C}`} />
               <motion.circle cx="65" cy="65" r={R} fill="none" stroke="#0f766e" strokeWidth="7" strokeLinecap="round" style={{ strokeDasharray: dash }} />
             </svg>
-            <Roll value={shown} className="text-[34px] font-semibold text-accent" />
+            <Roll value={shown} className="text-[28px] font-semibold text-accent-deep" />
           </div>
-          <Link href={href} className="btn-quiet">View</Link>
+          <Link href={href} className="btn-quiet shrink-0 !px-3.5 !py-1.5 !text-[13px]">View</Link>
         </div>
       </div>
     </motion.div>
@@ -100,7 +100,7 @@ export function EscrowVault({ status, amount, payHash, releaseHash, payHref, rel
     prev.current = status;
   }, [status, locked, out]);
   const Lane = ({ active, dir }: { active: boolean; dir: "in" | "out" }) => (
-    <div className="relative mx-2 h-px flex-1 bg-line-strong">
+    <div className="relative mx-1 min-w-[14px] flex-[0.4] bg-line-strong h-px sm:mx-2 sm:flex-1">
       <AnimatePresence>
         {active && [0, 1, 2, 3, 4].map((i) => (
           <motion.span key={i} className="absolute -top-[3px] h-[7px] w-[7px] rounded-full bg-gold-deep"
@@ -112,28 +112,28 @@ export function EscrowVault({ status, amount, payHash, releaseHash, payHref, rel
     </div>
   );
   const Node = ({ label, sub, glow }: { label: string; sub: string; glow?: boolean }) => (
-    <motion.div animate={{ boxShadow: glow ? "0 0 0 2px #f4741c" : "0 0 0 1.5px rgba(17,17,17,.22)" }} className="w-[5.25rem] shrink-0 rounded-lg bg-surface px-1.5 py-3 text-center sm:w-32 sm:px-3">
-      <div className="text-[12px] font-medium">{label}</div><div className="mt-0.5 text-[11px] text-muted">{sub}</div>
+    <motion.div animate={{ boxShadow: glow ? "0 0 0 2px #f4741c" : "0 0 0 1.5px rgba(17,17,17,.22)" }} className="min-w-0 flex-1 rounded-lg bg-surface px-1 py-2 text-center sm:w-32 sm:flex-none sm:px-3 sm:py-3">
+      <div className="text-[11px] font-semibold leading-tight sm:text-[12px]">{label}</div><div className="mt-0.5 text-[10px] leading-tight text-muted sm:text-[11px]">{sub}</div>
     </motion.div>
   );
   return (
-    <div className="mb-8 overflow-hidden rounded-2xl border-2 border-[#111]/20 bg-paper p-3 sm:p-5">
+    <div className="mb-8 overflow-hidden rounded-2xl border-2 border-[#111]/20 bg-paper p-2.5 sm:p-5">
       <div className="flex items-center">
-        <Node label="Buyer agent" sub="USDC wallet" glow={flow === "in"} />
+        <Node label="Buyer" sub="USDC wallet" glow={flow === "in"} />
         <Lane active={flow === "in"} dir="in" />
         <motion.div animate={{ boxShadow: locked ? "0 0 0 2px #f4741c" : refunded ? "0 0 0 2px #dc2626" : "0 0 0 2px #111111" }}
-          className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface sm:h-32 sm:w-32">
+          className="relative h-22 w-[5.25rem] shrink-0 overflow-hidden rounded-xl bg-surface sm:h-32 sm:w-32">
           <motion.div className="absolute inset-x-0 bottom-0 bg-gold/45" initial={false} animate={{ height: locked ? "78%" : "0%" }} transition={{ duration: 1.4, ease: EASE }}>
             <motion.div className="absolute inset-x-0 -top-1 h-2 bg-gold blur-[2px]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 2.2, repeat: Infinity }} />
           </motion.div>
-          <div className="relative flex h-full flex-col items-center justify-center text-center">
-            <div className="text-[12px] font-semibold text-ink/80">In escrow</div>
-            <div className="mt-1 text-[22px] font-semibold tabular-nums leading-none">{locked ? amount.toFixed(2) : out || refunded ? "0.00" : "—"}</div>
-            <div className={`mt-1 text-[11px] ${refunded ? "text-clay" : "text-ink/75"}`}>{locked ? "USDC locked" : out ? "released" : refunded ? "refunded" : "awaiting"}</div>
+          <div className="relative flex h-full flex-col items-center justify-center px-1 text-center">
+            <div className="text-[11px] font-semibold text-ink/80 sm:text-[12px]">In escrow</div>
+            <div className="mt-1 text-[19px] font-semibold tabular-nums leading-none sm:text-[22px]">{locked ? amount.toFixed(2) : out || refunded ? "0.00" : "—"}</div>
+            <div className={`mt-1 text-[10.5px] sm:text-[11px] ${refunded ? "text-clay" : "text-ink/75"}`}>{locked ? "locked" : out ? "released" : refunded ? "refunded" : "awaiting"}</div>
           </div>
         </motion.div>
         <Lane active={flow === "out"} dir="out" />
-        <Node label="Seller payout" sub={out ? `+${amount.toFixed(2)} USDC` : "pending"} glow={flow === "out"} />
+        <Node label="Seller" sub={out ? `+${amount.toFixed(2)} USDC` : "pending"} glow={flow === "out"} />
       </div>
       <div className="mt-5 space-y-1.5 font-mono text-[11.5px]">
         {payHash && <div className="flex gap-3"><span className="w-24 shrink-0 text-muted">pay_order</span><a href={payHref} target="_blank" rel="noreferrer" className="break-all text-accent"><Typewriter text={`${payHash.slice(0, 20)}…${payHash.slice(-10)}`} speed={28} /></a></div>}
