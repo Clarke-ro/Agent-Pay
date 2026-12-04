@@ -3,8 +3,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useWalletApp } from "./WalletContext";
-import { BackIcon, BagIcon, CartIcon, ChatIcon, HomeIcon, SparkleIcon, TrophyIcon } from "./WalletIcons";
+import { BackIcon } from "./WalletIcons";
 
+const PAGE_BG = "#f5f5f7";
+
+/** App frame for every non-marketing page: sidebar on desktop, frosted header and tab bar on mobile. */
 export function WalletShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -27,126 +30,109 @@ export function WalletShell({ children }: { children: ReactNode }) {
   }, [pathname, sellerId, setSelectedSeller]);
 
   useEffect(() => {
-    const color = isWelcome ? "#08090a" : isWhatsapp ? "#0b5c4f" : isShop ? "#f4741c" : "#f5f4f0";
-    const meta = document.querySelector('meta[name="theme-color"]');
-    meta?.setAttribute("content", color);
+    const color = isWhatsapp ? "#0b5c4f" : PAGE_BG;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
     return () => {
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#08090a");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", PAGE_BG);
     };
-  }, [isWelcome, isWhatsapp, isShop]);
+  }, [isWhatsapp]);
 
-  if (isWelcome) {
-    return <>{children}</>;
-  }
+  if (isWelcome) return <>{children}</>;
 
   const title = isHome
     ? "Wallet"
     : isIncoming
-      ? "Incoming Orders"
+      ? "Incoming orders"
       : isPurchases
-        ? "My Purchases"
+        ? "Purchases"
         : isShop
-          ? "AI Agent Shop"
+          ? "Shopping agent"
           : isWhatsapp
             ? "WhatsApp"
             : isCatalog
-              ? "Store Catalog"
+              ? "Catalog"
               : isCredit
-                ? "Credit Passport"
+                ? "Credit passport"
                 : isOrder
-                  ? "Order Escrow"
+                  ? "Order"
                   : "Wallet";
 
-  const navItems = [
-    { href: "/demo", label: "Wallet", active: isHome, icon: <HomeIcon />, accent: "bg-[#f4741c] text-[#111]", badge: 0 },
-    { href: "/onboard", label: "WhatsApp", active: isWhatsapp, icon: <ChatIcon />, accent: "bg-[#d9fdd3] text-[#0b5c4f]", badge: 0 },
-    { href: `/sellers/${sellerId}`, label: "Store Catalog", active: isCatalog || isIncoming, icon: <BagIcon />, accent: "bg-[#ccfbf1] text-[#0f766e]", badge: incomingCount },
-    { href: `/passport/${sellerId}`, label: "Credit Passport", active: isCredit, icon: <TrophyIcon />, accent: "bg-[#ede9fe] text-[#5b21b6]", badge: 0 },
+  const subtitle = isHome
+    ? `${activeSeller.name} · ${activeSeller.town}, Ghana`
+    : isCatalog
+      ? `${activeSeller.name} · Listed for AI agent checkout`
+      : isCredit
+        ? `${activeSeller.name} · Verified on Stellar`
+        : isIncoming
+          ? `${activeSeller.name} · Orders waiting to ship`
+          : isPurchases
+            ? "Orders your agent placed into escrow"
+            : "Soroban escrow on Stellar testnet";
+
+  const sellerNav = [
+    { href: "/demo", label: "Wallet", active: isHome, badge: 0 },
+    { href: `/sellers/${sellerId}`, label: "Catalog", active: isCatalog || isIncoming, badge: incomingCount },
+    { href: `/passport/${sellerId}`, label: "Credit passport", active: isCredit, badge: 0 },
+    { href: "/onboard", label: "WhatsApp", active: isWhatsapp, badge: 0 },
+  ];
+  const buyerNav = [
+    { href: "/shop", label: "Shopping agent", active: isShop, badge: 0 },
+    { href: "/purchases", label: "Purchases", active: isPurchases || isOrder, badge: shippedBuyerCount },
+  ];
+  const tabs = [
+    { href: "/demo", label: "Wallet", active: isHome, badge: 0 },
+    { href: `/sellers/${sellerId}`, label: "Catalog", active: isCatalog || isIncoming, badge: incomingCount },
+    { href: "/shop", label: "Agent", active: isShop, badge: 0 },
+    { href: "/purchases", label: "Purchases", active: isPurchases || isOrder, badge: shippedBuyerCount },
+    { href: `/passport/${sellerId}`, label: "Passport", active: isCredit, badge: 0 },
   ];
 
+  const modeSwitch = (
+    <div className="seg" role="group" aria-label="Switch view">
+      <button type="button" aria-pressed="true" className="seg-item">Seller</button>
+      <button type="button" aria-pressed="false" onClick={() => router.push("/shop")} className="seg-item">Buyer</button>
+    </div>
+  );
+
+  const incomingLink = (
+    <Link
+      href="/incoming"
+      aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
+      className="btn btn-sm bg-surface text-ink shadow-[var(--shadow-card)] hover:bg-soft"
+    >
+      Incoming
+      {incomingCount > 0 && <span className="count">{incomingCount > 9 ? "9+" : incomingCount}</span>}
+    </Link>
+  );
+
   return (
-    <div data-landing data-wallet-app className="wallet-theme min-h-[100dvh] overflow-x-clip overscroll-x-none bg-[#f5f4f0] text-[#111111] lg:flex">
-      {/* Desktop Left Side Panel */}
-      <aside className="hidden lg:flex lg:w-[264px] lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-[#111]/10 lg:bg-white lg:p-5">
-        <div className="space-y-6">
-          <div className="flex items-center gap-3 px-1">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f4741c] text-[14px] font-extrabold text-[#111]">
-              AP
-            </div>
-            <div className="min-w-0">
-              <div className="text-[17px] font-extrabold leading-tight tracking-tight">AgentPay</div>
-              <div className="truncate text-[11.5px] font-medium text-[#57534e]">Stellar Seller Workspace</div>
-            </div>
-          </div>
+    <div data-landing data-wallet-app className="min-h-[100dvh] overflow-x-clip overscroll-x-none bg-paper text-ink lg:flex">
+      {/* Desktop sidebar */}
+      <div className="hidden lg:block lg:w-[248px] lg:shrink-0 lg:border-r lg:border-line lg:bg-surface/70">
+      <aside className="lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:flex-col lg:justify-between lg:px-4 lg:py-6">
+        <div className="space-y-8">
+          <Link href="/demo" className="block px-3">
+            <div className="wordmark text-[21px] leading-none">AgentPay</div>
+            <div className="mt-1.5 text-[12px] text-muted">Seller workspace · Stellar testnet</div>
+          </Link>
 
-          <nav aria-label="Sidebar navigation" className="space-y-1.5">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-bold transition ${
-                  item.active
-                    ? `${item.accent} border border-[#111]/15`
-                    : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <span className="shrink-0">{item.icon}</span>
-                  <span>{item.label}</span>
-                </span>
-                {item.badge > 0 && (
-                  <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#e95d0c] px-1.5 text-[10.5px] font-extrabold text-white">
-                    {item.badge > 9 ? "9+" : item.badge}
-                  </span>
-                )}
-              </Link>
-            ))}
-
-            <div className="space-y-1.5 pt-2">
-              <Link
-                href="/shop"
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-[14px] font-extrabold transition ${
-                  isShop
-                    ? "bg-[#14b8a6] text-white"
-                    : "bg-[#f4741c] text-[#111] hover:bg-[#ff862e]"
-                }`}
-              >
-                <SparkleIcon />
-                <span>AI Agent Shop</span>
-              </Link>
-              <Link
-                href="/purchases"
-                className={`flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-bold transition ${
-                  isPurchases || isOrder
-                    ? "bg-[#ccfbf1] text-[#0f766e] border border-[#111]/15"
-                    : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <BagIcon />
-                  <span>My Purchases</span>
-                </span>
-                {shippedBuyerCount > 0 && (
-                  <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#0f766e] px-1.5 text-[10.5px] font-extrabold text-white">
-                    {shippedBuyerCount > 9 ? "9+" : shippedBuyerCount}
-                  </span>
-                )}
-              </Link>
-            </div>
+          <nav aria-label="Sidebar" className="space-y-6">
+            <NavGroup label="Seller" items={sellerNav} />
+            <NavGroup label="Buyer" items={buyerNav} />
           </nav>
         </div>
 
-        <div className="space-y-3 border-t border-[#111]/10 pt-4">
+        <div className="space-y-3">
           {sellers && sellers.length > 1 ? (
-            <div>
-              <label htmlFor="desktop-seller-select" className="mb-1 block px-1 text-[11px] font-bold uppercase tracking-wider text-[#57534e]">
+            <div className="px-1">
+              <label htmlFor="desktop-seller-select" className="eyebrow mb-1.5 block px-2 !text-[11px]">
                 Active shop
               </label>
               <select
                 id="desktop-seller-select"
                 value={sellerId}
                 onChange={(e) => setSelectedSeller(e.target.value)}
-                className="w-full rounded-xl border border-[#111]/15 bg-[#f5f4f0] px-3 py-2 text-[12.5px] font-bold text-[#111] outline-none focus:border-[#111]/40"
+                className="field !rounded-[10px] !px-3 !py-2 !text-[13px] font-medium"
               >
                 {sellers.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -156,231 +142,141 @@ export function WalletShell({ children }: { children: ReactNode }) {
               </select>
             </div>
           ) : (
-            <div className="rounded-xl bg-[#f5f4f0] px-3 py-2.5">
-              <div className="truncate text-[13px] font-bold">{activeSeller.name}</div>
-              <div className="truncate text-[11.5px] text-[#57534e]">{activeSeller.town}, Ghana</div>
+            <div className="well px-3 py-2.5">
+              <div className="truncate text-[13px] font-medium">{activeSeller.name}</div>
+              <div className="truncate text-[12px] text-muted">{activeSeller.town}, Ghana</div>
             </div>
           )}
-
-          <Link
-            href="/"
-            className="flex items-center justify-between rounded-xl px-3 py-2 text-[12.5px] font-semibold text-[#57534e] transition hover:bg-[#f5f4f0] hover:text-[#111]"
-          >
-            <span>Marketing Overview</span>
-            <span>↗</span>
+          <Link href="/" className="block rounded-[10px] px-3 py-2 text-[13px] text-muted transition-colors hover:bg-soft hover:text-ink">
+            About AgentPay
           </Link>
         </div>
       </aside>
+      </div>
 
-      {/* Main Workspace Area */}
+      {/* Main area */}
       <div
         className={
           isFullscreenChat
-            ? "fixed inset-0 z-20 overflow-hidden overscroll-none bg-[#f5f4f0] lg:static lg:z-auto lg:flex-1 lg:min-w-0 lg:h-[100dvh] lg:p-6 lg:overflow-hidden"
-            : "flex-1 min-w-0 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-24 lg:mx-auto lg:max-w-[1060px] lg:px-8 lg:py-7 lg:pb-10"
+            ? "fixed inset-0 z-20 overflow-hidden overscroll-none bg-paper lg:static lg:z-auto lg:h-[100dvh] lg:min-w-0 lg:flex-1 lg:overflow-hidden lg:p-6"
+            : "min-w-0 flex-1 pb-28 lg:pb-12"
         }
       >
-        {/* Mobile Header (shown on Wallet, Catalog, Credit, Order; hidden on full-viewport WhatsApp/Shop) */}
+        {/* Mobile header: frosted, sticky, never truncates actions */}
         {!isFullscreenChat && (
-          <header className="mb-4 flex items-center justify-between gap-2 lg:hidden">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {!isHome && (
-                <Link
-                  href={backHref}
-                  aria-label="Back"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-white transition hover:bg-black/5"
-                >
+          <header className="frosted hairline-b sticky top-0 z-30 pt-[env(safe-area-inset-top)] lg:hidden">
+            <div className="flex h-12 items-center gap-2 px-3">
+              {!isHome ? (
+                <Link href={backHref} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent transition-colors hover:bg-black/5">
                   <BackIcon />
                 </Link>
+              ) : (
+                <span className="wordmark shrink-0 pl-1.5 text-[17px]">AgentPay</span>
               )}
-              <div className="min-w-0">
-                <h1 className="truncate text-[21px] font-extrabold leading-tight tracking-tight">{title}</h1>
-                {isHome && sellers && sellers.length > 1 && (
-                  <select
-                    aria-label="Switch seller"
-                    value={sellerId}
-                    onChange={(e) => setSelectedSeller(e.target.value)}
-                    className="mt-0.5 max-w-[200px] truncate bg-transparent text-[16px] font-bold leading-tight text-[#57534e] underline underline-offset-2 outline-none lg:text-[11.5px]"
-                  >
-                    {sellers.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.town})
-                      </option>
-                    ))}
-                  </select>
-                )}
+              <div className="min-w-0 flex-1 text-center">
+                {!isHome && <span className="wordmark text-[16px]">AgentPay</span>}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {isHome && modeSwitch}
+                {isCatalog && incomingLink}
+                {!isHome && !isCatalog && <span className="w-9" aria-hidden />}
               </div>
             </div>
-
-            {/* Seller | Agent switcher shown ONLY on Wallet Home */}
-            {isHome && (
-              <div className="inline-flex shrink-0 rounded-full border border-[#111]/15 bg-white p-0.5" role="group" aria-label="Switch mode">
-                <button
-                  type="button"
-                  aria-pressed="true"
-                  className="rounded-full bg-[#f4741c] px-3 py-1 text-[12px] font-bold text-[#111]"
-                >
-                  Seller
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/shop")}
-                  aria-pressed="false"
-                  className="rounded-full px-3 py-1 text-[12px] font-bold text-[#57534e] transition hover:text-[#111]"
-                >
-                  Agent
-                </button>
-              </div>
-            )}
-
-            {/* Incoming Agent Orders Cart button shown on Store Catalog */}
-            {isCatalog && (
-              <Link
-                href="/incoming"
-                aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
-                title="Incoming Orders"
-                className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-white text-[#111] transition hover:bg-[#ffedd5]"
-              >
-                <CartIcon />
-                {incomingCount > 0 && (
-                  <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#e95d0c] px-1 text-[10px] font-extrabold leading-none text-white">
-                    {incomingCount > 9 ? "9+" : incomingCount}
-                  </span>
-                )}
-              </Link>
-            )}
           </header>
         )}
 
-        {/* Desktop Workspace Header (for Wallet, Catalog, Credit, Order) */}
-        {!isFullscreenChat && (
-          <header className="mb-6 hidden lg:flex lg:items-center lg:justify-between lg:gap-4">
-            <div className="flex min-w-0 items-center gap-3">
-              {!isHome && (
-                <Link
-                  href={backHref}
-                  aria-label="Back"
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-white transition hover:bg-black/5"
-                >
-                  <BackIcon />
-                </Link>
-              )}
-              <div>
-                <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">{title}</h1>
-                <p className="text-[13px] font-medium text-[#57534e]">
-                  {isHome
-                    ? `${activeSeller.name} · ${activeSeller.town}, Ghana`
-                    : isCatalog
-                      ? `${activeSeller.name} · Active inventory ready for AI checkout`
-                      : isCredit
-                        ? `${activeSeller.name} · Verifiable on-chain sales & working capital`
-                        : "Live Soroban escrow & cedi settlement"}
-                </p>
+        <div className={isFullscreenChat ? "h-full" : "mx-auto w-full max-w-[1080px] px-4 pt-5 sm:px-6 lg:px-10 lg:pt-10"}>
+          {/* Page title */}
+          {!isFullscreenChat && (
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
+              <div className="flex min-w-0 items-center gap-3">
+                {!isHome && (
+                  <Link href={backHref} aria-label="Back" className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-surface text-accent shadow-[var(--shadow-card)] transition hover:bg-soft lg:grid">
+                    <BackIcon />
+                  </Link>
+                )}
+                <div className="min-w-0">
+                  <h1 className="title-1 lg:text-[32px]">{isHome ? activeSeller.name : title}</h1>
+                  <p className="mt-1 truncate text-[14px] text-muted">{isHome ? `Seller wallet · ${activeSeller.town}, Ghana` : subtitle}</p>
+                  {isHome && sellers && sellers.length > 1 && (
+                    <select
+                      aria-label="Switch seller"
+                      value={sellerId}
+                      onChange={(e) => setSelectedSeller(e.target.value)}
+                      className="mt-1 max-w-[240px] truncate bg-transparent text-[16px] font-medium text-accent outline-none lg:hidden"
+                    >
+                      {sellers.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} ({s.town})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
+              <div className="hidden shrink-0 lg:block">
+                {isHome && modeSwitch}
+                {isCatalog && incomingLink}
               </div>
             </div>
-
-            {isHome && (
-              <div className="inline-flex shrink-0 rounded-full border border-[#111]/15 bg-white p-1" role="group" aria-label="Switch mode">
-                <button
-                  type="button"
-                  aria-pressed="true"
-                  className="rounded-full bg-[#f4741c] px-4 py-1.5 text-[12.5px] font-bold text-[#111]"
-                >
-                  Seller
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/shop")}
-                  aria-pressed="false"
-                  className="rounded-full px-4 py-1.5 text-[12.5px] font-bold text-[#57534e] transition hover:text-[#111]"
-                >
-                  Agent
-                </button>
-              </div>
-            )}
-
-            {isCatalog && (
-              <Link
-                href="/incoming"
-                aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
-                title="Incoming Orders"
-                className="relative inline-flex shrink-0 items-center gap-2 rounded-full border border-[#111]/15 bg-white px-3.5 py-2 text-[12.5px] font-bold text-[#111] transition hover:bg-[#ffedd5]"
-              >
-                <CartIcon />
-                <span>Incoming</span>
-                {incomingCount > 0 && (
-                  <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#e95d0c] px-1.5 text-[10.5px] font-extrabold leading-none text-white">
-                    {incomingCount > 9 ? "9+" : incomingCount}
-                  </span>
-                )}
-              </Link>
-            )}
-          </header>
-        )}
-
-        {children}
+          )}
+          {children}
+        </div>
       </div>
 
-      {/* Mobile Floating Bottom Pill Bar (hidden on desktop and full-viewport WhatsApp/Shop) */}
+      {/* Mobile tab bar */}
       {!isFullscreenChat && (
-        <div className="fixed inset-x-0 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[440px] touch-pan-y select-none items-center gap-2 px-4 lg:hidden">
-          <nav aria-label="App navigation" className="flex flex-1 items-center justify-between rounded-full border border-[#111]/15 bg-white/95 p-1.5 backdrop-blur-md">
-            <Link
-              href="/demo"
-              className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-extrabold transition ${
-                isHome ? "bg-[#f4741c] text-[#111]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
-              }`}
-            >
-              <HomeIcon />
-              {isHome && <span>Wallet</span>}
-            </Link>
-            <Link
-              href="/onboard"
-              aria-label="WhatsApp"
-              title="WhatsApp"
-              className={`grid h-9 w-9 place-items-center rounded-full transition ${
-                isWhatsapp ? "bg-[#d9fdd3] text-[#0b5c4f]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
-              }`}
-            >
-              <ChatIcon />
-            </Link>
-            <Link
-              href={`/sellers/${sellerId}`}
-              aria-label="Store Catalog"
-              title="Store Catalog"
-              className={`relative grid h-9 w-9 place-items-center rounded-full transition ${
-                isCatalog || isIncoming ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
-              }`}
-            >
-              <BagIcon />
-              {incomingCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-[#e95d0c] px-1 text-[9.5px] font-extrabold leading-none text-white">
-                  {incomingCount > 9 ? "9+" : incomingCount}
+        <nav
+          aria-label="App navigation"
+          className="frosted hairline-t fixed inset-x-0 bottom-0 z-40 select-none pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+        >
+          <div className="mx-auto flex max-w-[520px] items-stretch justify-between px-2 pt-1.5">
+            {tabs.map((t) => (
+              <Link
+                key={t.label}
+                href={t.href}
+                aria-current={t.active ? "page" : undefined}
+                className={`relative flex flex-1 flex-col items-center gap-1 rounded-[10px] px-1 py-1.5 text-[11.5px] font-medium transition-colors ${
+                  t.active ? "text-accent" : "text-muted hover:text-ink"
+                }`}
+              >
+                <span className={`h-[3px] w-5 rounded-full transition-colors ${t.active ? "bg-accent" : "bg-transparent"}`} />
+                <span className="flex items-center gap-1">
+                  {t.label}
+                  {t.badge > 0 && <span className="count !h-4 !min-w-4 !px-1 !text-[10px]">{t.badge > 9 ? "9+" : t.badge}</span>}
                 </span>
-              )}
-            </Link>
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+function NavGroup({ label, items }: { label: string; items: { href: string; label: string; active: boolean; badge: number }[] }) {
+  return (
+    <div>
+      <div className="eyebrow mb-1.5 px-3 !text-[11px]">{label}</div>
+      <ul className="space-y-0.5">
+        {items.map((item) => (
+          <li key={item.label}>
             <Link
-              href={`/passport/${sellerId}`}
-              aria-label="Credit Passport"
-              title="Credit Passport"
-              className={`grid h-9 w-9 place-items-center rounded-full transition ${
-                isCredit ? "bg-[#ede9fe] text-[#5b21b6]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={`flex items-center justify-between gap-3 rounded-[10px] px-3 py-2 text-[14px] transition-colors duration-150 ${
+                item.active ? "bg-soft font-semibold text-ink" : "text-ink-2 hover:bg-soft/70 hover:text-ink"
               }`}
             >
-              <TrophyIcon />
+              <span className="flex items-center gap-2.5">
+                <span className={`h-1.5 w-1.5 rounded-full ${item.active ? "bg-accent" : "bg-transparent"}`} />
+                {item.label}
+              </span>
+              {item.badge > 0 && <span className="count">{item.badge > 9 ? "9+" : item.badge}</span>}
             </Link>
-          </nav>
-
-          <Link
-            href="/shop"
-            aria-label="AI Agent Shop"
-            title="AI Agent Shop"
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-[#f4741c] text-[#111] transition hover:bg-[#ff862e]"
-          >
-            <SparkleIcon />
-          </Link>
-        </div>
-      )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

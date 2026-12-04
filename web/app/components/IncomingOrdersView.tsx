@@ -5,13 +5,14 @@ import { ghs } from "../lib/api";
 import { ProductVisual } from "./ProductVisual";
 import { StatusPill } from "./StatusPill";
 import { useWalletApp } from "./WalletContext";
+import { Item, Stagger } from "./Motion";
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** Seller Incoming Orders Cart: view AI purchases awaiting approval/shipment and jump into WhatsApp to ship. */
 export function IncomingOrdersView() {
-  const { sellerId, activeSeller, orders, incomingOrders, incomingCount } = useWalletApp();
+  const { sellerId, orders, incomingOrders, incomingCount } = useWalletApp();
   const [tab, setTab] = useState<"pending" | "history">("pending");
 
   const shippedOrDone = useMemo(
@@ -22,119 +23,82 @@ export function IncomingOrdersView() {
   const list = tab === "pending" ? incomingOrders : shippedOrDone;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#111]/12 bg-white p-3.5">
-        <div>
-          <div className="text-[14px] font-extrabold">{activeSeller.name} Inbox</div>
-          <div className="text-[12px] text-[#57534e]">
-            {incomingCount > 0
-              ? `${incomingCount} incoming AI order${incomingCount === 1 ? "" : "s"} awaiting approval on WhatsApp`
-              : "No incoming orders waiting to ship right now"}
-          </div>
-        </div>
-        <div className="flex gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTab("pending")}
-            className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${
-              tab === "pending" ? "bg-[#f4741c] text-[#111]" : "bg-[#f5f4f0] text-[#57534e]"
-            }`}
-          >
-            To Ship ({incomingCount})
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[14px] text-muted">
+          {incomingCount > 0
+            ? `${incomingCount} agent order${incomingCount === 1 ? "" : "s"} paid into escrow and waiting for you to ship`
+            : "Nothing waiting to ship right now"}
+        </p>
+        <div className="seg" role="tablist" aria-label="Order list">
+          <button type="button" role="tab" aria-selected={tab === "pending"} onClick={() => setTab("pending")} className="seg-item">
+            To ship <span className="num text-muted">{incomingCount}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setTab("history")}
-            className={`rounded-full px-3 py-1 text-[12px] font-bold transition ${
-              tab === "history" ? "bg-[#111] text-white" : "bg-[#f5f4f0] text-[#57534e]"
-            }`}
-          >
-            Shipped &amp; Paid ({shippedOrDone.length})
+          <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")} className="seg-item">
+            Shipped and paid <span className="num text-muted">{shippedOrDone.length}</span>
           </button>
         </div>
       </div>
 
       {!orders ? (
         <div className="space-y-3">
-          <div className="h-28 rounded-2xl shimmer" />
-          <div className="h-28 rounded-2xl shimmer" />
+          <div className="h-32 rounded-[20px] shimmer" />
+          <div className="h-32 rounded-[20px] shimmer" />
         </div>
       ) : list.length === 0 ? (
-        <div className="rounded-2xl border border-[#111]/12 bg-white p-6 text-center">
-          <p className="text-[14.5px] font-bold">
-            {tab === "pending" ? "No incoming orders to ship" : "No shipped orders yet"}
-          </p>
-          <p className="mt-1 text-[12.5px] text-[#57534e]">
+        <div className="card p-8 text-center">
+          <p className="title-3">{tab === "pending" ? "No orders to ship" : "No shipped orders yet"}</p>
+          <p className="mx-auto mt-1 max-w-sm text-[14px] text-muted">
             {tab === "pending"
-              ? "When an AI agent buys from your Store Catalog, the order appears here for you to approve and ship on WhatsApp."
-              : "Approved orders move here once you reply SHIPPED."}
+              ? "When an AI agent buys from your catalog, the order appears here so you can approve and ship it on WhatsApp."
+              : "Orders move here once you reply SHIPPED on WhatsApp."}
           </p>
-          <Link href={`/sellers/${sellerId}`} className="btn-quiet mt-4 inline-flex !px-4 !py-1.5 !text-[12.5px]">
-            Back to Store Catalog
-          </Link>
+          <Link href={`/sellers/${sellerId}`} className="btn-quiet btn-sm mt-5">Back to catalog</Link>
         </div>
       ) : (
-        <div className="space-y-3">
+        <Stagger className="space-y-3" gap={0.04}>
           {list.map((o) => (
-            <div
-              key={o.id}
-              className="rounded-2xl border border-[#111]/12 bg-white p-4 transition hover:border-[#111]/30"
-            >
-              <div className="flex items-start gap-3">
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#111]/10 bg-[#f5f4f0]">
-                  <ProductVisual src={o.product?.imageUrl} seed={o.productId} alt={o.product?.name ?? o.id} className="h-full w-full" />
+            <Item key={o.id}>
+              <article className="card p-4 sm:p-5">
+                <div className="flex items-start gap-4">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[12px] bg-soft">
+                    <ProductVisual src={o.product?.imageUrl} seed={o.productId} alt={o.product?.name ?? o.id} className="h-full w-full" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="mono !break-normal text-muted">{o.id} · {fmtDate(o.createdAt)}</span>
+                      <StatusPill status={o.status} />
+                    </div>
+                    <div className="mt-1 truncate text-[16px] font-semibold">{o.product?.name ?? o.id}</div>
+                    <div className="num mt-0.5 text-[14px] font-medium">
+                      {Number(o.amountUsdc).toFixed(2)} USDC <span className="font-normal text-muted">· {ghs(o.amountGhs)}</span>
+                    </div>
+                    {o.deliverTo && <div className="mt-1 text-[13px] text-muted">Deliver to {o.deliverTo}</div>}
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11.5px] font-bold text-[#57534e]">{o.id} · {fmtDate(o.createdAt)}</span>
-                    <StatusPill status={o.status} />
-                  </div>
-                  <div className="mt-0.5 truncate text-[15px] font-extrabold text-[#111]">{o.product?.name ?? o.id}</div>
-                  <div className="mt-0.5 text-[12.5px] font-bold text-[#0f766e]">
-                    {ghs(o.amountGhs)} · {Number(o.amountUsdc).toFixed(2)} USDC
-                  </div>
-                  {o.deliverTo && (
-                    <div className="mt-1 text-[12px] text-[#57534e]">Deliver to: {o.deliverTo}</div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                  {o.status === "paid" ? (
+                    <>
+                      <span className="text-[13px] text-muted">Funds locked in escrow. Approve on WhatsApp to ship.</span>
+                      <Link href={`/phone/${o.sellerId}?order=${o.id}`} className="btn-primary btn-sm">Approve and ship</Link>
+                    </>
+                  ) : o.status === "shipped" ? (
+                    <>
+                      <span className="text-[13px] text-muted">Shipped. Waiting for the buyer to confirm delivery.</span>
+                      <Link href={`/phone/${o.sellerId}?order=${o.id}`} className="btn-quiet btn-sm">View WhatsApp thread</Link>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[13px] text-muted">Escrow complete.</span>
+                      <Link href={`/phone/${o.sellerId}`} className="btn-quiet btn-sm">MoMo alerts</Link>
+                    </>
                   )}
                 </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#111]/10 pt-3">
-                {o.status === "paid" ? (
-                  <>
-                    <span className="text-[12px] font-semibold text-[#b45309]">Locked in escrow · Approve on WhatsApp</span>
-                    <Link
-                      href={`/phone/${o.sellerId}?order=${o.id}`}
-                      className="inline-flex items-center justify-center rounded-full bg-[#0b5c4f] px-4 py-1.5 text-[12.5px] font-bold text-white transition hover:brightness-110"
-                    >
-                      Approve &amp; Ship on WhatsApp →
-                    </Link>
-                  </>
-                ) : o.status === "shipped" ? (
-                  <>
-                    <span className="text-[12px] font-semibold text-[#5b21b6]">Shipped · Waiting on buyer confirmation</span>
-                    <Link
-                      href={`/phone/${o.sellerId}?order=${o.id}`}
-                      className="btn-quiet !px-3.5 !py-1.5 !text-[12px]"
-                    >
-                      View WhatsApp Thread
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-[12px] font-semibold text-[#0f766e]">Escrow completed</span>
-                    <Link
-                      href={`/phone/${o.sellerId}`}
-                      className="btn-quiet !px-3.5 !py-1.5 !text-[12px]"
-                    >
-                      MoMo Alerts
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
+              </article>
+            </Item>
           ))}
-        </div>
+        </Stagger>
       )}
     </div>
   );

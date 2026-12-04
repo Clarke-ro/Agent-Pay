@@ -36,8 +36,8 @@ export function CreditRing({
           cy="110"
           r={R}
           fill="none"
-          stroke={darkCard ? "rgba(255,255,255,0.18)" : "rgba(17,17,17,0.10)"}
-          strokeWidth="11"
+          stroke={darkCard ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.07)"}
+          strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={`${C} ${2 * Math.PI * R}`}
         />
@@ -46,14 +46,14 @@ export function CreditRing({
           cy="110"
           r={R}
           fill="none"
-          stroke={darkCard ? "#5eead4" : "#14b8a6"}
-          strokeWidth="11"
+          stroke="var(--color-accent)"
+          strokeWidth="10"
           strokeLinecap="round"
           style={{ strokeDasharray: dash }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <div className={`${compact ? "text-[36px]" : "text-[58px] sm:text-[64px]"} font-bold leading-none [font-stretch:125%] ${darkCard ? "text-white" : ""}`}>
+        <div className={`${compact ? "text-[36px]" : "text-[58px] sm:text-[64px]"} num font-display font-semibold leading-none tracking-[-0.03em] ${darkCard ? "text-white" : ""}`}>
           <CountUp value={score} duration={1.6} />
         </div>
         {!compact && (

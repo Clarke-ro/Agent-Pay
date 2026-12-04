@@ -124,7 +124,6 @@ export function HeroPhone() {
 
   return (
     <div className="relative mx-auto w-full max-w-[380px]">
-      <div className="absolute -inset-10 -z-10 rounded-[4rem] bg-[radial-gradient(ellipse_at_center,rgba(63,207,142,0.28),transparent_68%)] blur-2xl" />
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -7, 0] }}
@@ -139,7 +138,7 @@ export function HeroPhone() {
         <span className="absolute -right-[3px] top-[168px] h-[72px] w-[3px] rounded-r-sm bg-[#2a2a2c]" />
 
         {/* Device chassis */}
-        <div className="rounded-[3rem] bg-gradient-to-b from-[#3a3a3e] via-[#1a1a1c] to-[#0c0c0e] p-[11px] shadow-[0_60px_120px_-30px_rgba(0,0,0,.9),0_0_80px_-20px_rgba(63,207,142,.25),0_0_0_1px_rgba(255,255,255,.14)_inset,0_2px_0_rgba(255,255,255,.22)_inset]">
+        <div className="rounded-[3rem] bg-gradient-to-b from-[#3a3a3e] via-[#1a1a1c] to-[#0c0c0e] p-[11px] shadow-[0_50px_100px_-30px_rgba(0,0,0,.45),0_0_0_1px_rgba(255,255,255,.14)_inset,0_2px_0_rgba(255,255,255,.22)_inset]">
           <div className="relative flex h-[680px] flex-col overflow-hidden rounded-[2.35rem] bg-[#efeae2]">
             {/* Dynamic Island */}
             <div className="pointer-events-none absolute left-1/2 top-[10px] z-30 h-[26px] w-[108px] -translate-x-1/2 rounded-full bg-black shadow-[0_0_0_1px_rgba(255,255,255,.06)_inset]">
@@ -176,7 +175,7 @@ export function HeroPhone() {
             </div>
 
             {/* Chat */}
-            <div className="grain relative flex-1 space-y-2 overflow-y-auto px-3 py-3">
+            <div className="relative flex-1 space-y-2 overflow-y-auto px-3 py-3">
               <div className="mx-auto w-fit rounded-md bg-[#ffffffcc] px-2.5 py-1 text-center text-[11px] text-[#54656f] shadow-sm">Today</div>
 
               {has("order") && (
@@ -245,7 +244,7 @@ export function HeroPhone() {
       </motion.div>
 
       <div className="mt-5 flex items-center justify-center">
-        <Press onClick={replay} className="btn-quiet text-[13px]">Replay</Press>
+        <Press onClick={replay} className="btn-quiet btn-sm">Replay</Press>
       </div>
     </div>
   );

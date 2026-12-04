@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { short } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
 import { CreditRing } from "./CreditRing";
-import { CountUp } from "./Motion";
+import { CountUp, Rise } from "./Motion";
 import { useWalletApp } from "./WalletContext";
 
 export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) {
@@ -19,146 +19,111 @@ export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) 
 
   const { data: credit } = usePoll<any>(`/api/sellers/${sid}/credit`, 4000);
 
-  if (!credit) return <div className="h-64 rounded-2xl shimmer" />;
+  if (!credit) return <div className="h-80 rounded-[20px] shimmer" />;
+
+  const fulfilled = Math.round((credit.completionRate ?? 1) * 100);
+  const contractHref = credit.contractId ? `https://stellar.expert/explorer/testnet/contract/${credit.contractId}` : null;
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-      {/* Distinct Flat Royal Violet Credit Passport Card */}
-      <div className="lg:col-span-6">
-        <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#6d28d9] via-[#5b21b6] to-[#312e81] p-6 text-white">
-          <div className="mb-4 flex items-start justify-between gap-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
+      <Rise className="lg:col-span-6">
+        <section className="card p-6 sm:p-7">
+          <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">Credit Passport</div>
-              <div className="mt-0.5 truncate text-[15px] font-bold">{activeSeller.name}</div>
+              <div className="truncate text-[17px] font-semibold">{activeSeller.name}</div>
+              <div className="mt-0.5 text-[13px] text-muted">Score from escrow releases</div>
             </div>
             <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-              {credit.tier?.name && (
-                <span className="whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold text-white sm:px-3 sm:py-1 sm:text-[11px]">
-                  {credit.tier.name}
-                </span>
-              )}
-              <span className="whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold text-[#5eead4] sm:px-3 sm:py-1 sm:text-[11px]">
-                On-chain
-              </span>
+              {credit.tier?.name && <span className="pill bg-soft text-ink-2">{credit.tier.name}</span>}
+              <span className="pill bg-accent-soft text-accent">On-chain</span>
             </div>
           </div>
 
-          <CreditRing score={credit.score} tierLabel={credit.tier?.name} className="w-48 sm:w-52" darkCard />
+          <CreditRing score={credit.score} tierLabel={credit.tier?.name} className="mt-4 w-52 sm:w-56" />
 
-          <div className="mt-5 grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-4 text-center">
-            <div className="px-1.5">
-              <div className="text-[17px] font-extrabold tabular-nums text-white sm:text-[20px]">
-                <CountUp value={credit.ordersCompleted} />
-              </div>
-              <div className="text-[11px] text-white/70 sm:text-[11.5px]">orders</div>
+          <dl className="mt-6 grid grid-cols-3 divide-x divide-line rounded-[14px] bg-soft py-4 text-center">
+            <div className="px-2">
+              <dd className="num text-[20px] font-semibold"><CountUp value={credit.ordersCompleted} /></dd>
+              <dt className="mt-0.5 text-[12px] text-muted">Verified orders</dt>
             </div>
-            <div className="px-1.5">
-              <div className="text-[17px] font-extrabold tabular-nums text-white sm:text-[20px]">
-                <CountUp value={Number(credit.volumeUsdc)} decimals={2} />
-              </div>
-              <div className="text-[11px] text-white/70 sm:text-[11.5px]">USDC vol</div>
+            <div className="px-2">
+              <dd className="num text-[20px] font-semibold"><CountUp value={Number(credit.volumeUsdc)} decimals={2} /></dd>
+              <dt className="mt-0.5 text-[12px] text-muted">USDC volume</dt>
             </div>
-            <div className="px-1.5">
-              <div className="text-[17px] font-extrabold tabular-nums text-[#5eead4] sm:text-[20px]">
-                <CountUp value={credit.creditLimitUsdc} />
-              </div>
-              <div className="text-[11px] text-white/70 sm:text-[11.5px]">USDC limit</div>
+            <div className="px-2">
+              <dd className="num text-[20px] font-semibold text-accent"><CountUp value={credit.creditLimitUsdc} /></dd>
+              <dt className="mt-0.5 text-[12px] text-muted">USDC limit</dt>
             </div>
-          </div>
+          </dl>
 
-          <div className="mt-3.5 rounded-xl bg-white/10 px-3.5 py-2 text-center text-[11.5px] font-medium text-white/85">
+          <p className="mt-4 text-center text-[13px] text-ink-2">
             {credit.score >= 850
-              ? `Max 850/850 score reached · On-chain volume & credit limit continue growing (${Math.round((credit.completionRate ?? 1) * 100)}% dispute-free)`
+              ? `Top score reached. Volume and limit keep growing · ${fulfilled}% fulfilled without dispute`
               : credit.nextTier
-                ? `Next tier: ${credit.nextTier.name} (${credit.nextTier.minScore}+) · ${Math.round((credit.completionRate ?? 1) * 100)}% dispute-free`
-                : `${Math.round((credit.completionRate ?? 1) * 100)}% dispute-free fulfillment`}
-          </div>
-
-          <p className="mt-4 text-center text-[11.5px] text-white/70">
-            Source: {String(credit.source).startsWith("soroban") ? "Escrow contract seller_stats" : "Order records"}
-            {credit.contractId && (
+                ? `Next tier: ${credit.nextTier.name} at ${credit.nextTier.minScore} · ${fulfilled}% fulfilled without dispute`
+                : `${fulfilled}% fulfilled without dispute`}
+          </p>
+          <p className="mt-1.5 text-center text-[12px] text-muted">
+            Source: {String(credit.source).startsWith("soroban") ? "escrow contract seller_stats" : "order records"}
+            {contractHref && (
               <>
-                {" "}
-                ·{" "}
-                <a
-                  className="text-[#5eead4] underline decoration-[#5eead4]/50 underline-offset-2"
-                  target="_blank"
-                  rel="noreferrer"
-                  href={`https://stellar.expert/explorer/testnet/contract/${credit.contractId}`}
-                >
-                  {short(credit.contractId, 5)}
-                </a>
+                {" · "}
+                <a className="link" target="_blank" rel="noreferrer" href={contractHref}>{short(credit.contractId, 5)}</a>
               </>
             )}
           </p>
-        </div>
-      </div>
+        </section>
+      </Rise>
 
-      {/* Verified Orders History Card */}
-      <div className="lg:col-span-6">
-        <div className="rounded-[24px] border border-[#111]/12 bg-white p-5">
+      <Rise delay={0.06} className="lg:col-span-6">
+        <section className="card p-5 sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-[16px] font-extrabold">Verified Orders</h2>
-            <Link href={`/phone/${sid}`} className="text-[12.5px] font-bold text-[#0f766e] underline underline-offset-2">
-              WhatsApp &amp; MoMo
-            </Link>
+            <h2 className="title-3">Verified orders</h2>
+            <Link href={`/phone/${sid}`} className="text-[13px] font-medium text-accent hover:underline">WhatsApp and MoMo</Link>
           </div>
           {credit.history.length === 0 ? (
             credit.ordersCompleted > 0 ? (
-              <div className="rounded-xl border border-[#111]/10 bg-[#f5f4f0] p-4">
-                <div className="flex items-center justify-between gap-2">
+              <div className="well p-4">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-[14px] font-extrabold text-[#111]">On-chain Soroban record</div>
-                    <div className="mt-0.5 text-[12.5px] text-[#57534e]">
+                    <div className="text-[14.5px] font-medium">On-chain Soroban record</div>
+                    <div className="num mt-0.5 text-[13px] text-muted">
                       {credit.ordersCompleted} verified orders · {credit.volumeUsdc} USDC released on Stellar
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[#ede9fe] px-2.5 py-1 text-[12px] font-extrabold text-[#5b21b6]">
-                    {credit.score}
-                  </span>
+                  <span className="num shrink-0 text-[22px] font-semibold">{credit.score}</span>
                 </div>
-                {credit.contractId && (
-                  <a
-                    className="mt-2.5 inline-block text-[12px] font-bold text-[#0f766e] underline underline-offset-2"
-                    target="_blank"
-                    rel="noreferrer"
-                    href={`https://stellar.expert/explorer/testnet/contract/${credit.contractId}`}
-                  >
-                    Inspect seller_stats on stellar.expert →
+                {contractHref && (
+                  <a className="link mt-3 inline-block text-[13px]" target="_blank" rel="noreferrer" href={contractHref}>
+                    Inspect seller_stats on stellar.expert
                   </a>
                 )}
               </div>
             ) : (
-              <p className="text-[13px] text-[#57534e]">No verified releases yet. Complete delivery on an order to grow this score.</p>
+              <p className="text-[14px] text-muted">No verified releases yet. Each delivered order adds to this record.</p>
             )
           ) : (
-            <div className="space-y-2">
+            <ul className="-mx-2 divide-y divide-line">
               {[...credit.history].reverse().map((h: any, i: number, arr: any[]) => {
                 const prev = arr[i + 1]?.score ?? 300;
                 const delta = h.score - prev;
                 return (
-                  <Link
-                    key={h.id}
-                    href={`/orders/${h.orderId}`}
-                    className="flex w-full items-center gap-3 rounded-xl border border-[#111]/10 bg-[#f5f4f0] p-3 text-left transition hover:border-[#111]/30"
-                  >
-                    <div className="shrink-0 text-[20px] font-extrabold tabular-nums text-[#5b21b6]">{h.score}</div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px] font-bold text-[#111]">{h.orderId}</div>
-                      <div className="mono truncate text-[11px] text-[#57534e]">
-                        {short(h.attestation, 10)} · {h.volumeUsdc} USDC
+                  <li key={h.id}>
+                    <Link href={`/orders/${h.orderId}`} className="row-link">
+                      <div className="num w-12 shrink-0 text-[20px] font-semibold">{h.score}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13.5px] font-medium">{h.orderId}</div>
+                        <div className="mono truncate !break-normal text-muted">{short(h.attestation, 10)} · {h.volumeUsdc} USDC</div>
                       </div>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-[#ccfbf1] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#0f766e]">
-                      {delta > 0 ? `+${delta} pts` : `#${h.ordersCompleted} verified`}
-                    </span>
-                  </Link>
+                      <span className="pill num bg-accent-soft text-accent">{delta > 0 ? `+${delta}` : `#${h.ordersCompleted}`}</span>
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-        </div>
-      </div>
+        </section>
+      </Rise>
     </div>
   );
 }
