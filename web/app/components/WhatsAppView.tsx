@@ -12,7 +12,6 @@ import { useWalletApp } from "./WalletContext";
 import {
   BackIcon,
   CameraIcon,
-  LockShieldIcon,
   PhoneCallIcon,
   SendIcon,
   VideoCallIcon,
@@ -246,9 +245,8 @@ export function WhatsAppView({
           <div className="mx-auto w-fit rounded-full bg-white/85 px-3 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#54656f]">
             Today
           </div>
-          <div className="mx-auto flex w-fit items-center gap-1.5 rounded-lg bg-[#fdf4c5] px-3 py-1 text-center text-[11px] text-[#54656f]">
-            <LockShieldIcon />
-            <span>Messages are end-to-end encrypted</span>
+          <div className="mx-auto w-fit rounded-lg bg-[#fdf4c5] px-3 py-1 text-center text-[11px] text-[#54656f]">
+            Simulated WhatsApp channel · Demo sandbox
           </div>
 
           {tab === "onboard" ? (

@@ -209,7 +209,7 @@ export default function Home() {
         <div className="border-t border-line bg-black/20">
           <Section className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-6 text-[13px] text-muted">
             <span className="eyebrow">Built on</span>
-            {["Stellar", "Soroban smart contracts", "Circle USDC", "MCP for AI agents", "MTN MoMo"].map((t) => <span key={t} className="text-[15px] font-medium tracking-tight text-ink/70">{t}</span>)}
+            {["Stellar", "Soroban smart contracts", "Circle USDC", "MCP for AI agents"].map((t) => <span key={t} className="text-[15px] font-medium tracking-tight text-ink/70">{t}</span>)}
           </Section>
         </div>
       </div>
