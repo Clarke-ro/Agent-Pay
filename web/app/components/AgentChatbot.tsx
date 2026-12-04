@@ -6,7 +6,7 @@ import { api, ghs, parseBuyerPrompt, post, short } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
 import { ProductVisual } from "./ProductVisual";
 import { type ShopHit, useWalletApp } from "./WalletContext";
-import { BackIcon, SendIcon, SparkleIcon } from "./WalletIcons";
+import { BackIcon, BagIcon, BellIcon, SendIcon, SparkleIcon } from "./WalletIcons";
 
 const SUGGESTIONS = [
   "Kente 6 yards < $80",
@@ -25,7 +25,19 @@ export function AgentChatbot({
   onOpenOrder?: (orderId: string) => void;
 }) {
   const router = useRouter();
-  const { health, shopMessages, setShopMessages, resetShopChat, setLastOrderId, reloadAll } = useWalletApp();
+  const {
+    health,
+    shopMessages,
+    setShopMessages,
+    resetShopChat,
+    setLastOrderId,
+    reloadAll,
+    buyerOrders,
+    shippedBuyerOrders,
+    shippedBuyerCount,
+    buyerNotice,
+    clearBuyerNotice,
+  } = useWalletApp();
   const { data: featuredHits } = usePoll<ShopHit[]>("/api/products/search?q=", 15000);
   const [chatModeLabel, setChatModeLabel] = useState<string | null>(null);
 
@@ -157,6 +169,20 @@ export function AgentChatbot({
                     : "Max 100 USDC · Verified escrow"}
             </div>
           </div>
+          <Link
+            href="/purchases"
+            onClick={() => clearBuyerNotice()}
+            aria-label={shippedBuyerCount > 0 ? `${shippedBuyerCount} shipped purchases ready for delivery confirm` : "My purchases"}
+            className="relative inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-bold text-[#111] transition hover:bg-white"
+          >
+            <BagIcon />
+            <span>Orders ({buyerOrders.length})</span>
+            {shippedBuyerCount > 0 && (
+              <span className="grid h-4 min-w-[16px] place-items-center rounded-full bg-[#0f766e] px-1 text-[9.5px] font-extrabold text-white">
+                {shippedBuyerCount}
+              </span>
+            )}
+          </Link>
           <button
             type="button"
             onClick={resetShopChat}
@@ -165,6 +191,42 @@ export function AgentChatbot({
             Reset
           </button>
         </div>
+
+        {/* Live Buyer Shipped Notification Banner */}
+        {(buyerNotice || shippedBuyerCount > 0) && (() => {
+          const shippedTarget = buyerNotice?.orderId ?? shippedBuyerOrders[0]?.id;
+          const shippedName = buyerNotice?.productName ?? shippedBuyerOrders[0]?.product?.name ?? "Your order";
+          if (!shippedTarget) return null;
+          return (
+            <div className="flex items-center justify-between gap-2 border-b border-[#0f766e]/20 bg-[#ccfbf1] px-3.5 py-2 text-[12px] text-[#111]">
+              <div className="flex min-w-0 items-center gap-2">
+                <BellIcon />
+                <span className="truncate font-semibold">
+                  <strong>Shipped!</strong> {shippedName} is on the way.
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  href={shippedBuyerCount > 1 ? "/purchases" : `/orders/${shippedTarget}`}
+                  onClick={() => clearBuyerNotice()}
+                  className="rounded-full bg-[#0f766e] px-2.5 py-1 text-[11px] font-extrabold text-white"
+                >
+                  {shippedBuyerCount > 1 ? `Confirm (${shippedBuyerCount})` : "Mark Delivered →"}
+                </Link>
+                {buyerNotice && (
+                  <button
+                    type="button"
+                    onClick={() => clearBuyerNotice()}
+                    aria-label="Dismiss shipped alert"
+                    className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-[#0f766e] hover:bg-black/5"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Chat Body */}
         <div className="flex-1 space-y-3 overflow-y-auto bg-[#f5f4f0] p-3.5 sm:p-4">
@@ -209,26 +271,49 @@ export function AgentChatbot({
                     </div>
                   )}
 
-                  {m.order && (
-                    <div className="space-y-2 rounded-xl bg-[#ccfbf1] p-3 text-[12.5px]">
-                      <div className="flex items-center justify-between font-extrabold">
-                        <span>Order {m.order.id}</span>
-                        <span>{m.order.amountUsdc} USDC</span>
+                  {m.order && (() => {
+                    const live = buyerOrders.find((o) => o.id === m.order.id) ?? m.order;
+                    const st = live.status ?? m.order.status;
+                    const statusBadge =
+                      st === "shipped"
+                        ? "Shipped · Ready to confirm"
+                        : st === "paid_out" || st === "released"
+                          ? "Delivered · Settled"
+                          : st === "refunded"
+                            ? "Refunded"
+                            : "In escrow · Awaiting seller ship";
+                    return (
+                      <div className="space-y-2 rounded-xl bg-[#ccfbf1] p-3 text-[12.5px]">
+                        <div className="flex items-center justify-between gap-2 font-extrabold">
+                          <span>Order {m.order.id}</span>
+                          <span>{m.order.amountUsdc} USDC</span>
+                        </div>
+                        <div className="inline-block rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-[#0f766e]">
+                          {statusBadge}
+                        </div>
+                        {m.order.links?.pay && (
+                          <a href={m.order.links.pay} target="_blank" rel="noreferrer" className="block font-mono text-[11px] text-[#0f766e] underline">
+                            tx: {short(m.order.tx?.pay ?? "", 10)}
+                          </a>
+                        )}
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => (onOpenOrder ? onOpenOrder(m.order.id) : router.push(`/orders/${m.order.id}`))}
+                            className="flex-1 rounded-full bg-white py-1.5 text-[12px] font-extrabold text-[#111]"
+                          >
+                            {st === "shipped" ? "Mark Delivered →" : "Track Purchase →"}
+                          </button>
+                          <Link
+                            href="/purchases"
+                            className="rounded-full border border-[#111]/15 bg-white/80 px-3 py-1.5 text-[11.5px] font-bold text-[#111]"
+                          >
+                            All ({buyerOrders.length})
+                          </Link>
+                        </div>
                       </div>
-                      {m.order.links?.pay && (
-                        <a href={m.order.links.pay} target="_blank" rel="noreferrer" className="block font-mono text-[11px] text-[#0f766e] underline">
-                          tx: {short(m.order.tx?.pay ?? "", 10)}
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => (onOpenOrder ? onOpenOrder(m.order.id) : router.push(`/orders/${m.order.id}`))}
-                        className="w-full rounded-full bg-white py-1.5 text-[12.5px] font-extrabold text-[#111]"
-                      >
-                        Track &amp; Confirm Delivery →
-                      </button>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
             ),
@@ -283,6 +368,50 @@ export function AgentChatbot({
 
       {/* Desktop Companion Right Panel */}
       <aside className="hidden lg:flex lg:flex-col lg:gap-4 lg:overflow-y-auto">
+        <div className="rounded-[24px] border border-[#111]/12 bg-white p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[15px] font-extrabold">Your Purchases</div>
+            <Link href="/purchases" className="text-[12px] font-bold text-[#0f766e] hover:underline">
+              All ({buyerOrders.length}) →
+            </Link>
+          </div>
+          {buyerOrders.length === 0 ? (
+            <p className="mt-2 text-[12px] text-[#57534e]">Orders approved in chat are stored here so you can track each item and confirm delivery.</p>
+          ) : (
+            <div className="mt-3 space-y-2">
+              {buyerOrders.slice(0, 4).map((o) => (
+                <Link
+                  key={o.id}
+                  href={`/orders/${o.id}`}
+                  className="flex items-center justify-between gap-2 rounded-xl bg-[#f5f4f0] px-3 py-2 text-[12px] transition hover:bg-[#ccfbf1]"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-bold text-[#111]">{o.product?.name ?? o.id}</div>
+                    <div className="text-[11px] text-[#57534e]">{ghs(o.amountGhs)} · {o.amountUsdc} USDC</div>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${
+                    o.status === "shipped"
+                      ? "bg-[#0f766e] text-white"
+                      : o.status === "paid"
+                        ? "bg-[#fde68a] text-[#111]"
+                        : "bg-white text-[#57534e]"
+                  }`}>
+                    {o.status === "shipped"
+                      ? "Confirm"
+                      : o.status === "paid"
+                        ? "Awaiting Ship"
+                        : ["paid_out", "released"].includes(o.status)
+                          ? "Settled"
+                          : o.status === "refunded"
+                            ? "Refunded"
+                            : o.status}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="rounded-[24px] border border-[#111]/12 bg-white p-5">
           <div className="text-[15px] font-extrabold">Available Inventory</div>
           <p className="mt-1 text-[12px] text-[#57534e]">Click any item to ask the agent to prepare escrow checkout.</p>

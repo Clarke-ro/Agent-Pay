@@ -91,6 +91,7 @@ export const repo = {
     const r = db.prepare("SELECT * FROM orders WHERE id=?").get(id);
     return r ? rowToOrder(r) : null;
   },
+  allOrders: () => db.prepare("SELECT * FROM orders ORDER BY createdAt DESC").all().map(rowToOrder),
   ordersBySeller: (sellerId: string) =>
     db.prepare("SELECT * FROM orders WHERE sellerId=? ORDER BY createdAt DESC").all(sellerId).map(rowToOrder),
   ordersByStatus: (status: OrderStatus) =>
