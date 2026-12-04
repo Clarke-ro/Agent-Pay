@@ -68,8 +68,8 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
-        <div className="panel p-4 sm:p-8">
+      <div className={compact ? "space-y-5 [&>*]:min-w-0" : "grid gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0"}>
+        <div className="panel p-4 sm:p-6">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-[16px] font-semibold">Where the money is</h2>
             <span className="text-[13px] text-muted">Updates live</span>
