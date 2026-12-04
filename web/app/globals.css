@@ -4,7 +4,7 @@
  * AgentPay design system
  * ----------------------
  * One light theme for every page. Neutral greys carry the structure, a single
- * green accent carries the brand and "money confirmed" moments, and three
+ * orange accent carries the brand and "money confirmed" moments, and three
  * quiet semantic tones (info, warning, negative) are reserved for status.
  *
  * Tokens: colour, type, radius, shadow, motion. Components below are built
@@ -27,32 +27,35 @@
   --color-line: rgba(0, 0, 0, 0.08);
   --color-line-strong: rgba(0, 0, 0, 0.14);
 
-  /* Brand: one confident green. */
-  --color-accent: #0b7a53;
-  --color-accent-hover: #086a47;
-  --color-accent-deep: #075a3c;
-  --color-accent-soft: rgba(11, 122, 83, 0.09);
+  /* Brand: one orange, taken from the wallet card.
+     accent       fills, rings, indicators (#f4741c)
+     accent-ink   text, links and button fills that carry white text (#c44a08, 4.8:1 on white) */
+  --color-accent: #f4741c;
+  --color-accent-hover: #ff862e;
+  --color-accent-ink: #c44a08;
+  --color-accent-ink-hover: #a83d06;
+  --color-accent-deep: #c44a08;
+  --color-accent-soft: rgba(244, 116, 28, 0.10);
   --color-on-accent: #ffffff;
 
-  /* Semantic status tones (pills, notices). */
-  --color-info: #0066cc;
-  --color-info-soft: rgba(0, 102, 204, 0.08);
-  --color-warning: #a35200;
-  --color-warning-soft: rgba(199, 110, 0, 0.10);
+  /* Status tones stay inside the orange family plus a subtle red; no second hue. */
+  --color-info: #c44a08;
+  --color-info-soft: rgba(244, 116, 28, 0.10);
+  --color-warning: #c44a08;
+  --color-warning-soft: rgba(244, 116, 28, 0.10);
   --color-negative: #c9271c;
-  --color-negative-soft: rgba(201, 39, 28, 0.08);
+  --color-negative-soft: rgba(201, 39, 28, 0.07);
 
-  /* Legacy aliases kept so older class names resolve to the same system. */
-  --color-gold: #c76e00;
-  --color-gold-deep: #a35200;
+  --color-gold: #f4741c;
+  --color-gold-deep: #c44a08;
   --color-clay: #c9271c;
   --color-forest: #1d1d1f;
   --color-lightpaper: #ffffff;
 
   /* Simulated third-party surfaces (WhatsApp, MTN MoMo) keep their own look. */
   --color-wa-bg: #efeae2;
-  --color-wa-out: #d9fdd3;
-  --color-wa-head: #0b5c4f;
+  --color-wa-out: #ffe7d6;
+  --color-wa-head: #c44a08;
   --color-momo: #ffcb05;
 
   /* Radius scale */
@@ -65,7 +68,7 @@
   /* Elevation: hairline + soft layered shadow. */
   --shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px -4px rgba(0, 0, 0, 0.06);
   --shadow-raised: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04), 0 16px 40px -12px rgba(0, 0, 0, 0.14);
-  --shadow-focus: 0 0 0 4px rgba(11, 122, 83, 0.18);
+  --shadow-focus: 0 0 0 4px rgba(244, 116, 28, 0.22);
 
   /* Motion */
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
@@ -75,8 +78,8 @@
 
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; scroll-behavior: smooth; background: var(--color-paper); overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; letter-spacing: -0.006em; overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
-::selection { background: rgba(11, 122, 83, 0.18); color: var(--color-ink); }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 8px; }
+::selection { background: rgba(244, 116, 28, 0.22); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; border-radius: 8px; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
@@ -90,7 +93,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 @utility eyebrow { @apply text-[12px] font-semibold uppercase tracking-[0.08em] text-muted; }
 @utility caption { @apply text-[12.5px] leading-snug text-muted; }
 @utility mono { @apply font-mono text-[12px] break-all; }
-@utility link { @apply font-medium text-accent underline decoration-accent/30 decoration-1 underline-offset-4 transition-colors hover:decoration-accent; }
+@utility link { @apply font-medium text-accent-ink underline decoration-accent/40 decoration-1 underline-offset-4 transition-colors hover:decoration-accent-ink; }
 
 /* Wordmark: the only way the AgentPay name is set. */
 @utility wordmark { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.03em; color: var(--color-ink); }
@@ -108,14 +111,14 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 
 /* ---------- Controls ---------- */
 @utility btn { @apply relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-[15px] font-medium leading-none transition-[background-color,color,box-shadow,transform,opacity] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40; }
-@utility btn-primary { @apply btn bg-accent text-on-accent hover:bg-accent-hover; }
-@utility btn-accent { @apply btn bg-accent text-on-accent hover:bg-accent-hover; }
+@utility btn-primary { @apply btn bg-accent-ink text-on-accent hover:bg-accent-ink-hover; }
+@utility btn-accent { @apply btn bg-accent-ink text-on-accent hover:bg-accent-ink-hover; }
 @utility btn-dark { @apply btn bg-ink text-white hover:bg-ink-2; }
 @utility btn-quiet { @apply btn bg-soft text-ink hover:bg-[#e8e8ed]; }
-@utility btn-ghost { @apply btn bg-transparent text-accent hover:bg-accent-soft; }
+@utility btn-ghost { @apply btn bg-transparent text-accent-ink hover:bg-accent-soft; }
 @utility btn-on-forest { @apply btn-quiet; }
 @utility btn-sm { @apply px-3.5 py-2 text-[13px]; }
-@utility field { @apply w-full appearance-none rounded-[12px] border border-line-strong bg-surface px-4 py-3 text-[16px] text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent lg:text-[15px]; &:focus { box-shadow: var(--shadow-focus); } }
+@utility field { @apply w-full appearance-none rounded-[12px] border border-line-strong bg-surface px-4 py-3 text-[16px] text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent-ink lg:text-[15px]; &:focus { box-shadow: var(--shadow-focus); } }
 
 /* Segmented control (filters, tabs). */
 @utility seg { @apply inline-flex shrink-0 rounded-full bg-[#e8e8ed] p-[3px]; }
@@ -125,7 +128,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 @utility chip { @apply inline-flex shrink-0 items-center rounded-full bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-[background-color,color,box-shadow] duration-150 hover:text-ink disabled:opacity-40; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.14); &[data-active="true"] { background: var(--color-ink); color: #fff; box-shadow: none; } }
 
 /* Count badge. */
-@utility count { @apply grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-none text-on-accent num; }
+@utility count { @apply grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent-ink px-1.5 text-[11px] font-semibold leading-none text-on-accent num; }
 
 /* Status pill base (tones set in StatusPill.tsx). */
 @utility pill { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium leading-none; }

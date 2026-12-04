@@ -51,7 +51,7 @@ function OutBubble({ children, time }: { children: React.ReactNode; time: string
       className="flex justify-end"
       style={{ transformOrigin: "right bottom" }}
     >
-      <div className="max-w-[78%] rounded-[16px] rounded-tr-[4px] bg-[#d9fdd3] px-3 pb-1.5 pt-2 text-[13.5px] leading-[1.35] text-[#111b21] shadow-[0_1px_0.5px_rgba(11,20,26,.13)]">
+      <div className="max-w-[78%] rounded-[16px] rounded-tr-[4px] bg-[#ffe7d6] px-3 pb-1.5 pt-2 text-[13.5px] leading-[1.35] text-[#111b21] shadow-[0_1px_0.5px_rgba(11,20,26,.13)]">
         {children}
         <div className="mt-1 flex items-center justify-end text-[10px] leading-none text-[#667781]">
           {time}
@@ -70,7 +70,7 @@ function Typing({ side = "in" }: { side?: "in" | "out" }) {
       exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
       className={`flex ${side === "out" ? "justify-end" : "justify-start"}`}
     >
-      <div className={`rounded-[16px] px-3.5 py-2.5 shadow-[0_1px_0.5px_rgba(11,20,26,.13)] ${side === "out" ? "rounded-tr-[4px] bg-[#d9fdd3]" : "rounded-tl-[4px] bg-white"}`}>
+      <div className={`rounded-[16px] px-3.5 py-2.5 shadow-[0_1px_0.5px_rgba(11,20,26,.13)] ${side === "out" ? "rounded-tr-[4px] bg-[#ffe7d6]" : "rounded-tl-[4px] bg-white"}`}>
         <span className="typing inline-flex py-0.5"><span /><span /><span /></span>
       </div>
     </motion.div>
@@ -166,7 +166,7 @@ export function HeroPhone() {
             </AnimatePresence>
 
             {/* WhatsApp header */}
-            <div className="flex items-center gap-3 bg-[#0b5c4f] px-4 pb-3 pt-11 text-white">
+            <div className="flex items-center gap-3 bg-[#c44a08] px-4 pb-3 pt-11 text-white">
               <div className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-[11px] font-semibold tracking-wide">AP</div>
               <div className="min-w-0">
                 <div className="truncate text-[14px] font-semibold leading-tight">AgentPay</div>
@@ -183,7 +183,7 @@ export function HeroPhone() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={PHOTO} alt="Ewe kente stripes, Ghana. Photograph by ZSM, CC BY-SA 3.0, via Wikimedia Commons." className="mb-0 block h-[148px] w-full object-cover" />
                   <div className="px-3 pt-2.5">
-                    <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-[#0b5c4f]">New order from an AI agent</div>
+                    <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-[#c44a08]">New order from an AI agent</div>
                     <div className="mt-1 text-[14px] font-semibold">Kente cloth, 6 yards</div>
                     <div className="mt-0.5 text-[13px] tabular-nums text-[#54656f]">GH₵ 950 · 76.00 USDC</div>
                     <div className="mt-1.5 text-[12.5px] text-[#54656f]">Deliver to Mum, Adum, Kumasi</div>
@@ -218,7 +218,7 @@ export function HeroPhone() {
                   <div className="px-3 pt-2">
                     <div className="font-medium">Credit passport updated</div>
                     <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-[22px] font-semibold tabular-nums leading-none text-[#0b5c4f]">+65</span>
+                      <span className="text-[22px] font-semibold tabular-nums leading-none text-[#c44a08]">+65</span>
                       <span className="text-[12.5px] text-[#54656f]">one verified sale on Stellar</span>
                     </div>
                   </div>
@@ -232,7 +232,7 @@ export function HeroPhone() {
             {/* Composer (static — this is a playback, not a form) */}
             <div className="flex items-center gap-2 bg-[#f0f2f5] px-3 py-2.5">
               <div className="flex-1 rounded-full bg-white px-4 py-2 text-[13px] text-[#667781]">Message</div>
-              <div className="rounded-full bg-[#0b5c4f] px-3.5 py-2 text-[11px] font-medium text-white">Send</div>
+              <div className="rounded-full bg-[#c44a08] px-3.5 py-2 text-[11px] font-medium text-white">Send</div>
             </div>
 
             {/* Home indicator */}

@@ -88,14 +88,6 @@ export function WelcomeFlow() {
             >
               Welcome to <span className="wordmark">AgentPay</span>
             </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.22, duration: 0.6, ease: EASE }}
-              className="mt-4 max-w-md text-[17px] leading-relaxed text-muted sm:text-[19px]"
-            >
-              Put your shop in front of every AI shopping agent, and get paid through escrow on Stellar.
-            </motion.p>
 
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -126,9 +118,6 @@ export function WelcomeFlow() {
               <h2 className="title-1 mt-2">
                 Set up your seller shop
               </h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted">
-                Then continue on WhatsApp to add products and go live.
-              </p>
             </div>
 
             <div className="card p-6 sm:p-7">
@@ -136,7 +125,7 @@ export function WelcomeFlow() {
                 <button
                   type="button"
                   onClick={fillSample}
-                  className="text-[13px] font-medium text-accent hover:underline"
+                  className="text-[13px] font-medium text-accent-ink hover:underline"
                 >
                   Fill with sample
                 </button>
@@ -216,11 +205,11 @@ export function WelcomeFlow() {
                 <button
                   type="button"
                   onClick={() => setStage("intro")}
-                  className="font-medium text-accent hover:underline"
+                  className="font-medium text-accent-ink hover:underline"
                 >
                   Back
                 </button>
-                <Link href="/demo" className="font-medium text-accent hover:underline">
+                <Link href="/demo" className="font-medium text-accent-ink hover:underline">
                   Open existing wallet
                 </Link>
               </div>

@@ -3,18 +3,18 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePoll } from "../lib/usePoll";
-import { api, post, ghs, short } from "../lib/api";
+import { api, post, ghs, short, usd } from "../lib/api";
 import { StatusPill } from "./StatusPill";
-import { CountUp, Press } from "./Motion";
+import { CountUp, Fit, Press } from "./Motion";
 import { ProductVisual } from "./ProductVisual";
 import { ChevronIcon } from "./WalletIcons";
 import { EscrowVault, MomoNotification, ScoreJump } from "./Moments";
 
 const STEPS = [
-  { label: "Paid into escrow", sub: "USDC locked in the Soroban escrow contract" },
-  { label: "Shipped", sub: "Seller replied SHIPPED on WhatsApp" },
-  { label: "Delivery confirmed", sub: "Buyer signed, releasing USDC from escrow" },
-  { label: "Paid to mobile money", sub: "Cedis settled to MTN MoMo wallet" },
+  { label: "Paid into escrow" },
+  { label: "Shipped" },
+  { label: "Delivery confirmed" },
+  { label: "Paid to mobile money" },
 ];
 const rank: Record<string, number> = { created: 0, paid: 1, shipped: 2, released: 3, payout_pending: 3, paid_out: 4, refunded: 0 };
 
@@ -81,13 +81,11 @@ export function OrderView({
             <StatusPill status={o.status} />
           </div>
           <h3 className={compact ? "title-1" : "headline text-[30px] sm:text-[38px]"}>{o.product?.name}</h3>
-          <div className="text-[13.5px] text-muted">From {o.seller?.name}, {o.seller?.town}{o.deliverTo ? ` · Deliver to ${o.deliverTo}` : ""}</div>
+          <div className="truncate text-[13.5px] text-muted">{o.seller?.name}, {o.seller?.town}</div>
         </div>
         <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
-          <div className="num text-[26px] font-semibold leading-none tracking-[-0.02em]">
-            {Number(o.amountUsdc).toFixed(2)} <span className="text-[14px] font-semibold text-muted">USDC</span>
-          </div>
-          <div className="num text-[14px] text-muted">{ghs(o.amountGhs)}</div>
+          <Fit max={28} min={14} className="min-w-0 flex-1 font-semibold tracking-[-0.02em] num">{usd(o.amountUsdc)} USDC</Fit>
+          <div className="num shrink-0 pl-3 text-[14px] text-muted">{ghs(o.amountGhs)}</div>
         </div>
       </div>
 
@@ -100,25 +98,25 @@ export function OrderView({
           <EscrowVault status={o.status} amount={Number(o.amountUsdc)} payHash={o.tx?.pay} payHref={o.links?.pay} releaseHash={o.tx?.release} releaseHref={o.links?.release} />
           {o.status === "refunded" ? (
             <div className="rounded-[14px] bg-negative-soft p-4 text-[14px] text-negative">
-              This order was refunded on-chain. The {Number(o.amountUsdc).toFixed(2)} USDC was returned from escrow to the buyer&apos;s wallet.
+              Refunded to the buyer, {Number(o.amountUsdc).toFixed(2)} USDC.
             </div>
           ) : (
           <div className="relative pl-9">
             <div className="absolute bottom-3 left-[11px] top-3 w-px bg-line" />
             <motion.div className="absolute left-[11px] top-3 w-px origin-top bg-accent" initial={false}
               animate={{ height: `calc(${(Math.max(0, r - 1) / (STEPS.length - 1)) * 100}% - ${r >= STEPS.length ? 24 : 0}px)` }} transition={{ duration: 0.9 }} />
-            <ol className="space-y-7">
+            <ol className="space-y-6">
               {STEPS.map((s, i) => {
                 const done = r >= i + 1, active = pending === i;
                 return (
                   <li key={s.label} className="relative">
                     <span className="absolute -left-9 top-0.5 grid h-[23px] w-[23px] place-items-center">
-                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#0b7a53" : active ? "#c76e00" : "#d2d2d7" }}
+                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#f4741c" : active ? "#c44a08" : "#d2d2d7" }}
                         className="h-[11px] w-[11px] rounded-full" />
                       {(active || (done && i === r - 1)) && <span className={`absolute inset-0 animate-ping rounded-full ${active ? "bg-gold/30" : "bg-accent/20"}`} style={{ animationIterationCount: active ? "infinite" : 2 }} />}
                     </span>
                     <div className={`text-[15px] font-medium transition-colors duration-500 ${done || active ? "text-ink" : "text-muted"}`}>{s.label}</div>
-                    <div className="text-[13px] text-muted">{active ? (i === 2 ? "Signing release on Stellar…" : i === 3 ? "Anchor converting USDC to cedis…" : "Updating…") : s.sub}</div>
+                    {active && <div className="text-[13px] text-muted">In progress</div>}
                   </li>
                 );
               })}
@@ -127,16 +125,8 @@ export function OrderView({
           )}
 
           <div className="mt-7 space-y-3 border-t border-line pt-5">
-            {o.status === "paid" && !allowSellerAction && (
-              <div className="rounded-[14px] bg-warning-soft px-4 py-3 text-[13px] text-ink-2">
-                The seller has been asked to ship on WhatsApp. Delivery confirmation unlocks here once they do.
-              </div>
-            )}
-            {o.status === "shipped" && (
-              <div className="rounded-[14px] bg-accent-soft px-4 py-3 text-[13px] font-medium text-accent">
-                The seller has shipped. Confirm delivery when your item arrives, and the escrow releases to their MTN MoMo.
-              </div>
-            )}
+
+
             <div className={compact ? "grid grid-cols-1 gap-2.5" : "flex flex-wrap gap-3"}>
               {allowSellerAction && (
                 <Press onClick={() => act("ship")} disabled={o.status !== "paid" || !!busy} className={`btn-quiet ${compact ? "w-full" : ""}`}>
@@ -194,11 +184,11 @@ export function OrderView({
                 <div><dt className="text-[13px] text-muted">Buyer agent wallet</dt><dd className="mono">{short(o.buyerAddress, 12)}</dd></div>
                 {o.tx?.payout && <div><dt className="text-[13px] text-muted">MoMo payout reference</dt><dd className="mono">{o.tx.payout}</dd></div>}
               </dl>
-              <p className="mt-5 text-[12.5px] text-muted">Transactions verified on Stellar testnet.</p>
+              
             </div>
           </div>
           <Link href="/purchases" className="card-interactive group flex items-center justify-between gap-3 p-4 sm:p-5">
-            <div><div className="text-[15px] font-medium">All purchases</div><div className="text-[13px] text-muted">Track orders and confirm deliveries</div></div>
+            <div className="text-[15px] font-medium">All purchases</div>
             <span className="shrink-0 text-faint"><ChevronIcon /></span>
           </Link>
         </div>

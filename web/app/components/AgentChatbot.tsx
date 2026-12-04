@@ -152,12 +152,12 @@ export function AgentChatbot({
   }
 
   const statusLine = busy
-    ? "Searching sellers and preparing escrow"
+    ? "Searching"
     : chatModeLabel
-      ? `${chatModeLabel} · 100 USDC limit`
+      ? chatModeLabel
       : health?.modes?.llm && health.modes.llm !== "rule"
-        ? `${prettyProvider(String(health.modes.llm))} · 100 USDC limit`
-        : "Verified escrow · 100 USDC limit";
+        ? prettyProvider(String(health.modes.llm))
+        : "Escrow";
 
   const buyerLabel = (st: string) =>
     st === "shipped" ? "Shipped, confirm delivery" : st === "paid" ? "Waiting for seller" : ["paid_out", "released", "payout_pending"].includes(st) ? "Settled" : st === "refunded" ? "Refunded" : STATUS_LABEL[st] ?? st;
@@ -172,13 +172,13 @@ export function AgentChatbot({
         {/* Header */}
         <header className="frosted hairline-b relative z-10 pt-[env(safe-area-inset-top)] lg:pt-0">
           <div className="flex h-14 items-center gap-1.5 px-2 sm:px-4">
-            <Link href="/demo" aria-label="Back to wallet" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent transition-colors hover:bg-black/5 lg:hidden">
+            <Link href="/demo" aria-label="Back to wallet" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent-ink transition-colors hover:bg-black/5 lg:hidden">
               <BackIcon />
             </Link>
             <div className="min-w-0 flex-1 pl-1">
               <div className="truncate text-[16px] font-semibold leading-tight">Shopping agent</div>
               <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${busy ? "animate-pulse bg-warning" : "bg-accent"}`} />
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${busy ? "animate-pulse bg-accent" : "bg-accent"}`} />
                 <span className="truncate">{statusLine}</span>
               </div>
             </div>
@@ -186,12 +186,12 @@ export function AgentChatbot({
               href="/purchases"
               onClick={() => clearBuyerNotice()}
               aria-label={shippedBuyerCount > 0 ? `${shippedBuyerCount} shipped purchases ready for delivery confirmation` : "Purchases"}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[14px] font-medium text-accent transition-colors hover:bg-accent-soft"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[14px] font-medium text-accent-ink transition-colors hover:bg-accent-soft"
             >
               Orders
               <span className={`count ${shippedBuyerCount > 0 ? "" : "!bg-soft !text-ink-2"}`}>{shippedBuyerCount > 0 ? shippedBuyerCount : buyerOrders.length}</span>
             </Link>
-            <button type="button" onClick={resetShopChat} className="shrink-0 rounded-full px-2.5 py-1.5 text-[14px] font-medium text-accent transition-colors hover:bg-accent-soft">
+            <button type="button" onClick={resetShopChat} className="shrink-0 rounded-full px-2.5 py-1.5 text-[14px] font-medium text-accent-ink transition-colors hover:bg-accent-soft">
               Reset
             </button>
           </div>
@@ -213,7 +213,7 @@ export function AgentChatbot({
               >
                 <div className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]">
                   <span className="min-w-0 truncate text-ink">
-                    <span className="font-semibold">Shipped.</span> {shippedName} is on its way.
+                    <span className="font-semibold">Shipped</span> · {shippedName}
                   </span>
                   <div className="flex shrink-0 items-center gap-1">
                     <Link
@@ -224,7 +224,7 @@ export function AgentChatbot({
                       {shippedBuyerCount > 1 ? `Confirm ${shippedBuyerCount}` : "Confirm delivery"}
                     </Link>
                     {buyerNotice && (
-                      <button type="button" onClick={() => clearBuyerNotice()} aria-label="Dismiss" className="grid h-7 w-7 place-items-center rounded-full text-accent hover:bg-black/5">
+                      <button type="button" onClick={() => clearBuyerNotice()} aria-label="Dismiss" className="grid h-7 w-7 place-items-center rounded-full text-accent-ink hover:bg-black/5">
                         <CloseIcon />
                       </button>
                     )}
@@ -238,12 +238,10 @@ export function AgentChatbot({
         {/* Conversation */}
         <div className="flex-1 overflow-y-auto bg-paper">
           <div className="mx-auto w-full max-w-[720px] space-y-3 px-3.5 py-5 sm:px-5">
-            <div className="text-center text-[11.5px] font-medium text-faint">Agent spend limit 100 USDC per order · You approve every payment</div>
-
-            {shopMessages.map((m) =>
+                        {shopMessages.map((m) =>
               m.role === "user" ? (
                 <motion.div key={m.id} {...MSG_IN} className="flex justify-end" style={{ transformOrigin: "right bottom" }}>
-                  <div className="max-w-[80%] rounded-[20px] rounded-br-[6px] bg-accent px-4 py-2.5 text-[15px] leading-snug text-on-accent">{m.text}</div>
+                  <div className="max-w-[80%] rounded-[20px] rounded-br-[6px] bg-accent-ink px-4 py-2.5 text-[15px] leading-snug text-on-accent">{m.text}</div>
                 </motion.div>
               ) : (
                 <motion.div key={m.id} {...MSG_IN} className="flex justify-start" style={{ transformOrigin: "left bottom" }}>
@@ -338,14 +336,14 @@ export function AgentChatbot({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onFocus={() => setTimeout(() => endRef.current?.scrollIntoView({ block: "end" }), 140)}
-                placeholder="Ask for anything, like kente under $80"
+                placeholder="Ask the agent"
                 className="field !rounded-full !py-2.5"
               />
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
                 aria-label="Send message"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent transition-[background-color,transform,opacity] duration-150 hover:bg-accent-hover active:scale-95 disabled:opacity-30"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-ink text-on-accent transition-[background-color,transform,opacity] duration-150 hover:bg-accent-ink-hover active:scale-95 disabled:opacity-30"
               >
                 <SendIcon />
               </button>
@@ -359,12 +357,12 @@ export function AgentChatbot({
         <section className="card p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="title-3">Your purchases</h2>
-            <Link href="/purchases" className="text-[13px] font-medium text-accent hover:underline">
+            <Link href="/purchases" className="text-[13px] font-medium text-accent-ink hover:underline">
               See all {buyerOrders.length}
             </Link>
           </div>
           {buyerOrders.length === 0 ? (
-            <p className="mt-2 text-[13px] text-muted">Orders you approve in the chat appear here, so you can track them and confirm delivery.</p>
+            <p className="mt-2 text-[13px] text-muted">No orders yet</p>
           ) : (
             <ul className="-mx-2 mt-2">
               {buyerOrders.slice(0, 4).map((o) => (
@@ -383,8 +381,7 @@ export function AgentChatbot({
         </section>
 
         <section className="card p-5">
-          <h2 className="title-3">Available now</h2>
-          <p className="mt-1 text-[13px] text-muted">Pick an item and the agent prepares an escrow checkout.</p>
+          <h2 className="title-3">Available</h2>
           <ul className="-mx-2 mt-3">
             {(featuredHits ?? []).slice(0, 5).map((h) => (
               <li key={h.id}>
@@ -403,11 +400,9 @@ export function AgentChatbot({
         </section>
 
         <section className="card p-5">
-          <h2 className="title-3">Escrow guardrails</h2>
+          <h2 className="title-3">Limits</h2>
           <dl className="mt-3 space-y-2.5 text-[13px]">
-            <div className="flex justify-between gap-3"><dt className="text-muted">Spend limit</dt><dd className="num font-medium">100 USDC per order</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Payment</dt><dd className="font-medium">Only after you approve</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted">Release</dt><dd className="font-medium">After delivery is confirmed</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-muted">Per order</dt><dd className="num font-medium">100 USDC</dd></div>
           </dl>
         </section>
       </aside>

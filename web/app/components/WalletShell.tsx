@@ -30,7 +30,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
   }, [pathname, sellerId, setSelectedSeller]);
 
   useEffect(() => {
-    const color = isWhatsapp ? "#0b5c4f" : PAGE_BG;
+    const color = isWhatsapp ? "#c44a08" : PAGE_BG;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
     return () => {
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", PAGE_BG);
@@ -56,18 +56,6 @@ export function WalletShell({ children }: { children: ReactNode }) {
                 : isOrder
                   ? "Order"
                   : "Wallet";
-
-  const subtitle = isHome
-    ? `${activeSeller.name} · ${activeSeller.town}, Ghana`
-    : isCatalog
-      ? `${activeSeller.name} · Listed for AI agent checkout`
-      : isCredit
-        ? `${activeSeller.name} · Verified on Stellar`
-        : isIncoming
-          ? `${activeSeller.name} · Orders waiting to ship`
-          : isPurchases
-            ? "Orders your agent placed into escrow"
-            : "Soroban escrow on Stellar testnet";
 
   const sellerNav = [
     { href: "/demo", label: "Wallet", active: isHome, badge: 0 },
@@ -113,7 +101,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
         <div className="space-y-8">
           <Link href="/demo" className="block px-3">
             <div className="wordmark text-[21px] leading-none">AgentPay</div>
-            <div className="mt-1.5 text-[12px] text-muted">Seller workspace · Stellar testnet</div>
+            <div className="mt-1.5 text-[12px] text-muted">Testnet</div>
           </Link>
 
           <nav aria-label="Sidebar" className="space-y-6">
@@ -167,7 +155,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
           <header className="frosted hairline-b sticky top-0 z-30 pt-[env(safe-area-inset-top)] lg:hidden">
             <div className="flex h-12 items-center gap-2 px-3">
               {!isHome ? (
-                <Link href={backHref} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent transition-colors hover:bg-black/5">
+                <Link href={backHref} aria-label="Back" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-accent-ink transition-colors hover:bg-black/5">
                   <BackIcon />
                 </Link>
               ) : (
@@ -191,19 +179,19 @@ export function WalletShell({ children }: { children: ReactNode }) {
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
               <div className="flex min-w-0 items-center gap-3">
                 {!isHome && (
-                  <Link href={backHref} aria-label="Back" className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-surface text-accent shadow-[var(--shadow-card)] transition hover:bg-soft lg:grid">
+                  <Link href={backHref} aria-label="Back" className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-surface text-accent-ink shadow-[var(--shadow-card)] transition hover:bg-soft lg:grid">
                     <BackIcon />
                   </Link>
                 )}
                 <div className="min-w-0">
                   <h1 className="title-1 lg:text-[32px]">{isHome ? activeSeller.name : title}</h1>
-                  <p className="mt-1 truncate text-[14px] text-muted">{isHome ? `Seller wallet · ${activeSeller.town}, Ghana` : subtitle}</p>
+                  {isHome && <p className="mt-1 truncate text-[14px] text-muted">{activeSeller.town}, Ghana</p>}
                   {isHome && sellers && sellers.length > 1 && (
                     <select
                       aria-label="Switch seller"
                       value={sellerId}
                       onChange={(e) => setSelectedSeller(e.target.value)}
-                      className="mt-1 max-w-[240px] truncate bg-transparent text-[16px] font-medium text-accent outline-none lg:hidden"
+                      className="mt-1 max-w-[240px] truncate bg-transparent text-[16px] font-medium text-accent-ink outline-none lg:hidden"
                     >
                       {sellers.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -237,7 +225,7 @@ export function WalletShell({ children }: { children: ReactNode }) {
                 href={t.href}
                 aria-current={t.active ? "page" : undefined}
                 className={`relative flex flex-1 flex-col items-center gap-1 rounded-[10px] px-1 py-1.5 text-[11.5px] font-medium transition-colors ${
-                  t.active ? "text-accent" : "text-muted hover:text-ink"
+                  t.active ? "text-accent-ink" : "text-muted hover:text-ink"
                 }`}
               >
                 <span className={`h-[3px] w-5 rounded-full transition-colors ${t.active ? "bg-accent" : "bg-transparent"}`} />

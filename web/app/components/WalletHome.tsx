@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ghs } from "../lib/api";
+import { ghs, usd } from "../lib/api";
 import { useWalletApp } from "./WalletContext";
 import { ChevronIcon } from "./WalletIcons";
-import { CountUp, Rise } from "./Motion";
+import { CountUp, Fit, Rise } from "./Motion";
 import { StatusPill } from "./StatusPill";
 
 type OrderItem = {
@@ -18,8 +18,6 @@ type OrderItem = {
   releasedAt: string | null;
   product?: { name: string } | null;
 };
-
-const usd = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -67,10 +65,10 @@ export function WalletHome() {
   const displaySettledGhs = hasOnchainFallback ? Math.round(onchainVol * 12.5) : stats.settledGhs;
 
   const links = [
-    { href: "/shop", title: "Shopping agent", sub: "Ask, compare and pay into escrow" },
-    { href: "/onboard", title: "WhatsApp", sub: "Onboarding and order alerts" },
-    { href: `/sellers/${sellerId}`, title: "Catalog", sub: "Products agents can buy" },
-    { href: `/passport/${sellerId}`, title: "Credit passport", sub: "Score and working capital" },
+    { href: "/shop", title: "Shopping agent" },
+    { href: "/onboard", title: "WhatsApp" },
+    { href: `/sellers/${sellerId}`, title: "Catalog" },
+    { href: `/passport/${sellerId}`, title: "Credit passport" },
   ];
 
   const filters: ("all" | "escrow" | "settled" | "refunded")[] = stats.hasRefunded
@@ -79,30 +77,27 @@ export function WalletHome() {
   const filterLabel = { all: "All", escrow: "In escrow", settled: "Settled", refunded: "Refunded" } as const;
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-      <div className="space-y-5 lg:col-span-7 lg:space-y-6">
-        {/* Balance */}
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-6 [&>*]:min-w-0">
+      <div className="min-w-0 space-y-5 lg:col-span-7 lg:space-y-6">
+        {/* Balance: the one orange surface in the app */}
         <Rise>
-          <section className="card p-6 sm:p-7">
-            <div className="flex items-start justify-between gap-3">
-              <div className="caption">Settled earnings</div>
-              <span className="pill bg-accent-soft text-accent">On Stellar</span>
-            </div>
-            <div className="num mt-2 font-display text-[40px] font-semibold leading-none tracking-[-0.03em] sm:text-[48px]">
-              GH₵ <CountUp value={displaySettledGhs} />
-            </div>
-            <div className="num mt-2 text-[14px] text-muted">
-              {usd(displaySettledUsdc)} USDC paid out to mobile money
-            </div>
+          <section className="min-w-0 rounded-[24px] bg-gradient-to-br from-[#ff862e] via-[#f4741c] to-[#e95d0c] p-6 text-[#1d1d1f] shadow-[var(--shadow-raised)] sm:p-7">
+            <div className="text-[13px] font-medium text-[#1d1d1f]/70">Settled earnings</div>
+            <Fit max={48} min={20} className="mt-2 font-display font-semibold tracking-[-0.03em] num">
+              GH₵ <CountUp value={Math.round(displaySettledGhs)} />
+            </Fit>
+            <Fit max={15} min={11} className="mt-1.5 font-medium text-[#1d1d1f]/75 num">
+              {usd(displaySettledUsdc)} USDC
+            </Fit>
 
-            <div className="well mt-6 grid grid-cols-2">
-              <div className="p-4">
-                <div className="caption">Settled</div>
-                <div className="num mt-1 text-[17px] font-semibold text-accent sm:text-[19px]">+{usd(displaySettledUsdc)} <span className="text-[12px] font-medium sm:text-[13px]">USDC</span></div>
+            <div className="mt-6 grid min-w-0 grid-cols-2 rounded-[16px] bg-white/90">
+              <div className="min-w-0 p-4">
+                <div className="text-[12px] text-muted">Settled, USDC</div>
+                <Fit max={19} min={11} className="mt-1 font-semibold num">+{usd(displaySettledUsdc)}</Fit>
               </div>
-              <div className="border-l border-line p-4">
-                <div className="caption">Held in escrow</div>
-                <div className="num mt-1 text-[17px] font-semibold sm:text-[19px]">{usd(stats.escrowUsdc)} <span className="text-[12px] font-medium text-muted sm:text-[13px]">USDC</span></div>
+              <div className="min-w-0 border-l border-line p-4">
+                <div className="text-[12px] text-muted">In escrow, USDC</div>
+                <Fit max={19} min={11} className="mt-1 font-semibold num">{usd(stats.escrowUsdc)}</Fit>
               </div>
             </div>
 
@@ -110,12 +105,10 @@ export function WalletHome() {
               <Link
                 href="/incoming"
                 onClick={() => clearSellerNotice()}
-                className="mt-3 flex items-center justify-between gap-3 rounded-[14px] bg-info-soft px-4 py-3 text-[14px] transition-colors hover:bg-info/[0.12]"
+                className="mt-3 flex items-center justify-between gap-3 rounded-[14px] bg-[#1d1d1f] px-4 py-3 text-[14px] font-medium text-white transition-opacity hover:opacity-90"
               >
-                <span className="font-medium text-ink">
-                  {incomingCount} new agent order{incomingCount === 1 ? "" : "s"} waiting to ship
-                </span>
-                <span className="flex shrink-0 items-center gap-0.5 font-medium text-info">Review <ChevronIcon /></span>
+                <span>{incomingCount} to ship</span>
+                <span className="flex shrink-0 items-center"><ChevronIcon /></span>
               </Link>
             )}
           </section>
@@ -123,16 +116,16 @@ export function WalletHome() {
 
         {/* Credit metrics */}
         <Rise delay={0.05}>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 [&>*]:min-w-0">
             {[
-              { label: "Verified orders", value: Number(credit?.ordersCompleted ?? 0) },
-              { label: "Credit score", value: Number(credit?.score ?? 300) },
-              { label: "Credit limit, USDC", value: Number(credit?.creditLimitUsdc ?? 0) },
+              { label: "Orders", value: Number(credit?.ordersCompleted ?? 0) },
+              { label: "Score", value: Number(credit?.score ?? 300) },
+              { label: "Limit", value: Number(credit?.creditLimitUsdc ?? 0) },
             ].map((m) => (
-              <Link key={m.label} href={`/passport/${sellerId}`} className="card-interactive p-4">
-                <div className="num font-display text-[24px] font-semibold leading-none tracking-[-0.02em] sm:text-[28px]">
+              <Link key={m.label} href={`/passport/${sellerId}`} className="card-interactive min-w-0 p-4">
+                <Fit max={28} min={14} className="font-display font-semibold tracking-[-0.02em] num">
                   <CountUp value={m.value} />
-                </div>
+                </Fit>
                 <div className="mt-2 text-[12px] leading-tight text-muted">{m.label}</div>
               </Link>
             ))}
@@ -143,11 +136,8 @@ export function WalletHome() {
         <Rise delay={0.1}>
           <div className="card divide-y divide-line overflow-hidden">
             {links.map((c) => (
-              <Link key={c.title} href={c.href} className="flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-soft/60">
-                <div className="min-w-0">
-                  <div className="text-[15px] font-medium">{c.title}</div>
-                  <div className="mt-0.5 truncate text-[13px] text-muted">{c.sub}</div>
-                </div>
+              <Link key={c.title} href={c.href} className="flex items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium transition-colors hover:bg-soft/60">
+                {c.title}
                 <span className="shrink-0 text-faint"><ChevronIcon /></span>
               </Link>
             ))}
@@ -161,7 +151,7 @@ export function WalletHome() {
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className="title-3">Transactions</h2>
             {filteredOrders.length > 5 && (
-              <button type="button" onClick={() => setShowAll((v) => !v)} className="text-[13px] font-medium text-accent hover:underline">
+              <button type="button" onClick={() => setShowAll((v) => !v)} className="text-[13px] font-medium text-accent-ink hover:underline">
                 {showAll ? "Show less" : "Show all"}
               </button>
             )}
@@ -179,14 +169,7 @@ export function WalletHome() {
 
           {visibleOrders.length === 0 ? (
             <div className="well p-5 text-center">
-              <p className="text-[15px] font-medium">
-                {onchainOrders > 0 ? `${onchainOrders} verified releases on-chain` : "No transactions yet"}
-              </p>
-              <p className="mt-1 text-[13px] text-muted">
-                {onchainOrders > 0
-                  ? `${usd(onchainVol)} USDC settled on Stellar. New orders from the shopping agent appear here live.`
-                  : "Place the first order with the shopping agent."}
-              </p>
+              <p className="text-[15px] font-medium">{onchainOrders > 0 ? `${onchainOrders} releases on-chain` : "No transactions yet"}</p>
               <Link href="/shop" className="btn-primary btn-sm mt-4">Open shopping agent</Link>
             </div>
           ) : (
@@ -206,10 +189,10 @@ export function WalletHome() {
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className={`num text-[14.5px] font-semibold ${refunded ? "text-negative" : settled ? "text-accent" : "text-ink"}`}>
+                        <div className={`num text-[14.5px] font-semibold ${refunded ? "text-negative" : settled ? "text-accent-ink" : "text-ink"}`}>
                           {sign}{ghs(o.amountGhs)}
                         </div>
-                        <div className="num mt-0.5 text-[12px] text-muted">{Number(o.amountUsdc).toFixed(2)} USDC</div>
+                        <div className="num mt-0.5 text-[12px] text-muted">{usd(o.amountUsdc)} USDC</div>
                       </div>
                     </Link>
                   </li>

@@ -14,11 +14,11 @@ export const STATUS_LABEL: Record<string, string> = {
 
 const TONE: Record<string, string> = {
   created: "bg-soft text-muted",
-  paid: "bg-info-soft text-info",
-  shipped: "bg-warning-soft text-warning",
-  released: "bg-accent-soft text-accent",
-  payout_pending: "bg-accent-soft text-accent",
-  paid_out: "bg-accent text-on-accent",
+  paid: "bg-accent-soft text-accent-ink",
+  shipped: "bg-accent-soft text-accent-ink",
+  released: "bg-soft text-ink-2",
+  payout_pending: "bg-accent-soft text-accent-ink",
+  paid_out: "bg-ink text-white",
   refunded: "bg-negative-soft text-negative",
 };
 

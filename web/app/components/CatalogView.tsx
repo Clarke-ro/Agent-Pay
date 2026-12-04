@@ -5,7 +5,7 @@ import { ghs } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
 import { ProductVisual } from "./ProductVisual";
 import { useWalletApp } from "./WalletContext";
-import { Item, Stagger } from "./Motion";
+import { Fit, Item, Stagger } from "./Motion";
 
 export function CatalogView({ sellerIdProp }: { sellerIdProp?: string }) {
   const { sellerId: ctxSellerId, setSelectedSeller, sellers } = useWalletApp();
@@ -37,8 +37,7 @@ export function CatalogView({ sellerIdProp }: { sellerIdProp?: string }) {
         </div>
       ) : !catalog.products?.length ? (
         <div className="card p-8 text-center">
-          <p className="title-3">No products listed yet</p>
-          <p className="mx-auto mt-1 max-w-sm text-[14px] text-muted">Send products on WhatsApp to make this shop searchable by AI agents.</p>
+          <p className="title-3">No products yet</p>
           <Link href="/onboard" className="btn-primary mt-5">Open WhatsApp</Link>
         </div>
       ) : (
@@ -52,12 +51,11 @@ export function CatalogView({ sellerIdProp }: { sellerIdProp?: string }) {
                 <div className="flex flex-1 flex-col justify-between gap-3 p-3.5 sm:p-4">
                   <div className="min-w-0">
                     <div className="line-clamp-2 text-[14.5px] font-medium leading-snug">{p.name}</div>
-                    <div className="num mt-1 text-[14px] font-semibold">
-                      {p.priceUsdc} USDC <span className="font-normal text-muted">· {ghs(p.priceGhs)}</span>
-                    </div>
+                    <Fit max={15} min={11} className="mt-1 font-semibold num">{p.priceUsdc} USDC</Fit>
+                    <Fit max={13} min={10} className="text-muted num">{ghs(p.priceGhs)}</Fit>
                   </div>
-                  <Link href={`/shop?q=${encodeURIComponent(p.name)}`} className="btn-quiet btn-sm w-full !text-accent">
-                    Buy with agent
+                  <Link href={`/shop?q=${encodeURIComponent(p.name)}`} className="btn-quiet btn-sm w-full !text-accent-ink">
+                    Buy
                   </Link>
                 </div>
               </div>

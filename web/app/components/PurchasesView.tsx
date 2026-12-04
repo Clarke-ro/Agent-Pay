@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ghs } from "../lib/api";
+import { ghs, usd } from "../lib/api";
 import { ProductVisual } from "./ProductVisual";
 import { StatusPill } from "./StatusPill";
 import { useWalletApp } from "./WalletContext";
@@ -36,10 +36,7 @@ export function PurchasesView() {
     <div className="space-y-5">
       {shippedBuyerCount > 0 && (
         <div className="rounded-[16px] bg-accent-soft px-4 py-3.5">
-          <div className="text-[14.5px] font-semibold text-accent">
-            {shippedBuyerCount} order{shippedBuyerCount === 1 ? " has" : "s have"} shipped
-          </div>
-          <p className="mt-0.5 text-[13px] text-ink-2">Open a shipped order to confirm delivery and release the USDC from escrow.</p>
+          <div className="text-[14.5px] font-semibold text-accent-ink">{shippedBuyerCount} shipped, ready to confirm</div>
         </div>
       )}
 
@@ -54,7 +51,6 @@ export function PurchasesView() {
       {filtered.length === 0 ? (
         <div className="card p-8 text-center">
           <p className="title-3">Nothing here yet</p>
-          <p className="mx-auto mt-1 max-w-sm text-[14px] text-muted">Ask the shopping agent to find something and approve the payment.</p>
           <Link href="/shop" className="btn-primary btn-sm mt-5">Open shopping agent</Link>
         </div>
       ) : (
@@ -72,19 +68,15 @@ export function PurchasesView() {
                       <StatusPill status={o.status} />
                     </div>
                     <div className="mt-1 truncate text-[16px] font-semibold">{o.product?.name ?? o.id}</div>
-                    <div className="num mt-0.5 text-[14px] font-medium">
-                      {Number(o.amountUsdc).toFixed(2)} USDC <span className="font-normal text-muted">· {ghs(o.amountGhs)}</span>
+                    <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 num text-[14px] font-medium">
+                      <span>{usd(o.amountUsdc)} USDC</span><span className="font-normal text-muted">{ghs(o.amountGhs)}</span>
                     </div>
-                    {o.seller?.name && <div className="mt-0.5 text-[13px] text-muted">From {o.seller.name}, {o.seller.town}</div>}
+                    {o.seller?.name && <div className="mt-0.5 truncate text-[13px] text-muted">{o.seller.name}</div>}
                   </div>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-line pt-3.5 text-[13px]">
-                  <span className={o.status === "shipped" ? "font-medium text-accent" : "text-muted"}>
-                    {o.status === "shipped"
-                      ? "Shipped. Tap to confirm delivery"
-                      : o.status === "paid"
-                        ? "Waiting for the seller to ship"
-                        : "View escrow details"}
+                  <span className={o.status === "shipped" ? "font-medium text-accent-ink" : "text-muted"}>
+                    {o.status === "shipped" ? "Confirm delivery" : "View order"}
                   </span>
                   <span className="text-faint"><ChevronIcon /></span>
                 </div>

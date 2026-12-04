@@ -29,7 +29,7 @@ export function CreditRing({
   const band = tierLabel ?? (score >= 650 ? "Strong" : score >= 450 ? "Building" : "Early record");
 
   return (
-    <div className={`relative mx-auto aspect-square ${className}`}>
+    <div className={`relative mx-auto aspect-square [container-type:inline-size] ${className}`}>
       <svg viewBox="0 0 220 220" className="h-full w-full rotate-[135deg]">
         <circle
           cx="110"
@@ -53,14 +53,10 @@ export function CreditRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <div className={`${compact ? "text-[36px]" : "text-[58px] sm:text-[64px]"} num font-display font-semibold leading-none tracking-[-0.03em] ${darkCard ? "text-white" : ""}`}>
+        <div className={`${compact ? "text-[36px]" : "text-[clamp(2.25rem,13cqw,4rem)]"} num font-display font-semibold leading-none tracking-[-0.03em] ${darkCard ? "text-white" : ""}`}>
           <CountUp value={score} duration={1.6} />
         </div>
-        {!compact && (
-          <div className={`mt-2 max-w-[115px] text-center text-[11px] leading-tight sm:max-w-none sm:text-[13px] ${darkCard ? "text-white/75" : "text-muted"}`}>
-            {band}, out of 850
-          </div>
-        )}
+        {!compact && <div className={`mt-2 text-center text-[clamp(0.7rem,5cqw,0.85rem)] ${darkCard ? "text-white/75" : "text-muted"}`}>{band}</div>}
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { api, post, ghs, short, EASE, parseBuyerPrompt } from "./lib/api";
 import { useFeatured } from "./lib/useFeatured";
-import { CountUp, Item, Press, Stagger } from "./components/Motion";
+import { CountUp, Fit, Item, Press, Stagger } from "./components/Motion";
 import { ProductVisual } from "./components/ProductVisual";
 import { HeroPhone } from "./components/HeroPhone";
 import { WordReveal } from "./components/Scroll";
@@ -56,7 +56,7 @@ function StoryVisual({ i }: { i: number }) {
       <div className="space-y-2 font-mono text-[12px] leading-relaxed">
         {[["search_products", '"kente", max 80 USDC', "1 match"], ["buy_product", "prd_kente6yd", "76.00 USDC"], ["pay_order", "buyer → escrow contract", "signed"], ["verify", "order locked on-chain", "ok"]].map(([a, b, c], k) => (
           <motion.div key={k} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.12 }} className="flex items-center gap-3 rounded-[12px] bg-soft px-3 py-2.5">
-            <span className="text-accent">{a}</span><span className="truncate text-muted">{b}</span><span className="ml-auto text-ink">{c}</span>
+            <span className="text-accent-ink">{a}</span><span className="truncate text-muted">{b}</span><span className="ml-auto text-ink">{c}</span>
           </motion.div>
         ))}
       </div>
@@ -79,7 +79,7 @@ function StoryVisual({ i }: { i: number }) {
         </motion.div>
         <div className="flex items-end justify-between rounded-[16px] bg-soft p-4">
           <div><div className="text-[12px] text-muted">Credit passport</div><div className="num text-[40px] font-semibold leading-none">605</div></div>
-          <div className="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-medium text-accent">+65</div>
+          <div className="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-medium text-accent-ink">+65</div>
         </div>
       </div>
     ),
@@ -93,7 +93,7 @@ function StoryStep({ s, i, active, setActive }: { s: (typeof STORY)[number]; i: 
   return (
     <div ref={ref} className="flex min-h-[48vh] items-center">
       <div className={`transition-opacity duration-500 ${active === i ? "opacity-100" : "opacity-30"}`}>
-        <div className="num display text-[40px] leading-none text-accent">{s.n}</div>
+        <div className="num display text-[40px] leading-none text-accent-ink">{s.n}</div>
         <h3 className="title-1 mt-5 sm:text-[34px]">{s.t}</h3>
         <p className="mt-3 max-w-md text-[16px] leading-relaxed text-muted">{s.d}</p>
       </div>
@@ -175,13 +175,13 @@ export default function Home() {
           <Stagger className="space-y-8" gap={0.09}>
             <Item>
               <span className="inline-flex items-center gap-2 rounded-full bg-soft py-1 pl-1.5 pr-3.5 text-[13px] text-ink-2">
-                <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">Live</span>
+                <span className="rounded-full bg-accent-ink px-2 py-0.5 text-[11px] font-semibold text-on-accent">Live</span>
                 Real USDC escrow on Stellar testnet
               </span>
             </Item>
             <Item>
               <h1 className="headline text-[44px] sm:text-[60px] lg:text-[68px]">
-                Every WhatsApp seller, <span className="text-accent">payable</span> by AI agents.
+                Every WhatsApp seller, <span className="text-accent-ink">payable</span> by AI agents.
               </h1>
             </Item>
             <Item><p className="max-w-[34rem] text-[19px] leading-relaxed text-muted">Sellers who only use WhatsApp and mobile money are invisible to AI shopping agents. AgentPay makes them findable, paid through on-chain escrow, and bankable from their first delivered order.</p></Item>
@@ -192,9 +192,9 @@ export default function Home() {
               </div>
             </Item>
             <Item>
-              <div className="grid max-w-md grid-cols-3 gap-6 border-t border-line pt-6">
+              <div className="grid max-w-md grid-cols-3 gap-6 [&>*]:min-w-0 border-t border-line pt-6">
                 {[["Verified orders", credit?.ordersCompleted ?? 0, 0], ["USDC settled", Number(credit?.volumeUsdc ?? 0), 0], ["Credit score", credit?.score ?? 300, 0]].map(([k, v, d]) => (
-                  <div key={k as string}><div className="num text-[28px] font-semibold leading-none tracking-[-0.02em]"><CountUp value={v as number} decimals={d as number} /></div><div className="mt-1.5 text-[12px] text-muted">{k}</div></div>
+                  <div key={k as string} className="min-w-0"><Fit max={28} min={14} className="font-semibold tracking-[-0.02em] num"><CountUp value={v as number} decimals={d as number} /></Fit><div className="mt-1.5 text-[12px] text-muted">{k}</div></div>
                 ))}
               </div>
             </Item>
@@ -215,32 +215,32 @@ export default function Home() {
         <WordReveal className="headline max-w-4xl text-[32px] sm:text-[52px]" text="AI agents already shop for people, but only from stores with a catalog and an agent-ready checkout. A seller in Makola who sells on WhatsApp and gets paid on MoMo is invisible to every one of them." />
         <Stagger className="mt-16 grid gap-px overflow-hidden rounded-[20px] bg-line shadow-[var(--shadow-card)] sm:grid-cols-3">
           {[["11%", "of small businesses are agent-ready today", "Formal retailers in the US, Brazil and the UAE (Visa via PYMNTS)"], ["0", "WhatsApp and MoMo-only sellers that agents can reach", "No store, no card terminal, no structured catalog"], ["1 to 2%", "our take of each agent sale", "Dollars in from anywhere, cedis out to mobile money"]].map(([a, b, c]) => (
-            <Item key={a} className="bg-surface p-7"><div className="headline text-[44px] text-accent">{a}</div><div className="mt-3 text-[15px] font-medium">{b}</div><div className="mt-1.5 text-[13px] text-muted">{c}</div></Item>
+            <Item key={a} className="bg-surface p-7"><div className="headline text-[44px] text-accent-ink">{a}</div><div className="mt-3 text-[15px] font-medium">{b}</div></Item>
           ))}
         </Stagger>
       </Section>
 
       {/* HOW IT WORKS */}
       <Section id="how" className="pb-24">
-        <Heading eyebrow="How it works" title={<>One loop, from a chat to a <span className="text-accent">verified</span> sale.</>} />
+        <Heading eyebrow="How it works" title={<>One loop, from a chat to a <span className="text-accent-ink">verified</span> sale.</>} />
         <div className="mt-8"><Story /></div>
       </Section>
 
       {/* LIVE DEMO */}
       <div id="demo" className="relative scroll-mt-16 bg-surface py-28">
         <Section>
-          <Heading eyebrow="Live demo" title="You are the buyer. Approve, and the agent pays." sub="This is not a mock of the payment. The agent signs real testnet USDC into the Soroban escrow contract. Judges: type what you want, press approve, and open the transaction afterwards." />
+          <Heading eyebrow="Live demo" title="You are the buyer. Approve, and the agent pays."  />
           <div className="mt-14 grid items-start gap-8 lg:grid-cols-[1.1fr_1fr]">
             <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: EASE }} className="panel relative overflow-hidden">
               <div className="relative">
                 <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
                   <span className="flex items-center gap-2 text-[13px] font-medium"><span className="h-2 w-2 rounded-full bg-accent" />Buyer&apos;s agent</span>
-                  <span className="text-[11px] text-muted">Guardrail · 100 USDC max</span>
+                  <span className="text-[11px] text-muted">100 USDC max</span>
                 </div>
                 <div className="space-y-4 p-5">
                   <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} className="field resize-none leading-relaxed" />
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[12px] text-muted">You approve. The agent pays.</span>
+                    <span />
                     <Press onClick={() => run()} disabled={busy} className="btn-accent">{busy ? "Agent working" : "Approve purchase"}</Press>
                   </div>
                   <AnimatePresence>
@@ -251,7 +251,7 @@ export default function Home() {
                             <motion.li key={s.label} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="flex items-center gap-3 rounded-lg px-3 py-2 text-[13px]">
                               <span className="relative grid h-4 w-4 shrink-0 place-items-center">
                                 {s.state === "done" && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="h-2.5 w-2.5 rounded-full bg-accent" />}
-                                {s.state === "run" && <span className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-black/10 border-t-accent" />}
+                                {s.state === "run" && <span className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-black/10 border-t-accent-ink" />}
                                 {s.state === "wait" && <span className="h-2 w-2 rounded-full bg-black/15" />}
                                 {s.state === "fail" && <span className="h-2.5 w-2.5 rounded-full bg-negative" />}
                               </span>
@@ -268,7 +268,7 @@ export default function Home() {
                   <AnimatePresence>
                     {done && (
                       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between gap-3 rounded-[16px] bg-accent-soft p-4">
-                        <div><div className="text-[13px] text-accent">Paid into escrow</div><div className="num text-xl font-semibold">{done.amountUsdc} USDC <span className="text-sm font-normal text-muted">{ghs(done.amountGhs)}</span></div></div>
+                        <div><div className="text-[13px] text-accent-ink">Paid into escrow</div><div className="num text-xl font-semibold">{done.amountUsdc} USDC <span className="text-sm font-normal text-muted">{ghs(done.amountGhs)}</span></div></div>
                         <Press onClick={() => router.push(`/orders/${done.id}`)} className="btn-primary btn-sm">Track order</Press>
                       </motion.div>
                     )}
@@ -290,7 +290,7 @@ export default function Home() {
                     <div className="truncate text-[15px] font-medium">{p.name}</div>
                     <div className="num text-[13px] text-muted">{p.priceUsdc} USDC · {ghs(p.priceGhs)}</div>
                   </div>
-                  <Press onClick={() => scrollToDemo(p.id)} disabled={busy} className="btn-quiet btn-sm !text-accent">Buy</Press>
+                  <Press onClick={() => scrollToDemo(p.id)} disabled={busy} className="btn-quiet btn-sm !text-accent-ink">Buy</Press>
                 </motion.div>
               ))}
             </div>
@@ -301,14 +301,20 @@ export default function Home() {
       {/* CREDIT PASSPORT */}
       <Section id="passport" className="py-32">
         <div className="grid items-center gap-14 lg:grid-cols-2">
-          <Heading eyebrow="Credit passport" title={<>Every delivered order becomes a record a lender can <span className="text-accent">check</span>.</>} sub="The escrow contract counts each release on Stellar. The score is recomputed from the chain, not from our database. This is the part that pays off today: working capital for sellers banks cannot see." />
+          <Heading eyebrow="Credit passport" title={<>Every delivered order becomes a record a lender can <span className="text-accent-ink">check</span>.</>} />
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }} className="panel relative overflow-hidden p-8">
-            <div className="relative flex items-end justify-between">
-              <div><div className="text-[12px] text-muted">{featured.name} · {featured.town}</div><div className="num headline mt-2 text-[88px] leading-none"><CountUp value={credit?.score ?? 300} duration={1.6} /></div><div className="mt-2 text-[13px] text-muted">score, 300 to 850</div></div>
-              <div className="text-right"><div className="text-[12px] text-muted">Working capital</div><div className="num text-[34px] font-semibold text-accent"><CountUp value={credit?.creditLimitUsdc ?? 0} /> <span className="text-[14px] font-normal text-muted">USDC</span></div></div>
+            <div className="relative grid min-w-0 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-end gap-4">
+              <div className="min-w-0">
+                <div className="truncate text-[12px] text-muted">{featured.name}</div>
+                <Fit max={88} min={32} className="headline mt-2 num"><CountUp value={credit?.score ?? 300} duration={1.6} /></Fit>
+              </div>
+              <div className="min-w-0 text-right">
+                <div className="text-[12px] text-muted">Limit, USDC</div>
+                <Fit max={34} min={14} className="mt-1 text-right font-semibold text-accent-ink num"><CountUp value={credit?.creditLimitUsdc ?? 0} /></Fit>
+              </div>
             </div>
             <div className="relative mt-8 h-1.5 overflow-hidden rounded-full bg-soft"><motion.div className="h-full rounded-full bg-accent" initial={{ width: 0 }} whileInView={{ width: `${Math.round((((credit?.score ?? 300) - 300) / 550) * 100)}%` }} viewport={{ once: true }} transition={{ duration: 1.6, ease: EASE }} /></div>
-            <div className="relative mt-6 flex items-center justify-between text-[13px] text-muted"><span>{credit?.ordersCompleted ?? 0} verified orders · {credit?.volumeUsdc ?? "0.00"} USDC</span><Link href={`/passport/${SELLER}`} className="link">Open passport</Link></div>
+            <div className="relative mt-6 flex items-center justify-between text-[13px] text-muted"><span className="num">{credit?.ordersCompleted ?? 0} orders · {credit?.volumeUsdc ?? "0.00"} USDC</span><Link href={`/passport/${SELLER}`} className="link">Open passport</Link></div>
           </motion.div>
         </div>
       </Section>
@@ -319,20 +325,19 @@ export default function Home() {
           <Stagger className="max-w-3xl space-y-4">
             <Item><div className="eyebrow">Under the hood</div></Item>
             <Item><h2 className="headline text-[40px] sm:text-[60px]">Real contracts. Real transactions. Open them yourself.</h2></Item>
-            <Item><p className="text-[17px] leading-relaxed text-muted">Everything below runs on Stellar testnet. The USDC is Circle&apos;s testnet issue and the escrow is a Soroban contract we wrote, with unit tests for payment, refund and timeout release.</p></Item>
+            
           </Stagger>
           <Stagger className="mt-14 grid gap-4 md:grid-cols-3">
             {PROOF.map((p) => (
               <Item key={p.h}><a href={`${X}/tx/${p.h}`} target="_blank" rel="noreferrer" className="card-interactive group block h-full p-6">
                 <div className="text-[12px] text-muted">{p.k}</div><div className="mt-1 text-[20px] font-semibold tracking-tight">{p.sub}</div>
                 <div className="mono link mt-5 block">{short(p.h, 14)}</div>
-                <div className="mt-2 text-[12px] text-muted">Open on stellar.expert</div>
               </a></Item>
             ))}
             <Item><a href={`${X}/contract/${CONTRACT}`} target="_blank" rel="noreferrer" className="card-interactive group block h-full p-6">
               <div className="text-[12px] text-muted">Escrow contract</div>
               <div className="mt-1 text-[20px] font-semibold tracking-tight">Soroban, Rust</div>
-              <div className="mono mt-5 text-accent">{short(CONTRACT, 14)}</div>
+              <div className="mono mt-5 text-accent-ink">{short(CONTRACT, 14)}</div>
               <div className="mt-4 font-mono text-[11px] leading-relaxed text-muted">pay_order · confirm_delivery<br />release_expired · refund<br />seller_stats</div>
             </a></Item>
           </Stagger>
@@ -340,7 +345,7 @@ export default function Home() {
             {[["Escrow, USDC, credit score", "Real", "Soroban contract, Circle testnet USDC, score read from on-chain seller_stats"], ["Buyer agent and MCP tools", "Real", "search_products, get_product, buy_product, get_order; server-side signer with a spend guardrail"], ["WhatsApp onboarding", "Simulated", "Same bot logic as the Twilio webhook; not connected to a phone number yet"], ["Cedi payout to MoMo", "Simulated", "USDC reaches the payout account on-chain; the anchor and MoMo credit are mocked"], ["x402 payment standard", "Not yet", "Direct escrow payment today; x402 is the next integration"]].map(([a, b, c]) => (
               <Item key={a} className="grid grid-cols-[1.1fr_90px_2fr] items-center gap-4 border-b border-line px-6 py-4 text-[14px] last:border-0 max-sm:grid-cols-1">
                 <span className="font-medium">{a}</span>
-                <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${b === "Real" ? "bg-accent-soft text-accent" : b === "Simulated" ? "bg-warning-soft text-warning" : "bg-soft text-muted"}`}>{b}</span>
+                <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${b === "Real" ? "bg-accent-soft text-accent-ink" : b === "Simulated" ? "bg-accent-soft text-accent-ink" : "bg-soft text-muted"}`}>{b}</span>
                 <span className="text-muted">{c}</span>
               </Item>
             ))}
