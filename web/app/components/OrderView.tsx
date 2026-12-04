@@ -56,26 +56,24 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
 
   return (
     <div className="space-y-5">
-      <div className={compact ? "panel p-4 sm:p-5" : "flex flex-wrap items-end justify-between gap-6"}>
+      <div className="panel p-4 sm:p-5">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-muted">Order {o.id}</span>
-            {compact && <StatusPill status={o.status} />}
+            <StatusPill status={o.status} />
           </div>
-          {compact ? <h3 className="text-[22px] font-extrabold leading-tight">{o.product?.name}</h3> : <h1 className="headline text-[40px] sm:text-[52px]">{o.product?.name}</h1>}
+          <h3 className={compact ? "text-[22px] font-extrabold leading-tight" : "headline text-[32px] sm:text-[40px]"}>{o.product?.name}</h3>
           <div className="text-[13.5px] text-muted">From {o.seller?.name}, {o.seller?.town}{o.deliverTo ? ` · Deliver to ${o.deliverTo}` : ""}</div>
         </div>
-        <div className={compact ? "mt-3 flex items-baseline justify-between border-t border-line pt-3" : "text-right"}>
-          <div className={compact ? "text-[26px] font-extrabold leading-none" : "text-[36px] font-bold leading-none"}>
+        <div className="mt-3 flex items-baseline justify-between border-t border-line pt-3">
+          <div className="text-[26px] font-extrabold leading-none">
             {Number(o.amountUsdc).toFixed(2)} <span className="text-[14px] font-semibold text-muted">USDC</span>
           </div>
-          <div className={compact ? "text-[13px] font-bold text-muted" : "mt-2 flex items-center justify-end gap-3 text-[13px] text-muted"}>
-            {ghs(o.amountGhs)} {!compact && <StatusPill status={o.status} />}
-          </div>
+          <div className="text-[13px] font-bold text-muted">{ghs(o.amountGhs)}</div>
         </div>
       </div>
 
-      <div className={compact ? "space-y-5 [&>*]:min-w-0" : "grid gap-6 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0"}>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr] [&>*]:min-w-0">
         <div className="panel p-4 sm:p-6">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-[16px] font-semibold">Where the money is</h2>
