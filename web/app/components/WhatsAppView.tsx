@@ -9,11 +9,18 @@ import { Bubble, Typing } from "./Phone";
 import { MomoNotification } from "./Moments";
 import { Swatch } from "./Swatch";
 import { useWalletApp } from "./WalletContext";
-import { SendIcon } from "./WalletIcons";
+import {
+  BackIcon,
+  CameraIcon,
+  LockShieldIcon,
+  MobileStatusBar,
+  PhoneCallIcon,
+  SendIcon,
+  VideoCallIcon,
+} from "./WalletIcons";
 
 type ServerMsg = { id: number; kind: "whatsapp" | "momo"; direction: "in" | "out"; text: string; createdAt: string };
 
-const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const fmtTime = (s: string) => new Date(s).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 const SCRIPT: { text: string; photo?: string }[] = [
@@ -28,6 +35,14 @@ const SCRIPT: { text: string; photo?: string }[] = [
   { text: "OK" },
 ];
 
+const ONBOARD_MILESTONES = [
+  { label: "Start chat (Hi)", doneAt: 1 },
+  { label: "Shop name & town", doneAt: 3 },
+  { label: "MTN MoMo number", doneAt: 4 },
+  { label: "Product photos & prices", doneAt: 8 },
+  { label: "Publish live store", doneAt: 9 },
+];
+
 function CheckTicks() {
   return (
     <svg width="15" height="9" viewBox="0 0 16 10" className="ml-1 inline-block translate-y-[1px]" aria-hidden>
@@ -38,25 +53,21 @@ function CheckTicks() {
 }
 
 /**
- * Authentic WhatsApp mobile interface handling both:
+ * Full-viewport mobile WhatsApp interface + 2-pane desktop workspace:
  * 1) Seller Onboarding chat (/api/onboard/message)
  * 2) Seller Order Alerts & MoMo SMS (/api/sellers/:id/messages & /reply)
  */
 export function WhatsAppView({
   sellerId,
   initialTab = "onboard",
-  embedded = false,
-  onOpenShop,
 }: {
   sellerId: string;
   initialTab?: "onboard" | "alerts";
-  embedded?: boolean;
-  onOpenShop?: () => void;
 }) {
   const router = useRouter();
   const inputId = useId();
   const [tab, setTab] = useState<"onboard" | "alerts">(initialTab);
-  const { waMsgs, waStep, waTyping, waListing, waProducts, sendWaOnboard, resetWaOnboard, reloadAll } = useWalletApp();
+  const { activeSeller, waMsgs, waStep, waTyping, waListing, waProducts, sendWaOnboard, resetWaOnboard, reloadAll } = useWalletApp();
 
   const [input, setInput] = useState("");
   const [attachPhoto, setAttachPhoto] = useState(false);
@@ -155,30 +166,26 @@ export function WhatsAppView({
 
   function switchTab(next: "onboard" | "alerts") {
     setTab(next);
-    if (!embedded) {
-      router.push(next === "onboard" ? "/onboard" : `/phone/${sellerId}`);
-    }
+    router.push(next === "onboard" ? "/onboard" : `/phone/${sellerId}`);
   }
 
   const nextScript = SCRIPT[waStep];
   const waAlerts = (serverMsgs ?? []).filter((m) => m.kind === "whatsapp");
   const momoAlerts = (serverMsgs ?? []).filter((m) => m.kind === "momo");
+  const latestMomo = momoAlerts[momoAlerts.length - 1] ?? null;
   const paidOrder = (orders ?? []).find((o) => o.status === "paid");
   const shippedOrder = (orders ?? []).find((o) => o.status === "shipped");
 
-  const heightCls = embedded
-    ? "h-[calc(100dvh-22rem)] min-h-[300px] max-h-[430px]"
-    : tab === "alerts"
-      ? "h-[calc(100dvh-20.5rem)] min-h-[310px] max-h-[430px]"
-      : "h-[calc(100dvh-13.5rem)] min-h-[390px] max-h-[560px]";
-
   return (
-    <div className="space-y-3">
-      {/* Authentic WhatsApp Window */}
-      <div className={`relative flex ${heightCls} flex-col overflow-hidden rounded-[28px] border-2 border-[#111] bg-wa-bg shadow-[0_5px_0_#111]`}>
+    <div className="h-[100dvh] w-full lg:grid lg:h-full lg:grid-cols-[1fr_330px] lg:gap-5">
+      {/* Main Full-Viewport Phone / Desktop Chat Pane */}
+      <div className="relative flex h-full flex-col overflow-hidden bg-wa-bg lg:rounded-[24px] lg:border lg:border-[#111]/12">
+        <MobileStatusBar tone="whatsapp" />
+
+        {/* MoMo SMS Notification Toast Overlay */}
         <AnimatePresence>
           {toast && (
-            <div className="absolute inset-x-3 top-14 z-30">
+            <div className="absolute inset-x-3 top-20 z-30 lg:top-16">
               <MomoNotification
                 amount={Number(toast.text.match(/GH₵\s?([\d,]+)/)?.[1]?.replace(/,/g, "") ?? 0)}
                 onClose={() => setToast(null)}
@@ -187,14 +194,32 @@ export function WhatsAppView({
           )}
         </AnimatePresence>
 
-        {/* WhatsApp Header */}
-        <div className="flex items-center gap-2.5 bg-wa-head px-3.5 py-3 text-white">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 text-[12px] font-bold">AP</div>
+        {/* WhatsApp Top Bar */}
+        <div className="flex items-center gap-2.5 bg-wa-head px-3 py-2.5 text-white sm:px-4">
+          <Link
+            href="/demo"
+            aria-label="Back to wallet"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 lg:hidden"
+          >
+            <BackIcon />
+          </Link>
+          <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 text-[12px] font-bold">
+            AP
+            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-wa-head bg-[#3fcf8e]" />
+          </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[14.5px] font-bold leading-tight">AgentPay</div>
-            <div className="truncate text-[11px] text-white/75">Business · online</div>
+            <div className="truncate text-[11px] text-white/80">
+              {waTyping ? "typing…" : "Business · online"}
+            </div>
           </div>
-          <div className="flex rounded-full bg-black/20 p-0.5 text-[11px] font-semibold">
+
+          <div className="hidden items-center gap-1 text-white/80 sm:flex" aria-hidden>
+            <span className="grid h-8 w-8 place-items-center rounded-full hover:bg-white/10"><VideoCallIcon /></span>
+            <span className="grid h-8 w-8 place-items-center rounded-full hover:bg-white/10"><PhoneCallIcon /></span>
+          </div>
+
+          <div className="flex shrink-0 rounded-full bg-black/20 p-0.5 text-[11px] font-semibold">
             <button
               type="button"
               onClick={() => switchTab("onboard")}
@@ -212,22 +237,35 @@ export function WhatsAppView({
           </div>
         </div>
 
-        {/* Chat Area */}
-        <div className="grain flex-1 space-y-2 overflow-y-auto px-3 py-3">
-          <div className="mx-auto w-fit rounded-md bg-[#fdf4c5] px-2.5 py-1 text-center text-[11px] text-[#54656f] shadow-sm">
-            Messages are end-to-end encrypted
+        {/* Mobile inline MoMo SMS Banner when in Alerts tab */}
+        {tab === "alerts" && latestMomo && (
+          <div className="flex items-center gap-2.5 border-b border-black/10 bg-[#fffae0] px-3.5 py-2 text-[12px] text-[#111] lg:hidden">
+            <span className="shrink-0 rounded bg-momo px-1.5 py-0.5 text-[10px] font-extrabold">MoMo</span>
+            <span className="min-w-0 flex-1 truncate font-medium">{latestMomo.text}</span>
+            <span className="shrink-0 text-[10.5px] text-[#57534e]">{fmtTime(latestMomo.createdAt)}</span>
+          </div>
+        )}
+
+        {/* Chat Thread Wallpaper Area */}
+        <div className="grain flex-1 space-y-2.5 overflow-y-auto px-3 py-3 sm:px-4">
+          <div className="mx-auto w-fit rounded-full bg-white/85 px-3 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#54656f]">
+            Today
+          </div>
+          <div className="mx-auto flex w-fit items-center gap-1.5 rounded-lg bg-[#fdf4c5] px-3 py-1 text-center text-[11px] text-[#54656f]">
+            <LockShieldIcon />
+            <span>Messages are end-to-end encrypted</span>
           </div>
 
           {tab === "onboard" ? (
             <>
               {waMsgs.length === 0 && (
-                <div className="mx-auto mt-5 max-w-[260px] rounded-xl bg-white/95 px-3.5 py-2.5 text-center text-[12.5px] text-[#54656f] shadow-sm">
+                <div className="mx-auto mt-6 max-w-[280px] rounded-xl bg-white/95 px-4 py-3 text-center text-[13px] text-[#54656f]">
                   Send <strong>Hi</strong> below to onboard your shop on WhatsApp.
                 </div>
               )}
               {waMsgs.map((m, i) => (
                 <Bubble key={i} out={m.out}>
-                  {m.photo && <Swatch seed={m.photo} className="-mx-1 -mt-0.5 mb-1.5 h-28 w-48 rounded-[10px]" />}
+                  {m.photo && <Swatch seed={m.photo} className="-mx-1 -mt-0.5 mb-1.5 h-32 w-52 rounded-[10px]" />}
                   <div>{m.text}</div>
                   <div className="mt-0.5 flex items-center justify-end text-[10px] text-[#667781]">
                     {m.time}
@@ -240,8 +278,8 @@ export function WhatsAppView({
           ) : (
             <>
               {waAlerts.length === 0 && (
-                <div className="mx-auto mt-8 w-fit rounded-md bg-white px-3 py-2 text-[12px] text-[#54656f]">
-                  No order alerts yet for this seller.
+                <div className="mx-auto mt-8 w-fit rounded-xl bg-white px-4 py-2.5 text-[12.5px] text-[#54656f]">
+                  No order alerts yet for {activeSeller.name}.
                 </div>
               )}
               {waAlerts.map((m) => (
@@ -258,49 +296,49 @@ export function WhatsAppView({
           <div ref={scroller} />
         </div>
 
-        {/* Live Banner */}
+        {/* Live Store Banner inside Onboard */}
         {tab === "onboard" && waListing && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/10 bg-[#d9fdd3] px-3 py-2 text-[12px] text-[#111b21]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/10 bg-[#d9fdd3] px-3.5 py-2 text-[12px] text-[#111b21]">
             <span className="font-bold">Shop live ({waProducts.length} items)</span>
             <div className="flex gap-1.5">
-              <Link href={`/sellers/${waListing}`} className="rounded-full border border-[#111] bg-white px-2.5 py-0.5 text-[11px] font-bold">
+              <Link href={`/sellers/${waListing}`} className="rounded-full border border-[#111]/20 bg-white px-2.5 py-0.5 text-[11px] font-bold">
                 View Catalog
               </Link>
-              {onOpenShop ? (
-                <button type="button" onClick={onOpenShop} className="rounded-full border border-[#111] bg-[#f4741c] px-2.5 py-0.5 text-[11px] font-bold">
-                  AI Shop →
-                </button>
-              ) : (
-                <Link href="/shop" className="rounded-full border border-[#111] bg-[#f4741c] px-2.5 py-0.5 text-[11px] font-bold">
-                  AI Shop →
-                </Link>
-              )}
+              <Link href="/shop" className="rounded-full bg-[#f4741c] px-2.5 py-0.5 text-[11px] font-bold text-[#111]">
+                AI Shop →
+              </Link>
             </div>
           </div>
         )}
 
-        {/* Composer */}
-        <div className="space-y-2 bg-[#f0f2f5] p-2.5">
+        {/* Composer Strip */}
+        <div className="space-y-2 border-t border-black/5 bg-[#f0f2f5] px-3 py-2.5">
           {tab === "onboard" ? (
             <>
+              {attachPhoto && (
+                <div className="flex items-center justify-between rounded-xl border border-[#0b5c4f]/25 bg-[#d9fdd3] px-3 py-1.5 text-[11.5px] font-semibold text-[#0b5c4f]">
+                  <span>Sample product photo attached</span>
+                  <button type="button" onClick={() => setAttachPhoto(false)} className="underline">Remove</button>
+                </div>
+              )}
               <div className="flex items-center gap-1.5">
                 {nextScript ? (
                   <button
                     type="button"
                     disabled={waTyping}
                     onClick={() => handleSendOnboard(nextScript.text, nextScript.photo, true)}
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#111]/20 bg-white px-3 py-1.5 text-left text-[12.5px] text-[#111b21] shadow-sm ring-2 ring-[#f4741c] disabled:opacity-50"
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#f4741c] bg-white px-3 py-1.5 text-left text-[12.5px] text-[#111b21] disabled:opacity-50"
                   >
-                    <span className="shrink-0 rounded bg-[#f4741c] px-1.5 py-0.5 text-[10.5px] font-extrabold text-[#111]">Quick send</span>
+                    <span className="shrink-0 rounded-full bg-[#f4741c] px-2 py-0.5 text-[10.5px] font-extrabold text-[#111]">Quick send</span>
                     <span className="truncate font-medium">{nextScript.photo ? `Photo: ${nextScript.text}` : nextScript.text}</span>
                   </button>
                 ) : (
-                  <div className="flex-1 px-1 text-[12px] font-semibold text-[#0b5c4f]">Shop is live and ready for orders.</div>
+                  <div className="flex-1 px-1 text-[12px] font-semibold text-[#0b5c4f]">Shop is live and searchable by AI agents.</div>
                 )}
                 <button
                   type="button"
                   onClick={resetWaOnboard}
-                  className="shrink-0 rounded-full border border-[#111]/20 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#54656f]"
+                  className="shrink-0 rounded-full border border-black/15 bg-white px-3 py-1.5 text-[11px] font-bold text-[#54656f] hover:text-[#111]"
                 >
                   Restart
                 </button>
@@ -318,9 +356,11 @@ export function WhatsAppView({
                   type="button"
                   title="Attach product photo"
                   onClick={() => setAttachPhoto((v) => !v)}
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-[16px] font-bold ${attachPhoto ? "border-[#0b5c4f] bg-[#d9fdd3] text-[#0b5c4f]" : "border-black/15 bg-white text-[#54656f]"}`}
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition ${
+                    attachPhoto ? "border-[#0b5c4f] bg-[#d9fdd3] text-[#0b5c4f]" : "border-black/10 bg-white text-[#54656f]"
+                  }`}
                 >
-                  +
+                  <CameraIcon />
                 </button>
                 <label className="sr-only" htmlFor={inputId}>WhatsApp message</label>
                 <input
@@ -328,13 +368,13 @@ export function WhatsAppView({
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={attachPhoto ? "Caption + price (e.g. Kente, 900 cedis)" : "Type a message"}
-                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2 text-[13.5px] text-[#111b21] placeholder:text-[#667781] outline-none"
+                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[13.5px] text-[#111b21] placeholder:text-[#667781] outline-none"
                 />
                 <button
                   type="submit"
                   disabled={waTyping || (!input.trim() && !nextScript)}
                   aria-label="Send"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wa-head text-white shadow-sm transition active:scale-95 disabled:opacity-45"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wa-head text-white transition active:scale-95 disabled:opacity-45"
                 >
                   <SendIcon />
                 </button>
@@ -349,7 +389,7 @@ export function WhatsAppView({
                       type="button"
                       disabled={sendingAlert}
                       onClick={() => sendAlertReply("SHIPPED")}
-                      className="rounded-full border border-[#111] bg-[#ffcb05] px-3 py-1 text-[11.5px] font-extrabold text-[#111]"
+                      className="rounded-full bg-[#ffcb05] px-3 py-1.5 text-[11.5px] font-extrabold text-[#111]"
                     >
                       Reply SHIPPED
                     </button>
@@ -359,7 +399,7 @@ export function WhatsAppView({
                       type="button"
                       disabled={sendingAlert}
                       onClick={() => confirmLatestShipped(shippedOrder.id)}
-                      className="rounded-full border border-[#111] bg-[#2dd4bf] px-3 py-1 text-[11.5px] font-extrabold text-[#111]"
+                      className="rounded-full bg-[#14b8a6] px-3 py-1.5 text-[11.5px] font-extrabold text-white"
                     >
                       Confirm Delivery
                     </button>
@@ -375,13 +415,13 @@ export function WhatsAppView({
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder="Reply as seller, e.g. SHIPPED"
-                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2 text-[13.5px] text-[#111b21] placeholder:text-[#667781] outline-none"
+                  className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[13.5px] text-[#111b21] placeholder:text-[#667781] outline-none"
                 />
                 <button
                   type="submit"
                   disabled={sendingAlert || !replyText.trim()}
                   aria-label="Send"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wa-head text-white shadow-sm transition active:scale-95 disabled:opacity-45"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wa-head text-white transition active:scale-95 disabled:opacity-45"
                 >
                   <SendIcon />
                 </button>
@@ -391,27 +431,69 @@ export function WhatsAppView({
         </div>
       </div>
 
-      {/* Compact MoMo SMS Card */}
-      {tab === "alerts" && (
-        <div className="overflow-hidden rounded-2xl border-2 border-[#111] bg-white shadow-[0_4px_0_#111]">
-          <div className="flex items-center justify-between border-b-2 border-[#111] bg-momo px-4 py-2 text-[#111]">
-            <span className="text-[13px] font-extrabold">MTN MoMo</span>
-            <span className="text-[11px] font-bold">MobileMoney</span>
+      {/* Desktop Companion Right Panel */}
+      <aside className="hidden lg:flex lg:flex-col lg:gap-4 lg:overflow-y-auto">
+        {tab === "onboard" ? (
+          <>
+            <div className="rounded-[24px] border border-[#111]/12 bg-white p-5">
+              <div className="text-[15px] font-extrabold">Onboarding Steps</div>
+              <p className="mt-1 text-[12.5px] text-[#57534e]">Reply on WhatsApp to publish a searchable shop on Stellar.</p>
+              <ol className="mt-4 space-y-2.5">
+                {ONBOARD_MILESTONES.map((m, idx) => {
+                  const done = waStep >= m.doneAt;
+                  return (
+                    <li key={m.label} className="flex items-center gap-2.5 text-[13px]">
+                      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold ${
+                        done ? "bg-[#d9fdd3] text-[#0b5c4f]" : "bg-[#f5f4f0] text-[#57534e]"
+                      }`}>
+                        {done ? "✓" : idx + 1}
+                      </span>
+                      <span className={done ? "font-bold text-[#111]" : "text-[#57534e]"}>{m.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+
+            <div className="rounded-[24px] border border-[#111]/12 bg-white p-5">
+              <div className="flex items-center justify-between">
+                <div className="text-[15px] font-extrabold">Listed Products</div>
+                <span className="text-[12px] font-bold text-[#0f766e]">{waProducts.length}</span>
+              </div>
+              {waProducts.length === 0 ? (
+                <p className="mt-2 text-[12.5px] text-[#57534e]">Products sent during onboarding appear here live.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {waProducts.map((p: any, idx: number) => (
+                    <li key={idx} className="rounded-xl bg-[#f5f4f0] px-3 py-2 text-[12.5px] font-semibold">
+                      {p.name} · GH₵ {p.priceGhs}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="overflow-hidden rounded-[24px] border border-[#111]/12 bg-white">
+            <div className="flex items-center justify-between bg-momo px-5 py-3 text-[#111]">
+              <span className="text-[14px] font-extrabold">MTN MoMo</span>
+              <span className="text-[11.5px] font-bold">MobileMoney</span>
+            </div>
+            <div className="divide-y divide-[#111]/10">
+              {momoAlerts.length === 0 ? (
+                <div className="p-5 text-[13px] text-[#57534e]">No payouts yet. Confirm delivery on a shipped order to receive MoMo credit.</div>
+              ) : (
+                [...momoAlerts].reverse().slice(0, 5).map((m) => (
+                  <div key={m.id} className="p-4 text-[13px] leading-snug">
+                    <div className="mb-1 text-[11px] font-semibold text-[#57534e]">MobileMoney · {fmtTime(m.createdAt)}</div>
+                    {m.text}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-          <div className="divide-y divide-[#111]/10">
-            {momoAlerts.length === 0 ? (
-              <div className="p-3.5 text-[12.5px] text-[#57534e]">No payouts yet. Confirm delivery on a shipped order to receive MoMo credit.</div>
-            ) : (
-              [...momoAlerts].reverse().slice(0, 3).map((m) => (
-                <div key={m.id} className="p-3 text-[12.5px] leading-snug">
-                  <div className="mb-0.5 text-[11px] font-semibold text-[#57534e]">MobileMoney · {fmtTime(m.createdAt)}</div>
-                  {m.text}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+        )}
+      </aside>
     </div>
   );
 }

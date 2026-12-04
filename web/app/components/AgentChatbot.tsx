@@ -1,10 +1,12 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, ghs, parseBuyerPrompt, post, short } from "../lib/api";
+import { usePoll } from "../lib/usePoll";
 import { ProductVisual } from "./ProductVisual";
 import { type ShopHit, useWalletApp } from "./WalletContext";
-import { SendIcon, SparkleIcon } from "./WalletIcons";
+import { BackIcon, MobileStatusBar, SendIcon, SparkleIcon } from "./WalletIcons";
 
 const SUGGESTIONS = [
   "Kente 6 yards < $80",
@@ -12,20 +14,20 @@ const SUGGESTIONS = [
   "Show all",
 ];
 
-/** Mobile-first AI Shopping Chatbot: search WhatsApp sellers, approve, and pay USDC into escrow. */
+/** Full-viewport mobile AI Shopping Chatbot + 2-pane desktop interface. */
 export function AgentChatbot({
-  embedded = false,
   initialQuery,
   onOrderCreated,
   onOpenOrder,
 }: {
-  embedded?: boolean;
   initialQuery?: string | null;
   onOrderCreated?: (order: any) => void;
   onOpenOrder?: (orderId: string) => void;
 }) {
   const router = useRouter();
   const { shopMessages, setShopMessages, resetShopChat, setLastOrderId, reloadAll } = useWalletApp();
+  const { data: featuredHits } = usePoll<ShopHit[]>("/api/products/search?q=", 15000);
+
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -110,139 +112,190 @@ export function AgentChatbot({
     }
   }
 
-  const heightCls = embedded
-    ? "h-[calc(100dvh-21rem)] min-h-[310px] max-h-[450px]"
-    : "h-[calc(100dvh-13.5rem)] min-h-[380px] max-h-[560px]";
-
   return (
-    <div className={`flex ${heightCls} flex-col overflow-hidden rounded-[28px] border-2 border-[#111] bg-white shadow-[0_5px_0_#111]`}>
-      {/* Chatbot header */}
-      <div className="flex items-center gap-3 border-b-2 border-[#111] bg-[#f4741c] px-4 py-3 text-[#111]">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border-2 border-[#111] bg-[#fde68a]">
-          <SparkleIcon />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] font-extrabold">Shopping Agent</div>
-          <div className="truncate text-[11.5px] font-semibold text-[#111]/80">Max 100 USDC · Escrow</div>
-        </div>
-        <button
-          type="button"
-          onClick={resetShopChat}
-          className="rounded-full border-2 border-[#111] bg-white px-2.5 py-1 text-[11.5px] font-bold"
-        >
-          Reset
-        </button>
-      </div>
+    <div className="h-[100dvh] w-full lg:grid lg:h-full lg:grid-cols-[1fr_320px] lg:gap-5">
+      {/* Main Full-Viewport Mobile Chat / Desktop Chat Pane */}
+      <div className="flex h-full flex-col overflow-hidden bg-[#f5f4f0] lg:rounded-[24px] lg:border lg:border-[#111]/12 lg:bg-white">
+        <MobileStatusBar tone="orange" />
 
-      {/* Chat body */}
-      <div className="flex-1 space-y-3 overflow-y-auto bg-[#f5f4f0] p-3.5">
-        {shopMessages.map((m) =>
-          m.role === "user" ? (
-            <div key={m.id} className="flex justify-end">
-              <div className="max-w-[82%] rounded-2xl rounded-tr-sm border-2 border-[#111] bg-[#111] px-3.5 py-2.5 text-[13.5px] font-medium text-white shadow-[0_2px_0_#f4741c]">
-                {m.text}
-              </div>
-            </div>
-          ) : (
-            <div key={m.id} className="flex justify-start">
-              <div className={`max-w-[96%] space-y-2.5 rounded-2xl rounded-tl-sm border-2 border-[#111] p-3 text-[13.5px] shadow-[0_3px_0_#111] ${m.error ? "bg-[#ffe4e6] text-[#9f1239]" : "bg-white text-[#111]"}`}>
-                <p className="leading-snug">{m.text}</p>
-
-                {m.hits && m.hits.length > 0 && (
-                  <div className="space-y-2">
-                    {m.hits.map((h) => (
-                      <div key={h.id} className="flex items-center gap-2 rounded-xl border-2 border-[#111]/20 bg-[#f5f4f0] p-2">
-                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#111]/20 sm:h-12 sm:w-12">
-                          <ProductVisual src={h.imageUrl} seed={h.id} alt={h.name} className="h-full w-full" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[12.5px] font-bold leading-snug sm:text-[13px]">{h.name}</div>
-                          <div className="truncate text-[11px] text-[#57534e]">{h.sellerName} · {h.sellerTown}</div>
-                          <div className="text-[11px] font-extrabold text-[#0f766e]">{ghs(h.priceGhs)} · {h.priceUsdc} USDC</div>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleBuy(h)}
-                          className="shrink-0 rounded-full border-2 border-[#111] bg-[#f4741c] px-2.5 py-1 text-[11.5px] font-extrabold text-[#111] shadow-[0_2px_0_#111] disabled:opacity-50 sm:px-3 sm:py-1.5"
-                        >
-                          Buy
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {m.order && (
-                  <div className="space-y-2 rounded-xl border-2 border-[#111] bg-[#ccfbf1] p-3 text-[12.5px]">
-                    <div className="flex items-center justify-between font-extrabold">
-                      <span>Order {m.order.id}</span>
-                      <span>{m.order.amountUsdc} USDC</span>
-                    </div>
-                    {m.order.links?.pay && (
-                      <a href={m.order.links.pay} target="_blank" rel="noreferrer" className="block font-mono text-[11px] text-[#0f766e] underline">
-                        tx: {short(m.order.tx?.pay ?? "", 10)}
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => (onOpenOrder ? onOpenOrder(m.order.id) : router.push(`/orders/${m.order.id}`))}
-                      className="w-full rounded-full border-2 border-[#111] bg-white py-1.5 text-[12.5px] font-extrabold shadow-[0_2px_0_#111]"
-                    >
-                      Track &amp; Confirm Delivery →
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          ),
-        )}
-
-        {busy && (
-          <div className="flex justify-start">
-            <div className="rounded-2xl rounded-tl-sm border-2 border-[#111] bg-white px-4 py-2.5 shadow-[0_2px_0_#111]">
-              <span className="typing inline-flex"><span /><span /><span /></span>
+        {/* Chatbot Top Header */}
+        <div className="flex items-center gap-2.5 bg-[#f4741c] px-3 py-3 text-[#111] sm:px-4">
+          <Link
+            href="/demo"
+            aria-label="Back to wallet"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#111] transition hover:bg-black/10 lg:hidden"
+          >
+            <BackIcon />
+          </Link>
+          <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-[#fde68a]">
+            <SparkleIcon />
+            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#f4741c] bg-[#14b8a6]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[15px] font-extrabold leading-tight">Shopping Agent</div>
+            <div className="truncate text-[11px] font-semibold text-[#111]/75">
+              {busy ? "Searching & preparing escrow…" : "Max 100 USDC · Verified escrow"}
             </div>
           </div>
-        )}
-        <div ref={endRef} />
+          <button
+            type="button"
+            onClick={resetShopChat}
+            className="shrink-0 rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-bold text-[#111] transition hover:bg-white"
+          >
+            Reset
+          </button>
+        </div>
+
+        {/* Chat Body */}
+        <div className="flex-1 space-y-3 overflow-y-auto bg-[#f5f4f0] p-3.5 sm:p-4">
+          <div className="mx-auto w-fit rounded-full bg-white px-3 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#57534e]">
+            Escrow Limit · 100 USDC
+          </div>
+
+          {shopMessages.map((m) =>
+            m.role === "user" ? (
+              <div key={m.id} className="flex justify-end">
+                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-[#111] px-3.5 py-2.5 text-[13.5px] font-medium text-white">
+                  {m.text}
+                </div>
+              </div>
+            ) : (
+              <div key={m.id} className="flex justify-start">
+                <div className={`max-w-[96%] space-y-2.5 rounded-2xl rounded-tl-sm border border-[#111]/10 p-3.5 text-[13.5px] ${m.error ? "bg-[#ffe4e6] text-[#9f1239]" : "bg-white text-[#111]"}`}>
+                  <p className="leading-snug">{m.text}</p>
+
+                  {m.hits && m.hits.length > 0 && (
+                    <div className="space-y-2">
+                      {m.hits.map((h) => (
+                        <div key={h.id} className="flex items-center gap-2.5 rounded-xl border border-[#111]/10 bg-[#f5f4f0] p-2">
+                          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg">
+                            <ProductVisual src={h.imageUrl} seed={h.id} alt={h.name} className="h-full w-full" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13px] font-bold leading-snug">{h.name}</div>
+                            <div className="truncate text-[11px] text-[#57534e]">{h.sellerName} · {h.sellerTown}</div>
+                            <div className="text-[11.5px] font-extrabold text-[#0f766e]">{ghs(h.priceGhs)} · {h.priceUsdc} USDC</div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleBuy(h)}
+                            className="shrink-0 rounded-full bg-[#f4741c] px-3 py-1.5 text-[11.5px] font-extrabold text-[#111] transition hover:bg-[#ff862e] disabled:opacity-50"
+                          >
+                            Buy
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {m.order && (
+                    <div className="space-y-2 rounded-xl bg-[#ccfbf1] p-3 text-[12.5px]">
+                      <div className="flex items-center justify-between font-extrabold">
+                        <span>Order {m.order.id}</span>
+                        <span>{m.order.amountUsdc} USDC</span>
+                      </div>
+                      {m.order.links?.pay && (
+                        <a href={m.order.links.pay} target="_blank" rel="noreferrer" className="block font-mono text-[11px] text-[#0f766e] underline">
+                          tx: {short(m.order.tx?.pay ?? "", 10)}
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => (onOpenOrder ? onOpenOrder(m.order.id) : router.push(`/orders/${m.order.id}`))}
+                        className="w-full rounded-full bg-white py-1.5 text-[12.5px] font-extrabold text-[#111]"
+                      >
+                        Track &amp; Confirm Delivery →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ),
+          )}
+
+          {busy && (
+            <div className="flex justify-start">
+              <div className="rounded-2xl rounded-tl-sm border border-[#111]/10 bg-white px-4 py-2.5">
+                <span className="typing inline-flex"><span /><span /><span /></span>
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+
+        {/* Quick prompt chips + Composer */}
+        <div className="space-y-2 border-t border-[#111]/10 bg-white px-3 py-3">
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                disabled={busy}
+                onClick={() => handleQuery(s)}
+                className="shrink-0 rounded-full border border-[#111]/15 bg-[#f5f4f0] px-3 py-1 text-[11.5px] font-semibold text-[#111] transition hover:border-[#f4741c] hover:bg-[#ffedd5]"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => { e.preventDefault(); handleQuery(input); }}
+            className="flex items-center gap-2"
+          >
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask AI to buy, e.g. kente under $80"
+              className="min-w-0 flex-1 rounded-full border border-[#111]/15 bg-[#f5f4f0] px-4 py-2.5 text-[13.5px] text-[#111] placeholder:text-[#57534e] outline-none focus:border-[#f4741c]"
+            />
+            <button
+              type="submit"
+              disabled={busy || !input.trim()}
+              aria-label="Send message"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f4741c] text-[#111] transition hover:bg-[#ff862e] disabled:opacity-45"
+            >
+              <SendIcon />
+            </button>
+          </form>
+        </div>
       </div>
 
-      {/* Quick prompt chips + Input composer */}
-      <div className="space-y-2 border-t-2 border-[#111] bg-white p-3">
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              disabled={busy}
-              onClick={() => handleQuery(s)}
-              className="shrink-0 rounded-full border border-[#111]/30 bg-[#f5f4f0] px-3 py-1 text-[11.5px] font-semibold text-[#111] hover:border-[#111] hover:bg-[#ffedd5]"
-            >
-              {s}
-            </button>
-          ))}
+      {/* Desktop Companion Right Panel */}
+      <aside className="hidden lg:flex lg:flex-col lg:gap-4 lg:overflow-y-auto">
+        <div className="rounded-[24px] border border-[#111]/12 bg-white p-5">
+          <div className="text-[15px] font-extrabold">Available Inventory</div>
+          <p className="mt-1 text-[12px] text-[#57534e]">Click any item to ask the agent to prepare escrow checkout.</p>
+          <div className="mt-3.5 space-y-2.5">
+            {(featuredHits ?? []).slice(0, 4).map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                disabled={busy}
+                onClick={() => handleQuery(h.name)}
+                className="flex w-full items-center gap-2.5 rounded-xl bg-[#f5f4f0] p-2.5 text-left transition hover:bg-[#ffedd5]"
+              >
+                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
+                  <ProductVisual src={h.imageUrl} seed={h.id} alt={h.name} className="h-full w-full" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[12.5px] font-bold">{h.name}</div>
+                  <div className="text-[11px] font-semibold text-[#0f766e]">{ghs(h.priceGhs)} · {h.priceUsdc} USDC</div>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
-        <form
-          onSubmit={(e) => { e.preventDefault(); handleQuery(input); }}
-          className="flex items-center gap-2"
-        >
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask AI to buy, e.g. kente under $80"
-            className="min-w-0 flex-1 rounded-full border-2 border-[#111] bg-[#f5f4f0] px-4 py-2 text-[13.5px] text-[#111] placeholder:text-[#57534e] outline-none"
-          />
-          <button
-            type="submit"
-            disabled={busy || !input.trim()}
-            aria-label="Send message"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-[#111] bg-[#f4741c] text-[#111] shadow-[0_2px_0_#111] disabled:opacity-45"
-          >
-            <SendIcon />
-          </button>
-        </form>
-      </div>
+
+        <div className="rounded-[24px] border border-[#111]/12 bg-white p-5">
+          <div className="text-[14px] font-extrabold">Escrow Guardrails</div>
+          <ul className="mt-2.5 space-y-2 text-[12.5px] text-[#57534e]">
+            <li>· Spend limit: <strong className="text-[#111]">100 USDC</strong> per order</li>
+            <li>· Buyer approval required before signing</li>
+            <li>· Funds release only after delivery confirm</li>
+          </ul>
+        </div>
+      </aside>
     </div>
   );
 }
