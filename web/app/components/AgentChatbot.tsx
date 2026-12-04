@@ -20,9 +20,9 @@ type ChatEntry =
   | { id: string; role: "agent"; text: string; hits?: Hit[]; order?: any; error?: boolean };
 
 const SUGGESTIONS = [
-  "Find 6 yards of kente under $80",
-  "Kente stole under $25",
-  "Show all products",
+  "Kente 6 yards < $80",
+  "Stole < $25",
+  "Show all",
 ];
 
 /** Mobile-first AI Shopping Chatbot: search WhatsApp sellers, approve, and pay USDC into escrow. */
@@ -108,7 +108,7 @@ export function AgentChatbot({ onOrderCreated, onOpenOrder }: { onOrderCreated?:
   }
 
   return (
-    <div className="flex h-[600px] flex-col overflow-hidden rounded-[28px] border-2 border-[#111] bg-white shadow-[0_5px_0_#111]">
+    <div className="flex h-[calc(100dvh-14.5rem)] min-h-[430px] max-h-[580px] flex-col overflow-hidden rounded-[28px] border-2 border-[#111] bg-white shadow-[0_5px_0_#111]">
       {/* Chatbot header */}
       <div className="flex items-center gap-3 border-b-2 border-[#111] bg-[#f4741c] px-4 py-3 text-[#111]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border-2 border-[#111] bg-[#fde68a]">

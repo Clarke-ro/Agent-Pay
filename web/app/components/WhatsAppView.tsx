@@ -132,11 +132,21 @@ export function WhatsAppView({
       const r = await post("/api/onboard/message", { chatId, text });
       await new Promise((res) => setTimeout(res, 350));
       setMsgs((m) => [...m, ...r.replies.map((t: string) => ({ out: false, text: t, time: now() }))]);
-      setProducts(r.state?.data?.products ?? []);
+      const prods = r.state?.data?.products ?? [];
+      setProducts(prods);
       const sid = r.state?.data?.sellerId ?? null;
       if (!sid) setListing(null);
       else if (sid !== listing) { setListing(sid); onLive?.(sid); }
-      if (advanceScript) setStep((s) => s + 1);
+      const srvState = r.state?.state;
+      const syncedStep =
+        srvState === "name" ? 1
+        : srvState === "town" ? 2
+        : srvState === "momo" ? 3
+        : srvState === "products" ? Math.min(7, 4 + prods.length)
+        : srvState === "confirm" ? 8
+        : srvState === "live" ? 9
+        : advanceScript ? step + 1 : step;
+      setStep(syncedStep);
     } catch (e: any) {
       setMsgs((m) => [...m, { out: false, text: `Couldn't reach server: ${e.message}. Try sending again.`, time: now() }]);
     } finally {
@@ -192,7 +202,7 @@ export function WhatsAppView({
   return (
     <div className="space-y-3">
       {/* Authentic WhatsApp Window */}
-      <div className="relative flex h-[600px] flex-col overflow-hidden rounded-[28px] border-2 border-[#111] bg-wa-bg shadow-[0_5px_0_#111]">
+      <div className="relative flex h-[calc(100dvh-14.5rem)] min-h-[430px] max-h-[580px] flex-col overflow-hidden rounded-[28px] border-2 border-[#111] bg-wa-bg shadow-[0_5px_0_#111]">
         {/* MoMo SMS Overlay */}
         <AnimatePresence>
           {toast && (
