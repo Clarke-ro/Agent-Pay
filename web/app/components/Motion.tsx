@@ -4,16 +4,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 export const fadeUp = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
 
-export function Stagger({ children, className, delay = 0, gap = 0.07 }: { children: ReactNode; className?: string; delay?: number; gap?: number }) {
-  return (
-    <motion.div className={className} initial="hidden" whileInView="show" viewport={{ once: true, margin: "-40px" }}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: gap, delayChildren: delay } } }}>
-      {children}
-    </motion.div>
-  );
+// Layout wrappers. Sections no longer fade in on scroll: motion is kept for things a person does.
+export function Stagger({ children, className }: { children: ReactNode; className?: string; delay?: number; gap?: number }) {
+  return <div className={className}>{children}</div>;
 }
 export function Item({ children, className }: { children: ReactNode; className?: string }) {
-  return <motion.div className={className} variants={fadeUp} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>{children}</motion.div>;
+  return <div className={className}>{children}</div>;
 }
 
 /** Number that counts from its previous value to the new one. */
@@ -31,5 +27,5 @@ export function CountUp({ value, decimals = 0, duration = 1.2, className }: { va
 }
 
 export function Press({ children, className, ...rest }: React.ComponentProps<typeof motion.button>) {
-  return <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }} transition={{ type: "spring", stiffness: 500, damping: 30 }} className={className} {...rest}>{children}</motion.button>;
+  return <motion.button whileTap={{ scale: 0.98 }} transition={{ type: "spring", stiffness: 500, damping: 30 }} className={className} {...rest}>{children}</motion.button>;
 }

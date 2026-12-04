@@ -124,7 +124,6 @@ export function HeroPhone() {
 
   return (
     <div className="relative mx-auto w-full max-w-[380px]">
-      <div className="absolute -inset-10 -z-10 rounded-[4rem] bg-[radial-gradient(ellipse_at_center,rgba(63,207,142,0.28),transparent_68%)] blur-2xl" />
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -7, 0] }}
@@ -139,8 +138,8 @@ export function HeroPhone() {
         <span className="absolute -right-[3px] top-[168px] h-[72px] w-[3px] rounded-r-sm bg-[#2a2a2c]" />
 
         {/* Device chassis */}
-        <div className="rounded-[3rem] bg-gradient-to-b from-[#3a3a3e] via-[#1a1a1c] to-[#0c0c0e] p-[11px] shadow-[0_60px_120px_-30px_rgba(0,0,0,.9),0_0_80px_-20px_rgba(63,207,142,.25),0_0_0_1px_rgba(255,255,255,.14)_inset,0_2px_0_rgba(255,255,255,.22)_inset]">
-          <div className="relative flex h-[680px] flex-col overflow-hidden rounded-[2.35rem] bg-[#efeae2]">
+        <div className="rounded-[3rem] bg-[#1b1f1d] p-[11px] shadow-[0_30px_60px_-30px_rgba(0,0,0,.6)]">
+          <div className="relative flex h-[560px] flex-col overflow-hidden rounded-[2.35rem] bg-[#efeae2]">
             {/* Dynamic Island */}
             <div className="pointer-events-none absolute left-1/2 top-[10px] z-30 h-[26px] w-[108px] -translate-x-1/2 rounded-full bg-black shadow-[0_0_0_1px_rgba(255,255,255,.06)_inset]">
               <span className="absolute right-[22px] top-1/2 h-[10px] w-[10px] -translate-y-1/2 rounded-full bg-[#1a1a22] shadow-[inset_0_0_0_1.5px_#0b0b10]" />
@@ -184,7 +183,7 @@ export function HeroPhone() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={PHOTO} alt="Ewe kente stripes, Ghana. Photograph by ZSM, CC BY-SA 3.0, via Wikimedia Commons." className="mb-0 block h-[148px] w-full object-cover" />
                   <div className="px-3 pt-2.5">
-                    <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-[#0b5c4f]">New order from an AI agent</div>
+                    <div className="text-[13px] font-semibold text-[#0b5c4f]">New order from an AI agent</div>
                     <div className="mt-1 text-[14px] font-semibold">Kente cloth, 6 yards</div>
                     <div className="mt-0.5 text-[13px] tabular-nums text-[#54656f]">GH₵ 950 · 76.00 USDC</div>
                     <div className="mt-1.5 text-[12.5px] text-[#54656f]">Deliver to Mum, Adum, Kumasi</div>
@@ -245,7 +244,7 @@ export function HeroPhone() {
       </motion.div>
 
       <div className="mt-5 flex items-center justify-center">
-        <Press onClick={replay} className="btn-quiet text-[13px]">Replay</Press>
+        <Press onClick={replay} className="btn-on-forest !py-1.5 text-[14px]">Play again</Press>
       </div>
     </div>
   );

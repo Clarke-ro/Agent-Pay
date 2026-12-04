@@ -5,9 +5,8 @@ import type { ReactNode } from "react";
 export function Phone({ title, subtitle, children, footer, overlay }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode; overlay?: ReactNode }) {
   return (
     <div className="relative mx-auto w-full max-w-[370px]">
-      <div className="absolute -inset-6 -z-10 rounded-[3.5rem] bg-gradient-to-b from-accent/10 via-transparent to-gold/10 blur-2xl" />
-      <div className="rounded-[2.75rem] bg-[#111] p-[10px] shadow-[0_40px_80px_-30px_rgba(0,0,0,.45),0_0_0_1px_rgba(255,255,255,.06)_inset]">
-        <div className="relative flex h-[660px] flex-col overflow-hidden rounded-[2.2rem] bg-wa-bg">
+      <div className="rounded-[2.75rem] bg-[#1b1f1d] p-[10px] shadow-[0_24px_48px_-24px_rgba(14,59,46,.45)]">
+        <div className="relative flex h-[600px] flex-col overflow-hidden rounded-[2.2rem] bg-wa-bg">
           <div className="absolute left-1/2 top-2 z-20 h-[22px] w-[92px] -translate-x-1/2 rounded-full bg-black" />
           {overlay}
           <div className="flex items-center gap-3 bg-wa-head px-4 pb-3 pt-9 text-white">

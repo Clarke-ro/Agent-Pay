@@ -52,7 +52,8 @@ npm run demo:flow              # search -> order -> USDC into escrow -> ship -> 
 ### Pages
 | URL | What it shows |
 | --- | --- |
-| `/` | Buyer's agent console (approve, then the agent pays into escrow) + agent-readable catalog |
+| `/` | Overview: the problem, how a sale works, what's real vs simulated, on-chain proof |
+| `/demo` | Guided demo in four steps (Onboard, Buy, Deliver, Get paid); `?step=1-4&order=ord_...` |
 | `/onboard` | WhatsApp-style onboarding: tap through the script, photos + prices become a live catalog |
 | `/orders/[id]` | Live escrow timeline, "Seller: mark shipped", "Buyer: confirm delivery", stellar.expert links |
 | `/phone/sel_amaskente` | Seller's phone: WhatsApp order alerts + MoMo payout notification |
