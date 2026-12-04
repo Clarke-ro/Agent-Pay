@@ -7,6 +7,7 @@ import { confirmDelivery, createOrder, HttpError, markPaid, markShipped, refund,
 import { getCredit } from "./credit/index.js";
 import { handleMessage, onboardingState } from "./bot/onboarding.js";
 import { agentBuy } from "./agent/buyer.js";
+import { agentChat } from "./agent/chat.js";
 import { whatsapp } from "./notify.js";
 import { platformKp, payoutKp, buyerKp, usdcBalance } from "./stellar/index.js";
 
@@ -29,7 +30,14 @@ app.get("/api/health", h(async () => {
   const buyer = addr(buyerKp), payout = addr(payoutKp);
   return {
     ok: true, network: "testnet",
-    modes: { escrow: config.escrowMode, payment: config.paymentMode, payout: config.payoutMode, momo: config.momoMode, extract: config.extractMode },
+    modes: {
+      escrow: config.escrowMode,
+      payment: config.paymentMode,
+      payout: config.payoutMode,
+      momo: config.momoMode,
+      extract: config.extractMode,
+      llm: config.llmApiKey ? config.llmProvider : "rule",
+    },
     escrowContract: config.escrowContractId ? explorer("contract", config.escrowContractId) : null,
     accounts: { platform: addr(platformKp), payout, buyer },
     balances: { buyerUsdc: buyer ? await usdcBalance(buyer).catch(() => "?") : null, payoutUsdc: payout ? await usdcBalance(payout).catch(() => "?") : null },
@@ -109,8 +117,9 @@ app.post("/api/orders/:id/confirm", h((req) => confirmDelivery(req.params.id)));
 app.post("/api/orders/:id/refund", h((req) => refund(req.params.id)));
 app.get("/api/orders/:id", h((req) => { const o = repo.order(req.params.id); if (!o) throw new HttpError(404, "order not found"); return view(o); }));
 
-// Demo buyer agent (server-side signer; see agent/buyer.ts)
+// Demo buyer agent (server-side signer; see agent/buyer.ts & agent/chat.ts)
 app.post("/api/agent/buy", h((req) => agentBuy(req.body ?? {})));
+app.post("/api/agent/chat", h((req) => agentChat(String(req.body?.message ?? ""))));
 
 // Simulated WhatsApp onboarding (CHAT_CHANNEL simulated in /web/onboard)
 app.post("/api/onboard/message", h((req) => {

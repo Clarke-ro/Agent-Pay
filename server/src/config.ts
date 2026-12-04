@@ -33,7 +33,11 @@ export const config = {
 
   ghsPerUsdc: Number(e("GHS_PER_USDC", "12.5")),
   // Demo safety: the public buy button signs with the server's buyer wallet.
-  agentBuysPerHour: Number(e("AGENT_BUYS_PER_HOUR", "20")),
+  agentBuysPerHour: Number(e("AGENT_BUYS_PER_HOUR", "100")),
+  // Optional LLM configuration for /api/agent/chat (falls back to rule search when unset).
+  llmProvider: (e("LLM_PROVIDER", "gemini") || "gemini").toLowerCase() as "gemini" | "openai" | "anthropic",
+  llmApiKey: e("LLM_API_KEY"),
+  llmModel: e("LLM_MODEL"),
   // Payout is mocked, so send released USDC back to the demo buyer and the demo never runs dry.
   demoRecycle: e("DEMO_RECYCLE", "1") !== "0",
   port: Number(e("PORT") || e("SERVER_PORT", "4000")), // PORT is set by hosts (Render, Railway)

@@ -75,6 +75,11 @@ export function WalletHome() {
   }, [orders, filter]);
 
   const visibleOrders = showAll ? filteredOrders : filteredOrders.slice(0, 5);
+  const onchainOrders = Number(credit?.ordersCompleted ?? 0);
+  const onchainVol = Number(credit?.volumeUsdc ?? 0);
+  const hasOnchainFallback = stats.settledUsdc === 0 && onchainOrders > 0 && onchainVol > 0;
+  const displaySettledUsdc = hasOnchainFallback ? onchainVol : stats.settledUsdc;
+  const displaySettledGhs = hasOnchainFallback ? Math.round(onchainVol * 12.5) : stats.settledGhs;
   const latestAlerts = [...(messages ?? [])].reverse().slice(0, 4);
 
   const cards = [
@@ -149,10 +154,10 @@ export function WalletHome() {
           <div className="relative mt-5">
             <div className="text-[13px] font-semibold text-[#111]/80">Total Settled Earnings</div>
             <div className="mt-1 text-[36px] font-extrabold leading-none tracking-tight text-[#111] sm:text-[40px]">
-              {ghs(stats.settledGhs)}
+              {ghs(displaySettledGhs)}
             </div>
             <div className="mt-1.5 text-[12.5px] font-semibold text-[#111]/75">
-              {stats.settledUsdc.toFixed(2)} USDC settled · {activeSeller.town}, Ghana
+              {displaySettledUsdc.toFixed(2)} USDC settled · {activeSeller.town}, Ghana
             </div>
           </div>
 
@@ -160,7 +165,7 @@ export function WalletHome() {
             <div className="pr-3">
               <div className="text-[11.5px] font-semibold text-[#57534e]">Settled Income</div>
               <div className="mt-1 text-[16px] font-extrabold text-[#0f766e] sm:text-[17px]">
-                +{stats.settledUsdc.toFixed(2)} USDC
+                +{displaySettledUsdc.toFixed(2)} USDC
               </div>
             </div>
             <div className="pl-4">
@@ -267,8 +272,14 @@ export function WalletHome() {
 
         {visibleOrders.length === 0 ? (
           <div className="rounded-2xl border border-[#111]/12 bg-white p-5 text-center lg:bg-[#f5f4f0]/60">
-            <p className="text-[14px] font-bold">No matching transactions</p>
-            <p className="mt-1 text-[12.5px] text-[#57534e]">Switch to Agent to chat and place the first order.</p>
+            <p className="text-[14px] font-bold">
+              {onchainOrders > 0 ? `${onchainOrders} verified releases on-chain` : "No matching transactions"}
+            </p>
+            <p className="mt-1 text-[12.5px] text-[#57534e]">
+              {onchainOrders > 0
+                ? `${onchainVol.toFixed(2)} USDC settled on Stellar. Place a new order in AI Agent Shop to track it live here.`
+                : "Switch to Agent to chat and place the first order."}
+            </p>
             <Link
               href="/shop"
               className="mt-3 inline-block rounded-full bg-[#f4741c] px-4 py-1.5 text-[13px] font-bold text-[#111]"

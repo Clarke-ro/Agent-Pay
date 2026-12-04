@@ -53,8 +53,10 @@ npm run demo:flow              # search -> order -> USDC into escrow -> ship -> 
 | URL | What it shows |
 | --- | --- |
 | `/` | Overview: the problem, how a sale works, what's real vs simulated, on-chain proof |
-| `/demo` | Guided demo in four steps (Onboard, Buy, Deliver, Get paid); `?step=1-4&order=ord_...` |
+| `/demo` | Seller Wallet & Transactions workspace (routes from "Run the demo") |
+| `/shop` | AI Agent Shop chat interface (switches cleanly from Seller Wallet via Agent toggle) |
 | `/onboard` | WhatsApp-style onboarding: tap through the script, photos + prices become a live catalog |
+| `/sellers/[id]` | Store catalog: two-column square product listings linking straight to AI checkout |
 | `/orders/[id]` | Live escrow timeline, "Seller: mark shipped", "Buyer: confirm delivery", stellar.expert links |
 | `/phone/sel_amaskente` | Seller's phone: WhatsApp order alerts + MoMo payout notification |
 | `/passport/sel_amaskente` | Credit passport: score, verified orders, volume, working capital, attestation history |
@@ -86,6 +88,7 @@ Tools: `search_products`, `get_product`, `buy_product`, `get_order`.
 | Credit passport | Score inputs come from the contract's on-chain `seller_stats` (orders completed, volume). Each release also stores a sha256 attestation bound to the release tx. Formula is a demo, not a lending model |
 | WhatsApp | **Simulated** (same bot logic as BUILD.md §7.7, rendered in `/onboard` and `/phone`). Twilio not wired |
 | Product extraction | `EXTRACT_MODE=text`: parses captions like "Kente, 6 yards, 950 cedis". No vision LLM. Product visuals are CSS patterns, not photos |
+| Shopping Agent AI | Optional `LLM_API_KEY` (`LLM_PROVIDER=gemini \| openai \| anthropic`) via `POST /api/agent/chat`, gracefully falling back to deterministic catalog search when no API key is set |
 | Anchor payout + MoMo | **Mocked** (`PAYOUT_MODE=mock`, `MOMO_MODE=sim`): USDC lands in the payout account on-chain; the cedi conversion and MoMo credit are simulated |
 | Seller registry contract | Not built (`REGISTRY_MODE=db`) |
 
