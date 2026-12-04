@@ -1,11 +1,11 @@
 # Render's free plan sleeps after ~15 idle minutes and takes 30–60 s to wake.
-# Ping the server every 10 minutes so the demo is awake when judges click.
+# Ping the server every 5 minutes so the demo is awake when judges click.
 # GitHub may delay scheduled runs by a few minutes; still open /api/health yourself before presenting.
 name: Keep demo server awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 jobs:

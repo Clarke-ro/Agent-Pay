@@ -61,13 +61,14 @@ app.get("/api/products/:id", h((req) => {
   if (!s || !s.active) throw new HttpError(404, "product not found");
   return { ...p, sellerName: s.name, sellerTown: s.town };
 }));
-app.get("/api/sellers", h(() => repo.sellers()));
+app.get("/api/sellers", h(() => repo.sellers().map(publicSeller)));
 
 const requireSeller = (id: string) => {
   const s = repo.seller(id);
   if (!s) throw new HttpError(404, "seller not found");
   return s;
 };
+const publicSeller = ({ momoNumber: _m, chatId: _c, ...pub }: ReturnType<typeof requireSeller>) => pub;
 
 // Which seller the demo pages show (the last one onboarded, else the seeded seller).
 const featuredView = () => {
@@ -82,12 +83,9 @@ app.post("/api/demo/featured", h((req) => {
   repo.setSetting("featuredSeller", id);
   return featuredView();
 }));
-app.get("/api/sellers/:id", h((req) => {
-  const { momoNumber, chatId, ...pub } = requireSeller(req.params.id);
-  return pub;
-}));
+app.get("/api/sellers/:id", h((req) => publicSeller(requireSeller(req.params.id))));
 app.get("/api/sellers/:id/catalog", h((req) => {
-  const { momoNumber, chatId, ...pub } = requireSeller(req.params.id);
+  const pub = publicSeller(requireSeller(req.params.id));
   return { seller: pub, products: repo.productsBySeller(pub.id) };
 }));
 app.get("/api/sellers/:id/credit", h((req) => {
