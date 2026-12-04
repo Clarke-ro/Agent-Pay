@@ -8,8 +8,7 @@ import { useWalletApp } from "./WalletContext";
 
 const SAMPLE_TOWNS = ["Kumasi", "Accra", "Bonwire", "Tamale"];
 
-const FIELD_CLS =
-  "w-full appearance-none rounded-xl border border-white/15 bg-[#15181b] px-4 py-3 text-[16px] text-white placeholder:text-[#8b9199]/65 transition-colors outline-none focus:outline-none focus-visible:outline-none focus:border-[#3fcf8e] focus:bg-[#181c20] focus:ring-2 focus:ring-[#3fcf8e]/25 lg:text-[14.5px]";
+const FIELD_CLS = "field";
 
 /**
  * Dedicated Demo Onboarding Entry (/welcome):
@@ -68,10 +67,8 @@ export function WelcomeFlow() {
   return (
     <div
       data-landing
-      className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-hidden bg-[#08090a] px-5 py-10 text-white"
+      className="relative flex min-h-[100dvh] w-full flex-col items-center justify-center overflow-x-hidden bg-paper px-5 py-10 text-ink"
     >
-      <div className="grid-bg pointer-events-none absolute inset-0" />
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(63,207,142,0.14),transparent_65%)]" />
 
       <AnimatePresence mode="wait">
         {stage === "intro" ? (
@@ -87,9 +84,9 @@ export function WelcomeFlow() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.12, duration: 0.7, ease: EASE }}
-              className="whitespace-nowrap font-bold tracking-[-0.025em] text-[clamp(1.6rem,6.4vw,3.75rem)] leading-none text-white [font-stretch:115%]"
+              className="headline text-[clamp(2.25rem,8vw,4.5rem)]"
             >
-              Welcome to <span className="text-[#3fcf8e]">AgentPay</span>
+              Welcome to <span className="wordmark">AgentPay</span>
             </motion.h1>
 
             <motion.div
@@ -101,9 +98,9 @@ export function WelcomeFlow() {
               <button
                 type="button"
                 onClick={() => setStage("questions")}
-                className="btn-accent rounded-full px-7 py-3 text-[15px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3fcf8e]/50"
+                className="btn-primary px-8 py-3.5 text-[17px]"
               >
-                Continue →
+                Get started
               </button>
             </motion.div>
           </motion.div>
@@ -117,32 +114,27 @@ export function WelcomeFlow() {
             className="relative z-10 w-full max-w-[420px]"
           >
             <div className="mb-5 text-center">
-              <span className="inline-block rounded-full bg-[#3fcf8e]/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#3fcf8e]">
-                3 Quick Questions
-              </span>
-              <h2 className="mt-3 text-[26px] font-bold tracking-tight text-white sm:text-[28px]">
+              <span className="eyebrow">Three quick questions</span>
+              <h2 className="title-1 mt-2">
                 Set up your seller shop
               </h2>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#8b9199]">
-                Then continue on WhatsApp to add products and go live.
-              </p>
             </div>
 
-            <div className="rounded-[24px] border border-white/12 bg-[#0e1012] p-6 sm:p-7">
+            <div className="card p-6 sm:p-7">
               <div className="mb-4 flex justify-end">
                 <button
                   type="button"
                   onClick={fillSample}
-                  className="text-[12px] font-semibold text-[#e0b45a] underline underline-offset-4 hover:brightness-110"
+                  className="text-[13px] font-medium text-accent-ink hover:underline"
                 >
-                  Fill sample
+                  Fill with sample
                 </button>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="q-shop-name" className="mb-1.5 block text-[12.5px] font-semibold text-[#dfe7e2]">
-                    1. Shop name
+                  <label htmlFor="q-shop-name" className="mb-1.5 block text-[13px] font-medium text-ink-2">
+                    Shop name
                   </label>
                   <input
                     id="q-shop-name"
@@ -154,8 +146,8 @@ export function WelcomeFlow() {
                 </div>
 
                 <div>
-                  <label htmlFor="q-town" className="mb-1.5 block text-[12.5px] font-semibold text-[#dfe7e2]">
-                    2. Town or city
+                  <label htmlFor="q-town" className="mb-1.5 block text-[13px] font-medium text-ink-2">
+                    Town or city
                   </label>
                   <input
                     id="q-town"
@@ -170,11 +162,8 @@ export function WelcomeFlow() {
                         key={t}
                         type="button"
                         onClick={() => setTown(t)}
-                        className={`rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3fcf8e]/35 ${
-                          town === t
-                            ? "border-[#3fcf8e] bg-[#3fcf8e]/15 text-[#3fcf8e]"
-                            : "border-white/12 bg-white/[0.03] text-[#8b9199] hover:text-white"
-                        }`}
+                        data-active={town === t}
+                        className="chip !px-3 !py-1 !text-[12.5px]"
                       >
                         {t}
                       </button>
@@ -183,8 +172,8 @@ export function WelcomeFlow() {
                 </div>
 
                 <div>
-                  <label htmlFor="q-momo" className="mb-1.5 block text-[12.5px] font-semibold text-[#dfe7e2]">
-                    3. Mobile Money (MTN MoMo) number
+                  <label htmlFor="q-momo" className="mb-1.5 block text-[13px] font-medium text-ink-2">
+                    MTN MoMo number
                   </label>
                   <input
                     id="q-momo"
@@ -198,7 +187,7 @@ export function WelcomeFlow() {
                 </div>
 
                 {err && (
-                  <div role="alert" className="rounded-xl border border-[#f08a73]/30 bg-[#f08a73]/10 px-3.5 py-2.5 text-[12.5px] text-[#f08a73]">
+                  <div role="alert" className="rounded-[12px] bg-negative-soft px-3.5 py-2.5 text-[13px] text-negative">
                     {err}
                   </div>
                 )}
@@ -206,22 +195,22 @@ export function WelcomeFlow() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="btn-accent mt-1 w-full rounded-full py-3 text-[15px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3fcf8e]/50"
+                  className="btn-primary mt-2 w-full py-3.5"
                 >
-                  {busy ? "Opening WhatsApp…" : "Continue to WhatsApp →"}
+                  {busy ? "Opening WhatsApp…" : "Continue on WhatsApp"}
                 </button>
               </form>
 
-              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-[12.5px] text-[#8b9199]">
+              <div className="mt-5 flex items-center justify-between border-t border-line pt-4 text-[13px] text-muted">
                 <button
                   type="button"
                   onClick={() => setStage("intro")}
-                  className="hover:text-white"
+                  className="font-medium text-accent-ink hover:underline"
                 >
-                  ← Back
+                  Back
                 </button>
-                <Link href="/demo" className="font-medium text-[#dfe7e2] underline decoration-white/25 underline-offset-4 hover:decoration-[#3fcf8e]">
-                  Existing wallet →
+                <Link href="/demo" className="font-medium text-accent-ink hover:underline">
+                  Open existing wallet
                 </Link>
               </div>
             </div>

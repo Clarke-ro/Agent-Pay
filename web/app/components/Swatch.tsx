@@ -1,9 +1,9 @@
 // Product visual without stock or generated imagery: a woven kente pattern drawn with CSS
 // gradients. Real seller photos replace this when they arrive from WhatsApp.
 const PALETTES = [
-  ["#c39a3d", "#0e5a3a", "#9b3b25", "#141414"],
-  ["#d4ae4f", "#141414", "#0e5a3a", "#b0442a"],
-  ["#0e5a3a", "#c39a3d", "#141414", "#9b3b25"],
+  ["#c39a3d", "#c44a08", "#9b3b25", "#141414"],
+  ["#d4ae4f", "#141414", "#c44a08", "#b0442a"],
+  ["#c44a08", "#c39a3d", "#141414", "#9b3b25"],
 ];
 function hash(s: string) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 

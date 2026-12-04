@@ -4,7 +4,7 @@ import { WalletShell } from "../components/WalletShell";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div data-landing className="min-h-[calc(100dvh-3.5rem)] bg-[#f5f4f0]" />}>
+    <Suspense fallback={<div data-landing className="min-h-[calc(100dvh-3.5rem)] bg-paper" />}>
       <WalletAppProvider>
         <WalletShell>{children}</WalletShell>
       </WalletAppProvider>

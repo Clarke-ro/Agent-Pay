@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ghs } from "../lib/api";
+import { ghs, usd } from "../lib/api";
 import { useWalletApp } from "./WalletContext";
-import { BagIcon, BellIcon, ChatIcon, SparkleIcon, TrophyIcon, TxStatusIcon } from "./WalletIcons";
+import { ChevronIcon } from "./WalletIcons";
+import { CountUp, Fit, Rise } from "./Motion";
+import { StatusPill } from "./StatusPill";
 
 type OrderItem = {
   id: string;
@@ -20,26 +22,8 @@ type OrderItem = {
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-const statusLabel: Record<string, string> = {
-  created: "Awaiting payment",
-  paid: "In escrow",
-  shipped: "Shipped",
-  released: "Released",
-  payout_pending: "Paying out",
-  paid_out: "Paid out",
-  refunded: "Refunded",
-};
-
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("") || "AP";
-
 export function WalletHome() {
-  const { sellerId, activeSeller, orders, credit, incomingCount, clearSellerNotice } = useWalletApp();
+  const { sellerId, orders, credit, incomingCount, clearSellerNotice } = useWalletApp();
 
   const [showAll, setShowAll] = useState(false);
   const [filter, setFilter] = useState<"all" | "escrow" | "settled" | "refunded">("all");
@@ -80,243 +64,133 @@ export function WalletHome() {
   const displaySettledUsdc = hasOnchainFallback ? onchainVol : stats.settledUsdc;
   const displaySettledGhs = hasOnchainFallback ? Math.round(onchainVol * 12.5) : stats.settledGhs;
 
-  const cards = [
-    { href: "/shop", tag: "Agent", title: "AI Agent Shop", sub: "Chat & pay USDC", bg: "bg-[#ffedd5] text-[#c2410c]", icon: <SparkleIcon /> },
-    { href: "/onboard", tag: "Chat", title: "WhatsApp", sub: "Onboard & alerts", bg: "bg-[#d9fdd3] text-[#0b5c4f]", icon: <ChatIcon /> },
-    { href: `/sellers/${sellerId}`, tag: "Store", title: "Store Catalog", sub: "Products & prices", bg: "bg-[#ccfbf1] text-[#0f766e]", icon: <BagIcon /> },
-    { href: `/passport/${sellerId}`, tag: "Credit", title: "Credit Passport", sub: "Score & MoMo alerts", bg: "bg-[#ede9fe] text-[#5b21b6]", icon: <TrophyIcon /> },
-  ];
-
   const filters: ("all" | "escrow" | "settled" | "refunded")[] = stats.hasRefunded
     ? ["all", "escrow", "settled", "refunded"]
     : ["all", "escrow", "settled"];
+  const filterLabel = { all: "All", escrow: "In escrow", settled: "Settled", refunded: "Refunded" } as const;
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-      {/* Left Column: Balance Card + Metrics + Quick Cards */}
-      <div className="space-y-4 lg:col-span-7">
-        {/* Flat Orange Seller Wallet Hero Card */}
-        <section className="relative overflow-hidden rounded-[24px] border border-black/10 bg-gradient-to-br from-[#ff862e] via-[#f47019] to-[#e95d0c] p-5">
-          <svg className="pointer-events-none absolute -right-5 top-14 h-36 w-36 opacity-10" viewBox="0 0 160 160" fill="none" aria-hidden>
-            <ellipse cx="75" cy="58" rx="44" ry="20" stroke="#111" strokeWidth="6" />
-            <path d="M31 58v20c0 11 20 20 44 20s44-9 44-20V58" stroke="#111" strokeWidth="6" />
-            <circle cx="118" cy="112" r="32" stroke="#111" strokeWidth="6" />
-          </svg>
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-6 [&>*]:min-w-0">
+      <div className="min-w-0 space-y-5 lg:col-span-7 lg:space-y-6">
+        {/* Balance: the one orange surface in the app */}
+        <Rise>
+          <section className="min-w-0 rounded-[24px] bg-gradient-to-br from-[#ff862e] via-[#f4741c] to-[#e95d0c] p-6 text-[#1d1d1f] shadow-[var(--shadow-raised)] sm:p-7">
+            <div className="text-[13px] font-medium text-[#1d1d1f]/70">Settled earnings</div>
+            <Fit max={48} min={20} className="mt-2 font-display font-semibold tracking-[-0.03em] num">
+              GH₵ <CountUp value={Math.round(displaySettledGhs)} />
+            </Fit>
+            <Fit max={15} min={11} className="mt-1.5 font-medium text-[#1d1d1f]/75 num">
+              {usd(displaySettledUsdc)} USDC
+            </Fit>
 
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#fde68a] text-[14px] font-extrabold text-[#111]">
-                {initialsOf(activeSeller.name)}
+            <div className="mt-6 grid min-w-0 grid-cols-2 gap-2">
+              <div className="min-w-0 rounded-[16px] bg-white/90 p-4">
+                <div className="text-[12px] text-muted">Settled, USDC</div>
+                <Fit max={19} min={11} className="mt-1 font-semibold num">+{usd(displaySettledUsdc)}</Fit>
               </div>
-              <div className="min-w-0">
-                <div className="text-[12px] font-medium text-[#111]/75">Seller wallet</div>
-                <div className="truncate text-[16px] font-bold leading-tight text-[#111]">{activeSeller.name}</div>
-              </div>
-            </div>
-            <Link
-              href="/incoming"
-              onClick={() => clearSellerNotice()}
-              aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
-              title="Incoming Agent Orders"
-              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/90 text-[#111] transition hover:bg-white"
-            >
-              <BellIcon />
-              {incomingCount > 0 && (
-                <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#111] px-1 text-[10px] font-extrabold leading-none text-white">
-                  {incomingCount > 9 ? "9+" : incomingCount}
-                </span>
-              )}
-            </Link>
-          </div>
-
-          {incomingCount > 0 && (
-            <Link
-              href="/incoming"
-              onClick={() => clearSellerNotice()}
-              className="relative mt-4 flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-3.5 py-2.5 text-[12.5px] font-bold text-[#111] transition hover:bg-[#ffedd5]"
-            >
-              <span>
-                {incomingCount} new AI agent order{incomingCount === 1 ? "" : "s"} awaiting shipment
-              </span>
-              <span className="shrink-0 text-[#e95d0c]">Review &amp; Ship →</span>
-            </Link>
-          )}
-
-          <div className="relative mt-5">
-            <div className="text-[13px] font-semibold text-[#111]/80">Total Settled Earnings</div>
-            <div className="mt-1 text-[36px] font-extrabold leading-none tracking-tight text-[#111] sm:text-[40px]">
-              {ghs(displaySettledGhs)}
-            </div>
-            <div className="mt-1.5 text-[12.5px] font-semibold text-[#111]/75">
-              {displaySettledUsdc.toFixed(2)} USDC settled · {activeSeller.town}, Ghana
-            </div>
-          </div>
-
-          <div className="relative mt-5 grid grid-cols-2 divide-x divide-[#111]/10 rounded-2xl bg-white p-3.5">
-            <div className="pr-3">
-              <div className="text-[11.5px] font-semibold text-[#57534e]">Settled Income</div>
-              <div className="mt-1 text-[16px] font-extrabold text-[#0f766e] sm:text-[17px]">
-                +{displaySettledUsdc.toFixed(2)} USDC
+              <div className="min-w-0 rounded-[16px] bg-white/90 p-4">
+                <div className="text-[12px] text-muted">In escrow, USDC</div>
+                <Fit max={19} min={11} className="mt-1 font-semibold num">{usd(stats.escrowUsdc)}</Fit>
               </div>
             </div>
-            <div className="pl-4">
-              <div className="text-[11.5px] font-semibold text-[#57534e]">Locked in Escrow</div>
-              <div className="mt-1 text-[16px] font-extrabold text-[#111] sm:text-[17px]">
-                {stats.escrowUsdc.toFixed(2)} USDC
-              </div>
-            </div>
-          </div>
-        </section>
 
-        {/* 3 Flat Metric Cards */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-          <Link
-            href={`/passport/${sellerId}`}
-            className="flex flex-col justify-between rounded-2xl border border-black/10 bg-[#ff9843] p-3.5 text-left transition hover:brightness-95"
-          >
-            <div className="flex justify-end">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/35 text-[#111]"><BagIcon /></span>
-            </div>
-            <div className="mt-2">
-              <div className="text-[22px] font-extrabold leading-none">{credit?.ordersCompleted ?? 0}</div>
-              <div className="mt-1 whitespace-nowrap text-[10.5px] font-bold text-[#111]/85 sm:text-[11.5px]">Verified Orders</div>
-            </div>
-          </Link>
-
-          <Link
-            href={`/passport/${sellerId}`}
-            className="flex flex-col justify-between rounded-2xl border border-black/10 bg-[#d8b4fe] p-3.5 text-left transition hover:brightness-95"
-          >
-            <div className="flex justify-end">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/40 text-[#111]"><TrophyIcon /></span>
-            </div>
-            <div className="mt-2">
-              <div className="text-[22px] font-extrabold leading-none">{credit?.score ?? 300}</div>
-              <div className="mt-1 whitespace-nowrap text-[10.5px] font-bold text-[#111]/85 sm:text-[11.5px]">Credit Score</div>
-            </div>
-          </Link>
-
-          <Link
-            href={`/passport/${sellerId}`}
-            className="flex flex-col justify-between rounded-2xl border border-black/10 bg-[#5eead4] p-3.5 text-left transition hover:brightness-95"
-          >
-            <div className="flex justify-end">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/40 text-[#111]"><SparkleIcon /></span>
-            </div>
-            <div className="mt-2">
-              <div className="text-[22px] font-extrabold leading-none">{credit?.creditLimitUsdc ?? 0}</div>
-              <div className="mt-1 whitespace-nowrap text-[10.5px] font-bold text-[#111]/85 sm:text-[11.5px]">USDC Credit</div>
-            </div>
-          </Link>
-        </div>
-
-        {/* 2x2 Flat Action Cards */}
-        <div className="grid grid-cols-2 gap-3">
-          {cards.map((c) => (
-            <Link
-              key={c.title}
-              href={c.href}
-              className="flex flex-col rounded-2xl border border-[#111]/12 bg-white p-3.5 text-left transition hover:border-[#111]/35 hover:bg-white/90"
-            >
-              <div className="flex items-center justify-between">
-                <span className={`grid h-9 w-9 place-items-center rounded-xl ${c.bg}`}>{c.icon}</span>
-                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#57534e]">{c.tag}</span>
-              </div>
-              <div className="mt-2.5 text-[14.5px] font-extrabold leading-snug">{c.title}</div>
-              <div className="mt-0.5 text-[12px] text-[#57534e]">{c.sub}</div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Right Column: Flat Transactions Feed */}
-      <section className="pt-1 lg:col-span-5 lg:rounded-[24px] lg:border lg:border-[#111]/12 lg:bg-white lg:p-5 lg:pt-5">
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <h2 className="text-[18px] font-extrabold tracking-tight">Transactions</h2>
-          {filteredOrders.length > 5 && (
-            <button
-              type="button"
-              onClick={() => setShowAll((v) => !v)}
-              className="text-[12.5px] font-semibold text-[#57534e] underline underline-offset-4 hover:text-[#111]"
-            >
-              {showAll ? "Less" : "Full list"}
-            </button>
-          )}
-        </div>
-
-        {(orders?.length ?? 0) > 0 && (
-          <div className="mb-3 flex gap-1.5">
-            {filters.map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setFilter(k)}
-                className={`rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold capitalize transition ${
-                  filter === k ? "border-[#111] bg-[#111] text-white" : "border-[#111]/15 bg-white text-[#57534e] hover:border-[#111]/35 lg:bg-[#f5f4f0]"
-                }`}
+            {incomingCount > 0 && (
+              <Link
+                href="/incoming"
+                onClick={() => clearSellerNotice()}
+                className="mt-3 flex items-center justify-between gap-3 rounded-[14px] bg-[#1d1d1f] px-4 py-3 text-[14px] font-medium text-white transition-opacity hover:opacity-90"
               >
-                {k}
-              </button>
+                <span>{incomingCount} to ship</span>
+                <span className="flex shrink-0 items-center"><ChevronIcon /></span>
+              </Link>
+            )}
+          </section>
+        </Rise>
+
+        {/* Credit metrics */}
+        <Rise delay={0.05}>
+          <div className="grid grid-cols-3 gap-3 [&>*]:min-w-0">
+            {[
+              { label: "Orders", value: Number(credit?.ordersCompleted ?? 0) },
+              { label: "Score", value: Number(credit?.score ?? 300) },
+              { label: "Limit", value: Number(credit?.creditLimitUsdc ?? 0) },
+            ].map((m) => (
+              <Link key={m.label} href={`/passport/${sellerId}`} className="card-interactive min-w-0 p-4">
+                <Fit max={28} min={14} className="font-display font-semibold tracking-[-0.02em] num">
+                  <CountUp value={m.value} />
+                </Fit>
+                <div className="mt-2 text-[12px] leading-tight text-muted">{m.label}</div>
+              </Link>
             ))}
           </div>
-        )}
+        </Rise>
 
-        {visibleOrders.length === 0 ? (
-          <div className="rounded-2xl border border-[#111]/12 bg-white p-5 text-center lg:bg-[#f5f4f0]/60">
-            <p className="text-[14px] font-bold">
-              {onchainOrders > 0 ? `${onchainOrders} verified releases on-chain` : "No matching transactions"}
-            </p>
-            <p className="mt-1 text-[12.5px] text-[#57534e]">
-              {onchainOrders > 0
-                ? `${onchainVol.toFixed(2)} USDC settled on Stellar. Place a new order in AI Agent Shop to track it live here.`
-                : "Switch to Agent to chat and place the first order."}
-            </p>
-            <Link
-              href="/shop"
-              className="mt-3 inline-block rounded-full bg-[#f4741c] px-4 py-1.5 text-[13px] font-bold text-[#111]"
-            >
-              Open AI Agent Shop
-            </Link>
+        {/* The only destination not in the nav */}
+        <Rise delay={0.1}>
+          <Link href="/onboard" className="card-interactive flex items-center justify-between gap-3 px-5 py-4 text-[15px] font-medium">
+            WhatsApp
+            <span className="shrink-0 text-faint"><ChevronIcon /></span>
+          </Link>
+        </Rise>
+      </div>
+
+      {/* Transactions */}
+      <Rise delay={0.08} className="lg:col-span-5">
+        <section className="card p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="title-3">Transactions</h2>
+            {filteredOrders.length > 5 && (
+              <button type="button" onClick={() => setShowAll((v) => !v)} className="text-[13px] font-medium text-accent-ink hover:underline">
+                {showAll ? "Show less" : "Show all"}
+              </button>
+            )}
           </div>
-        ) : (
-          <ul className="space-y-2">
-            {visibleOrders.map((o) => {
-              const settled = ["released", "payout_pending", "paid_out"].includes(o.status);
-              const refunded = o.status === "refunded";
-              const iconBg = refunded ? "bg-[#ffe4e6] text-[#be123c]" : settled ? "bg-[#ccfbf1] text-[#0f766e]" : "bg-[#fef3c7] text-[#b45309]";
-              const sign = settled ? "+" : refunded ? "−" : "";
-              const primaryAmt = `${sign}${ghs(o.amountGhs)}`;
 
-              return (
-                <li key={o.id}>
-                  <Link
-                    href={`/orders/${o.id}`}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-[#111]/12 bg-white p-3 text-left transition hover:border-[#111]/30 lg:bg-[#f5f4f0]/65"
-                  >
-                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${iconBg}`}>
-                      <TxStatusIcon status={o.status} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[14px] font-bold text-[#111]">{o.product?.name ?? o.id}</div>
-                      <div className="mt-0.5 text-[11.5px] text-[#57534e]">
-                        {fmtDate(o.createdAt)} · <span className="font-semibold text-[#111]/80">{statusLabel[o.status] ?? o.status}</span>
+          {(orders?.length ?? 0) > 0 && (
+            <div className="seg mb-4 max-w-full overflow-x-auto [scrollbar-width:none]">
+              {filters.map((k) => (
+                <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className="seg-item !px-3 !text-[12.5px]">
+                  {filterLabel[k]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {visibleOrders.length === 0 ? (
+            <div className="well p-5 text-center">
+              <p className="text-[15px] font-medium">{onchainOrders > 0 ? `${onchainOrders} releases on-chain` : "No transactions yet"}</p>
+              <Link href="/shop" className="btn-primary btn-sm mt-4">Open shopping agent</Link>
+            </div>
+          ) : (
+            <ul className="-mx-2 space-y-0.5">
+              {visibleOrders.map((o) => {
+                const settled = ["released", "payout_pending", "paid_out"].includes(o.status);
+                const refunded = o.status === "refunded";
+                const sign = settled ? "+" : refunded ? "−" : "";
+                return (
+                  <li key={o.id}>
+                    <Link href={`/orders/${o.id}`} className="row-link">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[14.5px] font-medium">{o.product?.name ?? o.id}</div>
+                        <div className="mt-1 flex items-center gap-2 text-[12px] text-muted">
+                          <StatusPill status={o.status} />
+                          <span className="truncate">{fmtDate(o.createdAt)}</span>
+                        </div>
                       </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <div className={`text-[14px] font-extrabold tabular-nums ${refunded ? "text-[#b91c1c]" : settled ? "text-[#0f766e]" : "text-[#111]"}`}>
-                        {primaryAmt}
+                      <div className="shrink-0 text-right">
+                        <div className={`num text-[14.5px] font-semibold ${refunded ? "text-negative" : settled ? "text-accent-ink" : "text-ink"}`}>
+                          {sign}{ghs(o.amountGhs)}
+                        </div>
+                        <div className="num mt-0.5 text-[12px] text-muted">{usd(o.amountUsdc)} USDC</div>
                       </div>
-                      <div className="text-[11px] font-semibold tabular-nums text-[#57534e]">
-                        {Number(o.amountUsdc).toFixed(2)} USDC
-                      </div>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </Rise>
     </div>
   );
 }

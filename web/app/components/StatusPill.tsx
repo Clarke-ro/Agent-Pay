@@ -1,24 +1,44 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 
-const tone: Record<string, string> = {
-  created: "border border-[#111]/12 bg-soft text-muted",
-  paid: "border border-[#f59e0b]/30 bg-[#fef3c7] text-[#92400e]",
-  shipped: "border border-[#8b5cf6]/30 bg-[#ede9fe] text-[#5b21b6]",
-  released: "border border-[#14b8a6]/30 bg-[#ccfbf1] text-[#0f766e]",
-  payout_pending: "border border-[#f97316]/30 bg-[#ffedd5] text-[#9a3412]",
-  paid_out: "border border-[#14b8a6]/35 bg-[#5eead4] text-[#111]",
-  refunded: "border border-[#f43f5e]/30 bg-[#ffe4e6] text-[#9f1239]",
+/** One status vocabulary for every escrow order, everywhere in the app. */
+export const STATUS_LABEL: Record<string, string> = {
+  created: "Awaiting payment",
+  paid: "In escrow",
+  shipped: "Shipped",
+  released: "Released",
+  payout_pending: "Paying out",
+  paid_out: "Paid out",
+  refunded: "Refunded",
 };
-const label: Record<string, string> = { created: "Awaiting payment", paid: "In escrow", shipped: "Shipped", released: "Released", payout_pending: "Paying out", paid_out: "Paid out", refunded: "Refunded" };
 
-export function StatusPill({ status }: { status: string }) {
+const TONE: Record<string, string> = {
+  created: "bg-soft text-muted",
+  paid: "bg-accent-soft text-accent-ink",
+  shipped: "bg-accent-soft text-accent-ink",
+  released: "bg-soft text-ink-2",
+  payout_pending: "bg-accent-soft text-accent-ink",
+  paid_out: "bg-ink text-white",
+  refunded: "bg-negative-soft text-negative",
+};
+
+export function statusTone(status: string) {
+  return TONE[status] ?? "bg-soft text-muted";
+}
+
+export function StatusPill({ status, label }: { status: string; label?: string }) {
   return (
     <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span key={status} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${tone[status] ?? "bg-soft"}`}>
+      <motion.span
+        key={status}
+        initial={{ opacity: 0, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+        className={`pill ${statusTone(status)}`}
+      >
         <span className={`h-1.5 w-1.5 rounded-full bg-current ${status === "payout_pending" ? "animate-pulse" : ""}`} />
-        {label[status] ?? status}
+        {label ?? STATUS_LABEL[status] ?? status}
       </motion.span>
     </AnimatePresence>
   );

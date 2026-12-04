@@ -38,3 +38,5 @@ export function parseBuyerPrompt(prompt: string): { query: string; maxUsdc?: num
   if (words.includes("kente")) return { query: "kente", maxUsdc };
   return { query: words[0] ?? "kente", maxUsdc };
 }
+
+export const usd = (n: number | string) => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

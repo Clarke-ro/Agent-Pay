@@ -1,7 +1,4 @@
-import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/inter";
-import "@fontsource/instrument-serif/400.css";
-import "@fontsource/instrument-serif/400-italic.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { Footer } from "./components/Footer";
@@ -9,7 +6,7 @@ import { Nav } from "./components/Nav";
 import { Providers } from "./components/Providers";
 
 export const metadata: Metadata = {
-  title: "AgentPay · agent-ready sellers on Stellar",
+  title: "AgentPay: everyday sellers, payable by AI agents",
   description: "WhatsApp sellers, payable by AI agents in USDC on Stellar, paid out to mobile money, with an on-chain credit record.",
 };
 export const viewport: Viewport = {
@@ -19,7 +16,7 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#08090a",
+  themeColor: "#f5f5f7",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

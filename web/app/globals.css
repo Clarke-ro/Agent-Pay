@@ -1,111 +1,143 @@
 @import "tailwindcss";
 
 /*
- * AgentPay theme: dark canvas, one green accent for confirmed money, gold for
- * money in motion. One family (Archivo); headlines use its wide cut, like the
- * hand-painted signs on market shops.
+ * AgentPay design system
+ * ----------------------
+ * One light theme for every page. Neutral greys carry the structure, a single
+ * orange accent carries the brand and "money confirmed" moments, and three
+ * quiet semantic tones (info, warning, negative) are reserved for status.
+ *
+ * Tokens: colour, type, radius, shadow, motion. Components below are built
+ * only from these tokens; pages should not invent one-off colours.
  */
 @theme {
-  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* Type: system stack first (SF Pro on Apple devices), Inter as the fallback. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 
-  /* Dark canvas (the original AgentPay look): hairlines, one green accent, one warm gold. */
-  --color-paper: #08090a;        /* page */
-  --color-surface: #0e1012;      /* cards */
-  --color-soft: #15181b;         /* wells, inputs */
-  --color-ink: #f4f5f4;          /* text */
-  --color-muted: #8b9199;        /* secondary text */
-  --color-line: rgba(255, 255, 255, 0.09);
-  --color-line-strong: rgba(255, 255, 255, 0.18);
-  --color-forest: #0b1511;       /* tinted bands: demo header, nav */
-  --color-forest-2: #10201a;
-  --color-bone-on-forest: #dfe7e2;
-  --color-accent: #3fcf8e;       /* done, confirmed */
-  --color-accent-deep: #0e5a3a;
-  --color-accent-soft: rgba(63, 207, 142, 0.12);
-  --color-gold: #e0b45a;         /* in progress, money moving */
-  --color-gold-deep: #e0b45a;
-  --color-clay: #f08a73;         /* refunds, errors */
-  --color-lightpaper: #f6f5f1;   /* light contrast band on marketing page */
-  --color-wa-bg: #efeae2;
-  --color-wa-out: #d9fdd3;
-  --color-wa-head: #0b5c4f;
-  --color-momo: #ffcb05;
-}
+  /* Neutrals */
+  --color-paper: #f5f5f7;        /* page background */
+  --color-surface: #ffffff;      /* cards */
+  --color-soft: #f2f2f5;         /* wells, inputs, inactive chips */
+  --color-ink: #1d1d1f;          /* primary text */
+  --color-ink-2: #424245;        /* secondary text on emphasis */
+  --color-muted: #6e6e73;        /* secondary text */
+  --color-faint: #a1a1a6;        /* tertiary, placeholders */
+  --color-line: rgba(0, 0, 0, 0.08);
+  --color-line-strong: rgba(0, 0, 0, 0.14);
 
-html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; background: var(--color-paper); overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
-body { background: var(--color-paper); color: var(--color-ink); font-variant-numeric: tabular-nums; overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
-::selection { background: var(--color-accent); color: #04130b; }
-:focus-visible { outline: 2px solid var(--color-gold-deep); outline-offset: 2px; border-radius: 6px; }
-input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+  /* Brand: one orange, taken from the wallet card.
+     accent       fills, rings, indicators (#f4741c)
+     accent-ink   text, links and button fills that carry white text (#c44a08, 4.8:1 on white) */
+  --color-accent: #f4741c;
+  --color-accent-hover: #ff862e;
+  --color-accent-ink: #c44a08;
+  --color-accent-ink-hover: #a83d06;
+  --color-accent-deep: #c44a08;
+  --color-accent-soft: rgba(244, 116, 28, 0.10);
+  --color-on-accent: #ffffff;
 
-/* Wide headline cut for /demo and inner pages. */
-@utility headline { font-stretch: 125%; font-weight: 750; letter-spacing: -0.012em; line-height: 1; }
-@utility display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; }
-@utility eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.2em] text-muted; }
-@utility panel { @apply rounded-xl border border-line bg-surface; }
-@utility glass { @apply rounded-xl border border-line bg-surface; }
-@utility btn { @apply relative inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[15px] font-semibold transition-[background,color,border-color,transform] duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45; }
-@utility btn-primary { @apply btn bg-ink text-paper hover:bg-white; }
-@utility btn-accent { @apply btn bg-accent text-[#04130b] hover:brightness-110; }
-@utility btn-quiet { @apply btn border border-line-strong bg-white/[0.03] text-ink hover:bg-white/[0.08]; }
-@utility btn-on-forest { @apply btn border border-white/20 text-ink hover:bg-white/[0.08]; }
-@utility mono { @apply font-mono text-[12.5px] break-all; }
-@utility link { @apply underline decoration-white/25 decoration-1 underline-offset-4 transition-colors hover:decoration-accent; }
-@utility fade-bottom { mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+  /* Status tones stay inside the orange family plus a subtle red; no second hue. */
+  --color-info: #c44a08;
+  --color-info-soft: rgba(244, 116, 28, 0.10);
+  --color-warning: #c44a08;
+  --color-warning-soft: rgba(244, 116, 28, 0.10);
+  --color-negative: #c9271c;
+  --color-negative-soft: rgba(201, 39, 28, 0.07);
 
-/* Scoped original styling for the marketing page (/). */
-.marketing { font-family: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-feature-settings: "cv11", "ss03"; }
-.marketing .headline { font-stretch: normal; font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; }
-.marketing .panel { border-radius: 1rem; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 30px 60px -30px rgba(0,0,0,.8); }
-.marketing .btn { border-radius: 9999px; padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 500; }
-.marketing .btn-primary { box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 10px 40px -10px rgba(255,255,255,.35); }
-.marketing .btn-accent { box-shadow: 0 10px 40px -10px rgba(63,207,142,.65); }
-
-/* Scoped flat clean card theme for the Wallet app shell (all non-marketing pages). */
-.wallet-theme {
-  --color-paper: #f5f4f0;
-  --color-surface: #ffffff;
-  --color-soft: #f5f4f0;
-  --color-ink: #111111;
-  --color-muted: #57534e;
-  --color-line: rgba(17, 17, 17, 0.10);
-  --color-line-strong: rgba(17, 17, 17, 0.18);
-  --color-forest: #f4741c;
-  --color-forest-2: #e95d0c;
-  --color-bone-on-forest: #111111;
-  --color-accent: #14b8a6;
-  --color-accent-deep: #0f766e;
-  --color-accent-soft: rgba(20, 184, 166, 0.14);
   --color-gold: #f4741c;
-  --color-gold-deep: #e95d0c;
-  --color-clay: #dc2626;
-  color: #111111;
+  --color-gold-deep: #c44a08;
+  --color-clay: #c9271c;
+  --color-forest: #1d1d1f;
+  --color-lightpaper: #ffffff;
+
+  /* Simulated third-party surfaces (WhatsApp, MTN MoMo) keep their own look. */
+  --color-wa-bg: #efeae2;
+  --color-wa-out: #ffe7d6;
+  --color-wa-head: #c44a08;
+  --color-momo: #ffcb05;
+
+  /* Radius scale */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+
+  /* Elevation: hairline + soft layered shadow. */
+  --shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px -4px rgba(0, 0, 0, 0.06);
+  --shadow-raised: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04), 0 16px 40px -12px rgba(0, 0, 0, 0.14);
+  --shadow-focus: 0 0 0 4px rgba(244, 116, 28, 0.22);
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
 }
-.wallet-theme .headline { font-stretch: normal; font-weight: 800; letter-spacing: -0.025em; line-height: 1.05; color: #111111; }
-.wallet-theme .panel { background: #ffffff; border: 1.5px solid rgba(17, 17, 17, 0.12); border-radius: 1.25rem; box-shadow: none; }
-.wallet-theme .btn { border-radius: 9999px; border: 1.5px solid rgba(17, 17, 17, 0.16); font-weight: 700; transition: background-color 150ms, border-color 150ms, opacity 150ms; box-shadow: none; }
-.wallet-theme .btn-primary { background: #f4741c; border-color: #f4741c; color: #111111; }
-.wallet-theme .btn-primary:hover { background: #ff862e; border-color: #ff862e; }
-.wallet-theme .btn-accent { background: #14b8a6; border-color: #14b8a6; color: #ffffff; }
-.wallet-theme .btn-accent:hover { filter: brightness(1.04); }
-.wallet-theme .btn-quiet { background: #ffffff; color: #111111; border-color: rgba(17, 17, 17, 0.16); }
-.wallet-theme .btn-quiet:hover { background: #f5f4f0; border-color: rgba(17, 17, 17, 0.30); }
-.wallet-theme .btn-on-forest { background: #ffffff; color: #111111; }
-.wallet-theme .link { color: #0f766e; text-decoration-color: rgba(15, 118, 110, 0.45); }
-.wallet-theme .link:hover { text-decoration-color: #0f766e; }
-.wallet-theme .shimmer { background: linear-gradient(90deg, rgba(17,17,17,.04), rgba(17,17,17,.10), rgba(17,17,17,.04)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 
-.typing span { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:9999px; background:#9a9a9a; animation: typing 1.2s infinite ease-in-out; }
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; scroll-behavior: smooth; background: var(--color-paper); overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; letter-spacing: -0.006em; overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
+::selection { background: rgba(244, 116, 28, 0.22); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-accent-ink); outline-offset: 2px; border-radius: 8px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* ---------- Typography ---------- */
+@utility num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+@utility headline { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.028em; line-height: 1.05; }
+@utility display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.028em; }
+@utility title-1 { font-family: var(--font-display); font-size: 28px; line-height: 1.12; font-weight: 600; letter-spacing: -0.024em; }
+@utility title-2 { font-family: var(--font-display); font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.018em; }
+@utility title-3 { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em; }
+@utility eyebrow { @apply text-[12px] font-semibold uppercase tracking-[0.08em] text-muted; }
+@utility caption { @apply text-[12.5px] leading-snug text-muted; }
+@utility mono { @apply font-mono text-[12px] break-all; }
+@utility link { @apply font-medium text-accent-ink underline decoration-accent/40 decoration-1 underline-offset-4 transition-colors hover:decoration-accent-ink; }
+
+/* Wordmark: the only way the AgentPay name is set. */
+@utility wordmark { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.03em; color: var(--color-ink); }
+
+/* ---------- Surfaces ---------- */
+@utility card { @apply rounded-[20px] bg-surface; box-shadow: var(--shadow-card); }
+@utility card-interactive { @apply card transition-[box-shadow,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-px active:translate-y-0 active:scale-[0.995]; &:hover { box-shadow: var(--shadow-raised); } }
+@utility panel { @apply card; }
+@utility glass { @apply card; }
+@utility well { @apply rounded-[14px] bg-soft; }
+@utility row-link { @apply flex items-center gap-3 rounded-[14px] px-3 py-2.5 transition-colors duration-150 hover:bg-soft; }
+@utility frosted { background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+@utility hairline-b { box-shadow: inset 0 -0.5px 0 rgba(0, 0, 0, 0.12); }
+@utility hairline-t { box-shadow: inset 0 0.5px 0 rgba(0, 0, 0, 0.12); }
+
+/* ---------- Controls ---------- */
+@utility btn { @apply relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-[15px] font-medium leading-none transition-[background-color,color,box-shadow,transform,opacity] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40; }
+@utility btn-primary { @apply btn bg-accent-ink text-on-accent hover:bg-accent-ink-hover; }
+@utility btn-accent { @apply btn bg-accent-ink text-on-accent hover:bg-accent-ink-hover; }
+@utility btn-dark { @apply btn bg-ink text-white hover:bg-ink-2; }
+@utility btn-quiet { @apply btn bg-soft text-ink hover:bg-[#e8e8ed]; }
+@utility btn-ghost { @apply btn bg-transparent text-accent-ink hover:bg-accent-soft; }
+@utility btn-on-forest { @apply btn-quiet; }
+@utility btn-sm { @apply px-3.5 py-2 text-[13px]; }
+@utility field { @apply w-full appearance-none rounded-[12px] border border-line-strong bg-surface px-4 py-3 text-[16px] text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent-ink lg:text-[15px]; &:focus { box-shadow: var(--shadow-focus); } }
+
+/* Segmented control (filters, tabs). */
+@utility seg { @apply inline-flex shrink-0 rounded-full bg-[#e8e8ed] p-[3px]; }
+@utility seg-item { @apply whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-[background-color,color,box-shadow] duration-150 hover:text-ink; &[aria-pressed="true"], &[aria-selected="true"], &[data-active="true"] { background: #fff; color: var(--color-ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 0.5px rgba(0,0,0,.04); } }
+
+/* Chips (suggested prompts, seller switcher). */
+@utility chip { @apply inline-flex shrink-0 items-center rounded-full bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-[background-color,color,box-shadow] duration-150 hover:text-ink disabled:opacity-40; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.14); &[data-active="true"] { background: var(--color-ink); color: #fff; box-shadow: none; } }
+
+/* Count badge. */
+@utility count { @apply grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent-ink px-1.5 text-[11px] font-semibold leading-none text-on-accent num; }
+
+/* Status pill base (tones set in StatusPill.tsx). */
+@utility pill { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium leading-none; }
+
+/* ---------- Motion helpers ---------- */
+.typing span { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:9999px; background: var(--color-faint); animation: typing 1.2s infinite ease-in-out; }
 .typing span:nth-child(2) { animation-delay: .15s } .typing span:nth-child(3) { animation-delay: .3s }
-@keyframes typing { 0%,60%,100% { transform: translateY(0); opacity:.5 } 30% { transform: translateY(-4px); opacity:1 } }
+@keyframes typing { 0%,60%,100% { transform: translateY(0); opacity:.5 } 30% { transform: translateY(-3px); opacity:1 } }
 
-.grain { background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size: 4px 4px; }
-.grid-bg { background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%); }
-.shimmer { background: linear-gradient(90deg, rgba(255,255,255,.02), rgba(255,255,255,.07), rgba(255,255,255,.02)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+.shimmer { background: linear-gradient(90deg, rgba(0,0,0,.035), rgba(0,0,0,.07), rgba(0,0,0,.035)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
-.text-gradient { background: linear-gradient(180deg, #fff 30%, rgba(255,255,255,.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.beam { background: conic-gradient(from 0deg, transparent 0 70%, rgba(63,207,142,.55) 85%, transparent 100%); animation: spin 6s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg) } }
+.fade-bottom { mask-image: linear-gradient(to bottom, #000 60%, transparent); }

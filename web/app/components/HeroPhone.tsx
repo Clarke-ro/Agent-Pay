@@ -51,7 +51,7 @@ function OutBubble({ children, time }: { children: React.ReactNode; time: string
       className="flex justify-end"
       style={{ transformOrigin: "right bottom" }}
     >
-      <div className="max-w-[78%] rounded-[16px] rounded-tr-[4px] bg-[#d9fdd3] px-3 pb-1.5 pt-2 text-[13.5px] leading-[1.35] text-[#111b21] shadow-[0_1px_0.5px_rgba(11,20,26,.13)]">
+      <div className="max-w-[78%] rounded-[16px] rounded-tr-[4px] bg-[#ffe7d6] px-3 pb-1.5 pt-2 text-[13.5px] leading-[1.35] text-[#111b21] shadow-[0_1px_0.5px_rgba(11,20,26,.13)]">
         {children}
         <div className="mt-1 flex items-center justify-end text-[10px] leading-none text-[#667781]">
           {time}
@@ -70,7 +70,7 @@ function Typing({ side = "in" }: { side?: "in" | "out" }) {
       exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
       className={`flex ${side === "out" ? "justify-end" : "justify-start"}`}
     >
-      <div className={`rounded-[16px] px-3.5 py-2.5 shadow-[0_1px_0.5px_rgba(11,20,26,.13)] ${side === "out" ? "rounded-tr-[4px] bg-[#d9fdd3]" : "rounded-tl-[4px] bg-white"}`}>
+      <div className={`rounded-[16px] px-3.5 py-2.5 shadow-[0_1px_0.5px_rgba(11,20,26,.13)] ${side === "out" ? "rounded-tr-[4px] bg-[#ffe7d6]" : "rounded-tl-[4px] bg-white"}`}>
         <span className="typing inline-flex py-0.5"><span /><span /><span /></span>
       </div>
     </motion.div>
@@ -124,7 +124,6 @@ export function HeroPhone() {
 
   return (
     <div className="relative mx-auto w-full max-w-[380px]">
-      <div className="absolute -inset-10 -z-10 rounded-[4rem] bg-[radial-gradient(ellipse_at_center,rgba(63,207,142,0.28),transparent_68%)] blur-2xl" />
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -7, 0] }}
@@ -139,7 +138,7 @@ export function HeroPhone() {
         <span className="absolute -right-[3px] top-[168px] h-[72px] w-[3px] rounded-r-sm bg-[#2a2a2c]" />
 
         {/* Device chassis */}
-        <div className="rounded-[3rem] bg-gradient-to-b from-[#3a3a3e] via-[#1a1a1c] to-[#0c0c0e] p-[11px] shadow-[0_60px_120px_-30px_rgba(0,0,0,.9),0_0_80px_-20px_rgba(63,207,142,.25),0_0_0_1px_rgba(255,255,255,.14)_inset,0_2px_0_rgba(255,255,255,.22)_inset]">
+        <div className="rounded-[3rem] bg-gradient-to-b from-[#3a3a3e] via-[#1a1a1c] to-[#0c0c0e] p-[11px] shadow-[0_50px_100px_-30px_rgba(0,0,0,.45),0_0_0_1px_rgba(255,255,255,.14)_inset,0_2px_0_rgba(255,255,255,.22)_inset]">
           <div className="relative flex h-[680px] flex-col overflow-hidden rounded-[2.35rem] bg-[#efeae2]">
             {/* Dynamic Island */}
             <div className="pointer-events-none absolute left-1/2 top-[10px] z-30 h-[26px] w-[108px] -translate-x-1/2 rounded-full bg-black shadow-[0_0_0_1px_rgba(255,255,255,.06)_inset]">
@@ -167,7 +166,7 @@ export function HeroPhone() {
             </AnimatePresence>
 
             {/* WhatsApp header */}
-            <div className="flex items-center gap-3 bg-[#0b5c4f] px-4 pb-3 pt-11 text-white">
+            <div className="flex items-center gap-3 bg-[#c44a08] px-4 pb-3 pt-11 text-white">
               <div className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-[11px] font-semibold tracking-wide">AP</div>
               <div className="min-w-0">
                 <div className="truncate text-[14px] font-semibold leading-tight">AgentPay</div>
@@ -176,7 +175,7 @@ export function HeroPhone() {
             </div>
 
             {/* Chat */}
-            <div className="grain relative flex-1 space-y-2 overflow-y-auto px-3 py-3">
+            <div className="relative flex-1 space-y-2 overflow-y-auto px-3 py-3">
               <div className="mx-auto w-fit rounded-md bg-[#ffffffcc] px-2.5 py-1 text-center text-[11px] text-[#54656f] shadow-sm">Today</div>
 
               {has("order") && (
@@ -184,7 +183,7 @@ export function HeroPhone() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={PHOTO} alt="Ewe kente stripes, Ghana. Photograph by ZSM, CC BY-SA 3.0, via Wikimedia Commons." className="mb-0 block h-[148px] w-full object-cover" />
                   <div className="px-3 pt-2.5">
-                    <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-[#0b5c4f]">New order from an AI agent</div>
+                    <div className="text-[12px] font-medium uppercase tracking-[0.08em] text-[#c44a08]">New order from an AI agent</div>
                     <div className="mt-1 text-[14px] font-semibold">Kente cloth, 6 yards</div>
                     <div className="mt-0.5 text-[13px] tabular-nums text-[#54656f]">GH₵ 950 · 76.00 USDC</div>
                     <div className="mt-1.5 text-[12.5px] text-[#54656f]">Deliver to Mum, Adum, Kumasi</div>
@@ -219,7 +218,7 @@ export function HeroPhone() {
                   <div className="px-3 pt-2">
                     <div className="font-medium">Credit passport updated</div>
                     <div className="mt-1 flex items-baseline gap-2">
-                      <span className="text-[22px] font-semibold tabular-nums leading-none text-[#0b5c4f]">+65</span>
+                      <span className="text-[22px] font-semibold tabular-nums leading-none text-[#c44a08]">+65</span>
                       <span className="text-[12.5px] text-[#54656f]">one verified sale on Stellar</span>
                     </div>
                   </div>
@@ -233,7 +232,7 @@ export function HeroPhone() {
             {/* Composer (static — this is a playback, not a form) */}
             <div className="flex items-center gap-2 bg-[#f0f2f5] px-3 py-2.5">
               <div className="flex-1 rounded-full bg-white px-4 py-2 text-[13px] text-[#667781]">Message</div>
-              <div className="rounded-full bg-[#0b5c4f] px-3.5 py-2 text-[11px] font-medium text-white">Send</div>
+              <div className="rounded-full bg-[#c44a08] px-3.5 py-2 text-[11px] font-medium text-white">Send</div>
             </div>
 
             {/* Home indicator */}
@@ -245,7 +244,7 @@ export function HeroPhone() {
       </motion.div>
 
       <div className="mt-5 flex items-center justify-center">
-        <Press onClick={replay} className="btn-quiet text-[13px]">Replay</Press>
+        <Press onClick={replay} className="btn-quiet btn-sm">Replay</Press>
       </div>
     </div>
   );
