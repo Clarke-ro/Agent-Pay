@@ -3,12 +3,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useWalletApp } from "./WalletContext";
-import { BackIcon, BagIcon, ChatIcon, HomeIcon, SparkleIcon, TrophyIcon } from "./WalletIcons";
+import { BackIcon, BagIcon, CartIcon, ChatIcon, HomeIcon, SparkleIcon, TrophyIcon } from "./WalletIcons";
 
 export function WalletShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { sellerId, activeSeller, sellers, setSelectedSeller, backHref } = useWalletApp();
+  const { sellerId, activeSeller, sellers, setSelectedSeller, backHref, incomingCount, shippedBuyerCount } = useWalletApp();
 
   const isHome = pathname === "/demo" || pathname === "/wallet";
   const isWhatsapp = pathname === "/onboard" || pathname.startsWith("/phone/");
@@ -16,6 +16,8 @@ export function WalletShell({ children }: { children: ReactNode }) {
   const isCredit = pathname.startsWith("/passport/");
   const isShop = pathname === "/shop";
   const isOrder = pathname.startsWith("/orders/");
+  const isIncoming = pathname === "/incoming";
+  const isPurchases = pathname === "/purchases";
   const isFullscreenChat = isWhatsapp || isShop;
 
   useEffect(() => {
@@ -29,23 +31,27 @@ export function WalletShell({ children }: { children: ReactNode }) {
 
   const title = isHome
     ? "Wallet"
-    : isShop
-      ? "AI Agent Shop"
-      : isWhatsapp
-        ? "WhatsApp"
-        : isCatalog
-          ? "Store Catalog"
-          : isCredit
-            ? "Credit Passport"
-            : isOrder
-              ? "Order Escrow"
-              : "Wallet";
+    : isIncoming
+      ? "Incoming Orders"
+      : isPurchases
+        ? "My Purchases"
+        : isShop
+          ? "AI Agent Shop"
+          : isWhatsapp
+            ? "WhatsApp"
+            : isCatalog
+              ? "Store Catalog"
+              : isCredit
+                ? "Credit Passport"
+                : isOrder
+                  ? "Order Escrow"
+                  : "Wallet";
 
   const navItems = [
-    { href: "/demo", label: "Wallet", active: isHome, icon: <HomeIcon />, accent: "bg-[#f4741c] text-[#111]" },
-    { href: "/onboard", label: "WhatsApp", active: isWhatsapp, icon: <ChatIcon />, accent: "bg-[#d9fdd3] text-[#0b5c4f]" },
-    { href: `/sellers/${sellerId}`, label: "Store Catalog", active: isCatalog, icon: <BagIcon />, accent: "bg-[#ccfbf1] text-[#0f766e]" },
-    { href: `/passport/${sellerId}`, label: "Credit Passport", active: isCredit, icon: <TrophyIcon />, accent: "bg-[#ede9fe] text-[#5b21b6]" },
+    { href: "/demo", label: "Wallet", active: isHome, icon: <HomeIcon />, accent: "bg-[#f4741c] text-[#111]", badge: 0 },
+    { href: "/onboard", label: "WhatsApp", active: isWhatsapp, icon: <ChatIcon />, accent: "bg-[#d9fdd3] text-[#0b5c4f]", badge: 0 },
+    { href: `/sellers/${sellerId}`, label: "Store Catalog", active: isCatalog || isIncoming, icon: <BagIcon />, accent: "bg-[#ccfbf1] text-[#0f766e]", badge: incomingCount },
+    { href: `/passport/${sellerId}`, label: "Credit Passport", active: isCredit, icon: <TrophyIcon />, accent: "bg-[#ede9fe] text-[#5b21b6]", badge: 0 },
   ];
 
   return (
@@ -68,18 +74,25 @@ export function WalletShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-bold transition ${
+                className={`flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-bold transition ${
                   item.active
                     ? `${item.accent} border border-[#111]/15`
                     : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
                 }`}
               >
-                <span className="shrink-0">{item.icon}</span>
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3">
+                  <span className="shrink-0">{item.icon}</span>
+                  <span>{item.label}</span>
+                </span>
+                {item.badge > 0 && (
+                  <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#e95d0c] px-1.5 text-[10.5px] font-extrabold text-white">
+                    {item.badge > 9 ? "9+" : item.badge}
+                  </span>
+                )}
               </Link>
             ))}
 
-            <div className="pt-2">
+            <div className="space-y-1.5 pt-2">
               <Link
                 href="/shop"
                 className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-[14px] font-extrabold transition ${
@@ -90,6 +103,24 @@ export function WalletShell({ children }: { children: ReactNode }) {
               >
                 <SparkleIcon />
                 <span>AI Agent Shop</span>
+              </Link>
+              <Link
+                href="/purchases"
+                className={`flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-[13.5px] font-bold transition ${
+                  isPurchases || isOrder
+                    ? "bg-[#ccfbf1] text-[#0f766e] border border-[#111]/15"
+                    : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <BagIcon />
+                  <span>My Purchases</span>
+                </span>
+                {shippedBuyerCount > 0 && (
+                  <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#0f766e] px-1.5 text-[10.5px] font-extrabold text-white">
+                    {shippedBuyerCount > 9 ? "9+" : shippedBuyerCount}
+                  </span>
+                )}
               </Link>
             </div>
           </nav>
@@ -191,6 +222,23 @@ export function WalletShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
             )}
+
+            {/* Incoming Agent Orders Cart button shown on Store Catalog */}
+            {isCatalog && (
+              <Link
+                href="/incoming"
+                aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
+                title="Incoming Orders"
+                className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#111]/15 bg-white text-[#111] transition hover:bg-[#ffedd5]"
+              >
+                <CartIcon />
+                {incomingCount > 0 && (
+                  <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#e95d0c] px-1 text-[10px] font-extrabold leading-none text-white">
+                    {incomingCount > 9 ? "9+" : incomingCount}
+                  </span>
+                )}
+              </Link>
+            )}
           </header>
         )}
 
@@ -240,6 +288,23 @@ export function WalletShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
             )}
+
+            {isCatalog && (
+              <Link
+                href="/incoming"
+                aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
+                title="Incoming Orders"
+                className="relative inline-flex shrink-0 items-center gap-2 rounded-full border border-[#111]/15 bg-white px-3.5 py-2 text-[12.5px] font-bold text-[#111] transition hover:bg-[#ffedd5]"
+              >
+                <CartIcon />
+                <span>Incoming</span>
+                {incomingCount > 0 && (
+                  <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-[#e95d0c] px-1.5 text-[10.5px] font-extrabold leading-none text-white">
+                    {incomingCount > 9 ? "9+" : incomingCount}
+                  </span>
+                )}
+              </Link>
+            )}
           </header>
         )}
 
@@ -273,11 +338,16 @@ export function WalletShell({ children }: { children: ReactNode }) {
               href={`/sellers/${sellerId}`}
               aria-label="Store Catalog"
               title="Store Catalog"
-              className={`grid h-9 w-9 place-items-center rounded-full transition ${
-                isCatalog ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
+              className={`relative grid h-9 w-9 place-items-center rounded-full transition ${
+                isCatalog || isIncoming ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#57534e] hover:bg-[#f5f4f0] hover:text-[#111]"
               }`}
             >
               <BagIcon />
+              {incomingCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-[#e95d0c] px-1 text-[9.5px] font-extrabold leading-none text-white">
+                  {incomingCount > 9 ? "9+" : incomingCount}
+                </span>
+              )}
             </Link>
             <Link
               href={`/passport/${sellerId}`}

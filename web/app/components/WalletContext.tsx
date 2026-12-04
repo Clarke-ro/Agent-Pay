@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { post } from "../lib/api";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { API, post } from "../lib/api";
 import { type Featured, useFeatured } from "../lib/useFeatured";
 import { usePoll } from "../lib/usePoll";
 
@@ -19,6 +19,8 @@ export type ShopHit = {
 export type ShopChatEntry =
   | { id: string; role: "user"; text: string }
   | { id: string; role: "agent"; text: string; hits?: ShopHit[]; order?: any; error?: boolean };
+
+export type OrderNotice = { orderId: string; productName: string; sellerId?: string };
 
 const INITIAL_SHOP_MSG: ShopChatEntry = {
   id: "welcome",
@@ -38,6 +40,15 @@ type WalletContextValue = {
   sellers: any[] | null;
   health: any;
   orders: any[] | null;
+  buyerOrders: any[];
+  incomingOrders: any[];
+  incomingCount: number;
+  shippedBuyerOrders: any[];
+  shippedBuyerCount: number;
+  sellerNotice: OrderNotice | null;
+  buyerNotice: OrderNotice | null;
+  clearSellerNotice: () => void;
+  clearBuyerNotice: () => void;
   credit: any;
   messages: any[] | null;
   reloadAll: () => void;
@@ -71,10 +82,13 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<"seller" | "buyer">("seller");
   const [lastOrderId, setLastOrderId] = useState<string | null>(null);
   const [historyStack, setHistoryStack] = useState<string[]>([]);
+  const [sellerNotice, setSellerNotice] = useState<OrderNotice | null>(null);
+  const [buyerNotice, setBuyerNotice] = useState<OrderNotice | null>(null);
 
   const { data: sellers } = usePoll<any[]>("/api/sellers", 15000);
   const { data: health, reload: reloadHealth } = usePoll<any>("/api/health", 10000);
   const { data: orders, reload: reloadOrders } = usePoll<any[]>(`/api/sellers/${sellerId}/orders`, 2500);
+  const { data: allOrders, reload: reloadAllOrders } = usePoll<any[]>("/api/orders", 2500);
   const { data: credit, reload: reloadCredit } = usePoll<any>(`/api/sellers/${sellerId}/credit`, 4000);
   const { data: messages, reload: reloadMessages } = usePoll<any[]>(`/api/sellers/${sellerId}/messages`, 4000);
 
@@ -94,8 +108,14 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
       if (prev[prev.length - 1] === pathname) return prev;
       return [...prev.slice(-8), pathname];
     });
-    if (pathname === "/shop" || pathname.startsWith("/orders/")) setRole("buyer");
-    else if (pathname === "/onboard" || pathname.startsWith("/phone/") || pathname.startsWith("/sellers/") || pathname.startsWith("/passport/")) {
+    if (pathname === "/shop" || pathname === "/purchases" || pathname.startsWith("/orders/")) setRole("buyer");
+    else if (
+      pathname === "/onboard" ||
+      pathname === "/incoming" ||
+      pathname.startsWith("/phone/") ||
+      pathname.startsWith("/sellers/") ||
+      pathname.startsWith("/passport/")
+    ) {
       setRole("seller");
     }
   }, [pathname]);
@@ -107,16 +127,75 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
   const reloadAll = useCallback(() => {
     reloadHealth();
     reloadOrders();
+    reloadAllOrders();
     reloadCredit();
     reloadMessages();
-  }, [reloadHealth, reloadOrders, reloadCredit, reloadMessages]);
+  }, [reloadHealth, reloadOrders, reloadAllOrders, reloadCredit, reloadMessages]);
+
+  // Real-time SSE updates so AI purchases notify seller and seller shipment notifies buyer immediately
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const es = new EventSource(`${API}/api/events`);
+    const onPaid = (e: MessageEvent) => {
+      try {
+        const d = JSON.parse(e.data);
+        if (!d.sellerId || d.sellerId === sellerId) {
+          setSellerNotice({ orderId: d.orderId, productName: d.productName ?? d.orderId, sellerId: d.sellerId });
+        }
+      } catch {}
+      reloadAll();
+    };
+    const onShipped = (e: MessageEvent) => {
+      try {
+        const d = JSON.parse(e.data);
+        setBuyerNotice({ orderId: d.orderId, productName: d.productName ?? d.orderId, sellerId: d.sellerId });
+      } catch {}
+      reloadAll();
+    };
+    const onRefresh = () => reloadAll();
+
+    es.addEventListener("order.paid", onPaid);
+    es.addEventListener("order.shipped", onShipped);
+    es.addEventListener("order.released", onRefresh);
+    es.addEventListener("payout.completed", onRefresh);
+    return () => es.close();
+  }, [sellerId, reloadAll]);
+
+  // Fallback status transition detector if SSE was dropped/reconnecting
+  const seenStatusesRef = useRef<Map<string, string> | null>(null);
+  const buyerOrders = useMemo(() => (allOrders ?? orders ?? []).filter((o) => o.status !== "created"), [allOrders, orders]);
+  useEffect(() => {
+    if (!buyerOrders.length && seenStatusesRef.current === null) return;
+    if (seenStatusesRef.current === null) {
+      seenStatusesRef.current = new Map(buyerOrders.map((o) => [o.id, o.status]));
+      return;
+    }
+    const prev = seenStatusesRef.current;
+    for (const o of buyerOrders) {
+      const before = prev.get(o.id);
+      if (!before && o.status === "paid" && o.sellerId === sellerId) {
+        setSellerNotice({ orderId: o.id, productName: o.product?.name ?? o.id, sellerId: o.sellerId });
+      }
+      if (before && before !== "shipped" && o.status === "shipped") {
+        setBuyerNotice({ orderId: o.id, productName: o.product?.name ?? o.id, sellerId: o.sellerId });
+      }
+      prev.set(o.id, o.status);
+    }
+  }, [buyerOrders, sellerId]);
+
+  const incomingOrders = useMemo(() => (orders ?? []).filter((o) => o.status === "paid"), [orders]);
+  const incomingCount = incomingOrders.length;
+  const shippedBuyerOrders = useMemo(() => buyerOrders.filter((o) => o.status === "shipped"), [buyerOrders]);
+  const shippedBuyerCount = shippedBuyerOrders.length;
+
+  const clearSellerNotice = useCallback(() => setSellerNotice(null), []);
+  const clearBuyerNotice = useCallback(() => setBuyerNotice(null), []);
 
   const sendWaOnboard = useCallback(
     async (raw: string, photo?: string, advanceScript = false) => {
       const text = raw.trim();
       if (!text || waTyping) return;
-      const usedPhoto = photo;
-      setWaMsgs((m) => [...m, { out: true, text, photo: usedPhoto, time: nowTime() }]);
+      setWaMsgs((m) => [...m, { out: true, text, photo, time: nowTime() }]);
       setWaTyping(true);
       try {
         const r = await post("/api/onboard/message", { chatId: waChatId, text });
@@ -167,9 +246,14 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
     town: featured.town,
   };
 
-  // Previous route within the app shell (fallback to Wallet home)
   const prevRoute = historyStack.length >= 2 ? historyStack[historyStack.length - 2] : null;
-  const backHref = pathname.startsWith("/orders/") && prevRoute && prevRoute !== pathname ? prevRoute : "/demo";
+  const backHref = pathname.startsWith("/orders/")
+    ? prevRoute && prevRoute !== pathname
+      ? prevRoute
+      : "/purchases"
+    : pathname === "/purchases"
+      ? "/shop"
+      : "/demo";
 
   return (
     <WalletContext.Provider
@@ -183,6 +267,15 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
         sellers,
         health,
         orders,
+        buyerOrders,
+        incomingOrders,
+        incomingCount,
+        shippedBuyerOrders,
+        shippedBuyerCount,
+        sellerNotice,
+        buyerNotice,
+        clearSellerNotice,
+        clearBuyerNotice,
         credit,
         messages,
         reloadAll,

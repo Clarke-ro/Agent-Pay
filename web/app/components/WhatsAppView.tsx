@@ -80,6 +80,7 @@ export function WhatsAppView({
     1500,
   );
   const [replyText, setReplyText] = useState("");
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [sendingAlert, setSendingAlert] = useState(false);
   const [alertErr, setAlertErr] = useState<string | null>(null);
   const [toast, setToast] = useState<ServerMsg | null>(null);
@@ -91,6 +92,12 @@ export function WhatsAppView({
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("order");
+    if (requested) setSelectedOrderId(requested);
+  }, [sellerId, initialTab]);
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
@@ -131,29 +138,22 @@ export function WhatsAppView({
     await sendWaOnboard(raw, usedPhoto, advanceScript);
   }
 
-  async function sendAlertReply(raw: string) {
+  const paidOrders = (orders ?? []).filter((o) => o.status === "paid");
+  const selectedPaidOrder = (selectedOrderId ? paidOrders.find((o) => o.id === selectedOrderId) : null) ?? paidOrders[0] ?? null;
+  const awaitingBuyerDeliveryCount = (orders ?? []).filter((o) => o.status === "shipped").length;
+
+  async function sendAlertReply(raw: string, explicitOrderId?: string) {
     const text = raw.trim();
     if (!text || sendingAlert) return;
     setSendingAlert(true);
     setAlertErr(null);
+    const targetOrderId = explicitOrderId ?? selectedPaidOrder?.id;
     try {
-      await post(`/api/sellers/${sellerId}/reply`, { text });
+      await post(`/api/sellers/${sellerId}/reply`, {
+        text,
+        ...(targetOrderId ? { orderId: targetOrderId } : {}),
+      });
       setReplyText("");
-      await Promise.all([reloadAlerts(), reloadOrders()]);
-      reloadAll();
-    } catch (e: any) {
-      setAlertErr(e.message);
-    } finally {
-      setSendingAlert(false);
-    }
-  }
-
-  async function confirmLatestShipped(orderId: string) {
-    if (sendingAlert) return;
-    setSendingAlert(true);
-    setAlertErr(null);
-    try {
-      await post(`/api/orders/${orderId}/confirm`);
       await Promise.all([reloadAlerts(), reloadOrders()]);
       reloadAll();
     } catch (e: any) {
@@ -172,8 +172,6 @@ export function WhatsAppView({
   const waAlerts = (serverMsgs ?? []).filter((m) => m.kind === "whatsapp");
   const momoAlerts = (serverMsgs ?? []).filter((m) => m.kind === "momo");
   const latestMomo = momoAlerts[momoAlerts.length - 1] ?? null;
-  const paidOrder = (orders ?? []).find((o) => o.status === "paid");
-  const shippedOrder = (orders ?? []).find((o) => o.status === "shipped");
 
   return (
     <div className="h-[100dvh] w-full lg:grid lg:h-full lg:grid-cols-[1fr_330px] lg:gap-5">
@@ -194,8 +192,8 @@ export function WhatsAppView({
         {/* WhatsApp Top Bar */}
         <div className="flex items-center gap-2.5 bg-wa-head px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-white sm:px-4 lg:pt-2.5">
           <Link
-            href="/demo"
-            aria-label="Back to wallet"
+            href={tab === "alerts" ? "/incoming" : "/demo"}
+            aria-label={tab === "alerts" ? "Back to incoming orders" : "Back to wallet"}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white transition hover:bg-white/15 lg:hidden"
           >
             <BackIcon />
@@ -379,28 +377,52 @@ export function WhatsAppView({
             </>
           ) : (
             <>
-              {(paidOrder || shippedOrder) && (
-                <div className="flex flex-wrap gap-1.5">
-                  {paidOrder && (
+              {selectedPaidOrder && (
+                <div className="space-y-2 rounded-2xl border border-[#111]/12 bg-white p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#0b5c4f]">
+                        Incoming Agent Purchase · Ready to Ship
+                      </div>
+                      <div className="text-[13px] font-extrabold text-[#111]">
+                        {selectedPaidOrder.product?.name ?? "Escrow Order"} · GH₵ {Number(selectedPaidOrder.amountGhs).toLocaleString()}
+                      </div>
+                      <div className="text-[11px] text-[#54656f]">
+                        Order {selectedPaidOrder.id} · {selectedPaidOrder.amountUsdc} USDC locked
+                      </div>
+                    </div>
                     <button
                       type="button"
                       disabled={sendingAlert}
-                      onClick={() => sendAlertReply("SHIPPED")}
-                      className="rounded-full bg-[#ffcb05] px-3 py-1.5 text-[11.5px] font-extrabold text-[#111]"
+                      onClick={() => sendAlertReply("SHIPPED", selectedPaidOrder.id)}
+                      className="rounded-full bg-[#ffcb05] px-3.5 py-2 text-[12px] font-extrabold text-[#111] transition hover:brightness-95 disabled:opacity-50"
                     >
-                      Reply SHIPPED
+                      {sendingAlert ? "Shipping…" : "Approve & Ship (SHIPPED)"}
                     </button>
+                  </div>
+                  {paidOrders.length > 1 && (
+                    <div className="flex flex-wrap gap-1.5 border-t border-black/10 pt-2">
+                      {paidOrders.map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() => setSelectedOrderId(o.id)}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                            o.id === selectedPaidOrder.id
+                              ? "bg-[#0b5c4f] text-white"
+                              : "bg-[#f0f2f5] text-[#54656f] hover:text-[#111]"
+                          }`}
+                        >
+                          {o.product?.name ?? o.id}
+                        </button>
+                      ))}
+                    </div>
                   )}
-                  {shippedOrder && (
-                    <button
-                      type="button"
-                      disabled={sendingAlert}
-                      onClick={() => confirmLatestShipped(shippedOrder.id)}
-                      className="rounded-full bg-[#14b8a6] px-3 py-1.5 text-[11.5px] font-extrabold text-white"
-                    >
-                      Confirm Delivery
-                    </button>
-                  )}
+                </div>
+              )}
+              {!selectedPaidOrder && awaitingBuyerDeliveryCount > 0 && (
+                <div className="rounded-xl border border-[#0b5c4f]/20 bg-[#d9fdd3] px-3 py-2 text-[11.5px] font-semibold text-[#0b5c4f]">
+                  {awaitingBuyerDeliveryCount} shipped order{awaitingBuyerDeliveryCount === 1 ? "" : "s"} · waiting for buyer to confirm delivery.
                 </div>
               )}
               {alertErr && <div className="px-2 text-[11.5px] font-semibold text-[#b91c1c]">{alertErr}</div>}
@@ -478,7 +500,7 @@ export function WhatsAppView({
             </div>
             <div className="divide-y divide-[#111]/10">
               {momoAlerts.length === 0 ? (
-                <div className="p-5 text-[13px] text-[#57534e]">No payouts yet. Confirm delivery on a shipped order to receive MoMo credit.</div>
+                <div className="p-5 text-[13px] text-[#57534e]">No payouts yet. Escrow settles to MoMo once the buyer confirms delivery.</div>
               ) : (
                 [...momoAlerts].reverse().slice(0, 5).map((m) => (
                   <div key={m.id} className="p-4 text-[13px] leading-snug">

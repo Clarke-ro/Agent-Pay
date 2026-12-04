@@ -104,6 +104,11 @@ app.get("/api/sellers/:id/orders", h((req) => {
 }));
 
 // Orders
+app.get("/api/orders", h((req) => {
+  const sellerId = req.query.sellerId ? String(req.query.sellerId) : null;
+  const list = sellerId ? repo.ordersBySeller(sellerId) : repo.allOrders();
+  return list.map(view);
+}));
 app.post("/api/orders", h((req) => {
   const body = req.body ?? {};
   return createOrder(body.productId, body.buyerAddress, body.deliverTo, body.channel);
@@ -131,7 +136,11 @@ app.post("/api/sellers/:id/reply", h((req) => {
   requireSeller(req.params.id);
   const text = String(req.body?.text ?? "").trim();
   if (!text) throw new HttpError(400, "text is required");
-  const open = repo.ordersBySeller(req.params.id).find((o) => o.status === "paid");
+  const requestedId = req.body?.orderId ? String(req.body.orderId) : null;
+  const sellerOrders = repo.ordersBySeller(req.params.id);
+  const open = requestedId
+    ? sellerOrders.find((o) => o.id === requestedId && o.status === "paid")
+    : sellerOrders.find((o) => o.status === "paid");
   if (/^(shipped|delivered)$/i.test(text) && open) return markShipped(open.id);
   whatsapp(req.params.id, text, "in");
   return { ok: true };

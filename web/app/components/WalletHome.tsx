@@ -39,9 +39,8 @@ const initialsOf = (name: string) =>
     .join("") || "AP";
 
 export function WalletHome() {
-  const { sellerId, activeSeller, orders, credit, messages } = useWalletApp();
+  const { sellerId, activeSeller, orders, credit, incomingCount, clearSellerNotice } = useWalletApp();
 
-  const [showAlerts, setShowAlerts] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [filter, setFilter] = useState<"all" | "escrow" | "settled" | "refunded">("all");
 
@@ -80,7 +79,6 @@ export function WalletHome() {
   const hasOnchainFallback = stats.settledUsdc === 0 && onchainOrders > 0 && onchainVol > 0;
   const displaySettledUsdc = hasOnchainFallback ? onchainVol : stats.settledUsdc;
   const displaySettledGhs = hasOnchainFallback ? Math.round(onchainVol * 12.5) : stats.settledGhs;
-  const latestAlerts = [...(messages ?? [])].reverse().slice(0, 4);
 
   const cards = [
     { href: "/shop", tag: "Agent", title: "AI Agent Shop", sub: "Chat & pay USDC", bg: "bg-[#ffedd5] text-[#c2410c]", icon: <SparkleIcon /> },
@@ -115,40 +113,33 @@ export function WalletHome() {
                 <div className="truncate text-[16px] font-bold leading-tight text-[#111]">{activeSeller.name}</div>
               </div>
             </div>
-            <button
-              type="button"
-              aria-label="Toggle notifications"
-              onClick={() => setShowAlerts((v) => !v)}
+            <Link
+              href="/incoming"
+              onClick={() => clearSellerNotice()}
+              aria-label={incomingCount > 0 ? `${incomingCount} incoming agent orders` : "Incoming agent orders"}
+              title="Incoming Agent Orders"
               className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/90 text-[#111] transition hover:bg-white"
             >
               <BellIcon />
-              {latestAlerts.length > 0 && (
-                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#e95d0c]" />
+              {incomingCount > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#111] px-1 text-[10px] font-extrabold leading-none text-white">
+                  {incomingCount > 9 ? "9+" : incomingCount}
+                </span>
               )}
-            </button>
+            </Link>
           </div>
 
-          {showAlerts && (
-            <div className="relative mt-4 rounded-2xl border border-black/10 bg-white p-3.5 text-[13px]">
-              <div className="mb-2 flex items-center justify-between font-bold">
-                <span>Phone &amp; MoMo alerts</span>
-                <Link href={`/phone/${sellerId}`} className="text-[12px] underline underline-offset-2">
-                  Open WhatsApp
-                </Link>
-              </div>
-              {latestAlerts.length === 0 ? (
-                <p className="text-[#57534e]">No WhatsApp or MoMo messages yet.</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {latestAlerts.map((m: any) => (
-                    <li key={m.id} className="rounded-lg bg-[#f5f4f0] px-2.5 py-1.5 text-[12px]">
-                      <span className="mr-1.5 font-bold uppercase text-[#b45309]">{m.kind}</span>
-                      <span>{m.text}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+          {incomingCount > 0 && (
+            <Link
+              href="/incoming"
+              onClick={() => clearSellerNotice()}
+              className="relative mt-4 flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-3.5 py-2.5 text-[12.5px] font-bold text-[#111] transition hover:bg-[#ffedd5]"
+            >
+              <span>
+                {incomingCount} new AI agent order{incomingCount === 1 ? "" : "s"} awaiting shipment
+              </span>
+              <span className="shrink-0 text-[#e95d0c]">Review &amp; Ship →</span>
+            </Link>
           )}
 
           <div className="relative mt-5">

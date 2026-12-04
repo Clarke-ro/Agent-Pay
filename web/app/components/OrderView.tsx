@@ -18,7 +18,17 @@ const STEPS = [
 const rank: Record<string, number> = { created: 0, paid: 1, shipped: 2, released: 3, payout_pending: 3, paid_out: 4, refunded: 0 };
 
 /** Live order: escrow timeline, seller and buyer actions, on-chain proof. */
-export function OrderView({ id, after, compact }: { id: string; after?: (order: any) => ReactNode; compact?: boolean }) {
+export function OrderView({
+  id,
+  after,
+  compact,
+  allowSellerAction = false,
+}: {
+  id: string;
+  after?: (order: any) => ReactNode;
+  compact?: boolean;
+  allowSellerAction?: boolean;
+}) {
   const { data: o, error, reload } = usePoll<any>(`/api/orders/${id}`, 1200);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -108,10 +118,40 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
           </div>
           )}
 
-          <div className={`mt-7 border-t border-line pt-5 ${compact ? "grid grid-cols-1 gap-2.5" : "flex flex-wrap gap-3"}`}>
-            <Press onClick={() => act("ship")} disabled={o.status !== "paid" || !!busy} className={`btn-quiet ${compact ? "w-full" : ""}`}>{busy === "ship" ? "Marking as shipped…" : "Seller: mark as shipped"}</Press>
-            <Press onClick={() => act("confirm")} disabled={!["paid", "shipped"].includes(o.status) || !!busy} className={`btn-accent ${compact ? "w-full" : ""}`}>{busy === "confirm" ? "Releasing escrow…" : "Buyer: confirm delivery"}</Press>
-            {["paid", "shipped"].includes(o.status) && <Press onClick={() => act("refund")} disabled={!!busy} className={`btn-quiet text-clay ${compact ? "w-full" : ""}`}>Refund the buyer</Press>}
+          <div className="mt-7 space-y-3 border-t border-line pt-5">
+            {o.status === "paid" && !allowSellerAction && (
+              <div className="rounded-xl bg-[#ffedd5] px-4 py-3 text-[12.5px] font-medium text-[#111]">
+                Seller has been notified to ship this order. Once they confirm shipment on WhatsApp, delivery confirmation will unlock here.
+              </div>
+            )}
+            {o.status === "shipped" && (
+              <div className="rounded-xl bg-[#ccfbf1] px-4 py-3 text-[12.5px] font-semibold text-[#0f766e]">
+                Shipped by seller! Confirm delivery once your item arrives to release USDC escrow to MTN MoMo.
+              </div>
+            )}
+            <div className={compact ? "grid grid-cols-1 gap-2.5" : "flex flex-wrap gap-3"}>
+              {allowSellerAction && (
+                <Press onClick={() => act("ship")} disabled={o.status !== "paid" || !!busy} className={`btn-quiet ${compact ? "w-full" : ""}`}>
+                  {busy === "ship" ? "Marking as shipped…" : "Seller: mark as shipped"}
+                </Press>
+              )}
+              <Press
+                onClick={() => act("confirm")}
+                disabled={!(allowSellerAction ? ["paid", "shipped"].includes(o.status) : o.status === "shipped") || !!busy}
+                className={`btn-accent ${compact ? "w-full" : ""}`}
+              >
+                {busy === "confirm"
+                  ? "Releasing escrow…"
+                  : o.status === "paid" && !allowSellerAction
+                    ? "Waiting for Seller to Ship"
+                    : "Mark as Delivered & Release Escrow"}
+              </Press>
+              {["paid", "shipped"].includes(o.status) && (
+                <Press onClick={() => act("refund")} disabled={!!busy} className={`btn-quiet text-clay ${compact ? "w-full" : ""}`}>
+                  Refund the buyer
+                </Press>
+              )}
+            </div>
           </div>
           {err && <p role="alert" className="mt-4 rounded-lg bg-clay/10 p-3 text-[14px] text-clay">{err}</p>}
           {after && <div className="mt-6">{after(o)}</div>}
@@ -140,8 +180,8 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
               <p className="mt-5 text-[12.5px] text-muted">Transactions verified on Stellar testnet.</p>
             </div>
           </div>
-          <Link href={`/phone/${o.sellerId}`} className="panel group flex items-center justify-between gap-3 p-4 sm:p-5 transition hover:-translate-y-0.5">
-            <div><div className="text-[15px] font-bold">Open WhatsApp &amp; MoMo</div><div className="text-[13px] text-muted">View seller alerts and MoMo credit</div></div>
+          <Link href="/purchases" className="panel group flex items-center justify-between gap-3 p-4 sm:p-5 transition hover:-translate-y-0.5">
+            <div><div className="text-[15px] font-bold">My Purchases</div><div className="text-[13px] text-muted">Track all orders &amp; shipped delivery alerts</div></div>
             <span className="shrink-0 text-[16px] font-bold">→</span>
           </Link>
         </div>

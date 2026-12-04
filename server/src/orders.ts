@@ -77,7 +77,7 @@ export async function markPaid(id: string, txHash: string) {
     }
     const p = repo.product(o.productId)!;
     whatsapp(o.sellerId, `New order from an AI agent: ${p.name} x1, ${ghs(o.amountGhs)}.${o.deliverTo ? ` Deliver to: ${o.deliverTo}.` : ""} Order ${o.id}. ${o.amountUsdc} USDC is locked in escrow. Reply SHIPPED when it's on the way.`);
-    emit("order.paid", { orderId: id, txHash: hash });
+    emit("order.paid", { orderId: id, txHash: hash, sellerId: o.sellerId, productName: p.name });
     return view(next);
   });
 }
@@ -90,7 +90,8 @@ export function markShipped(id: string) {
     const next = repo.updateOrder(id, { status: "shipped", shippedAt: new Date().toISOString() });
     whatsapp(o.sellerId, "SHIPPED", "in");
     whatsapp(o.sellerId, `Marked as shipped. We'll pay you as soon as the buyer confirms delivery.`);
-    emit("order.shipped", { orderId: id });
+    const p = repo.product(o.productId);
+    emit("order.shipped", { orderId: id, sellerId: o.sellerId, productName: p?.name ?? o.id });
     return view(next);
   });
 }
