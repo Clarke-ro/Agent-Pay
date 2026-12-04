@@ -54,8 +54,8 @@ export function ScoreJump({ from, to, orders, href }: { from: number; to: number
         <div className="flex items-center gap-5">
           <div className="relative grid h-[120px] w-[120px] place-items-center">
             <svg viewBox="0 0 130 130" className="absolute inset-0 h-full w-full rotate-[135deg]">
-              <circle cx="65" cy="65" r={R} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${C * 0.75} ${C}`} />
-              <motion.circle cx="65" cy="65" r={R} fill="none" stroke="#3fcf8e" strokeWidth="7" strokeLinecap="round" style={{ strokeDasharray: dash }} />
+              <circle cx="65" cy="65" r={R} fill="none" stroke="rgba(17,17,17,.12)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${C * 0.75} ${C}`} />
+              <motion.circle cx="65" cy="65" r={R} fill="none" stroke="#0f766e" strokeWidth="7" strokeLinecap="round" style={{ strokeDasharray: dash }} />
             </svg>
             <Roll value={shown} className="text-[34px] font-semibold text-accent" />
           </div>
@@ -112,16 +112,16 @@ export function EscrowVault({ status, amount, payHash, releaseHash, payHref, rel
     </div>
   );
   const Node = ({ label, sub, glow }: { label: string; sub: string; glow?: boolean }) => (
-    <motion.div animate={{ boxShadow: glow ? "0 0 0 2px #e0b45a" : "0 0 0 1px rgba(255,255,255,.12)" }} className="w-[5.25rem] shrink-0 rounded-lg bg-surface px-1.5 py-3 text-center sm:w-32 sm:px-3">
+    <motion.div animate={{ boxShadow: glow ? "0 0 0 2px #f4741c" : "0 0 0 1.5px rgba(17,17,17,.22)" }} className="w-[5.25rem] shrink-0 rounded-lg bg-surface px-1.5 py-3 text-center sm:w-32 sm:px-3">
       <div className="text-[12px] font-medium">{label}</div><div className="mt-0.5 text-[11px] text-muted">{sub}</div>
     </motion.div>
   );
   return (
-    <div className="mb-8 overflow-hidden rounded-lg border border-line bg-paper p-3 sm:p-5">
+    <div className="mb-8 overflow-hidden rounded-2xl border-2 border-[#111]/20 bg-paper p-3 sm:p-5">
       <div className="flex items-center">
         <Node label="Buyer agent" sub="USDC wallet" glow={flow === "in"} />
         <Lane active={flow === "in"} dir="in" />
-        <motion.div animate={{ boxShadow: locked ? "0 0 0 2px #e0b45a" : refunded ? "0 0 0 2px #f08a73" : "0 0 0 1px rgba(255,255,255,.18)" }}
+        <motion.div animate={{ boxShadow: locked ? "0 0 0 2px #f4741c" : refunded ? "0 0 0 2px #dc2626" : "0 0 0 2px #111111" }}
           className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface sm:h-32 sm:w-32">
           <motion.div className="absolute inset-x-0 bottom-0 bg-gold/45" initial={false} animate={{ height: locked ? "78%" : "0%" }} transition={{ duration: 1.4, ease: EASE }}>
             <motion.div className="absolute inset-x-0 -top-1 h-2 bg-gold blur-[2px]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 2.2, repeat: Infinity }} />

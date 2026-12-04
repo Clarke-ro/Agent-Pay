@@ -90,7 +90,7 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
                 return (
                   <li key={s.label} className="relative">
                     <span className="absolute -left-9 top-0.5 grid h-[23px] w-[23px] place-items-center">
-                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#3fcf8e" : active ? "#e0b45a" : "rgba(255,255,255,0.14)" }}
+                      <motion.span initial={false} animate={{ scale: done ? 1 : 0.6, backgroundColor: done ? "#14b8a6" : active ? "#f4741c" : "#d6d3cd" }}
                         className="h-[11px] w-[11px] rounded-full" />
                       {(active || (done && i === r - 1)) && <span className={`absolute inset-0 animate-ping rounded-full ${active ? "bg-gold/30" : "bg-accent/20"}`} style={{ animationIterationCount: active ? "infinite" : 2 }} />}
                     </span>
@@ -135,7 +135,7 @@ export function OrderView({ id, after, compact }: { id: string; after?: (order: 
               <p className="mt-5 text-[13px] text-muted">Links open stellar.expert on testnet.</p>
             </div>
           </div>
-          <Link href={`/phone/${o.sellerId}`} className="panel group flex items-center justify-between p-5 transition hover:border-ink/20">
+          <Link href={`/phone/${o.sellerId}`} className="panel group flex items-center justify-between p-5 transition hover:-translate-y-0.5">
             <div><div className="text-[15px] font-semibold">Open her phone</div><div className="text-[14px] text-muted">See the WhatsApp alert and the MoMo credit arrive</div></div>
           </Link>
         </div>

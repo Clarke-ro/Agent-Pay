@@ -57,15 +57,15 @@ export function AgentConsole({ onPaid, after }: { onPaid?: (order: any) => void;
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr]">
-      <section className="overflow-hidden rounded-xl border border-line bg-surface" aria-label="Buyer's agent">
-        <div className="flex items-center justify-between bg-forest px-5 py-3 text-bone-on-forest">
-          <h3 className="text-[15px] font-semibold">Buyer&apos;s agent</h3>
-          <span className="text-[13px] opacity-80">Spends at most 100 USDC per order</span>
+      <section className="panel overflow-hidden" aria-label="Buyer's agent">
+        <div className="flex items-center justify-between border-b-2 border-[#111] bg-forest px-5 py-3 text-bone-on-forest">
+          <h3 className="text-[15px] font-bold">Buyer&apos;s agent</h3>
+          <span className="text-[13px] font-semibold opacity-80">Spends at most 100 USDC per order</span>
         </div>
         <div className="space-y-4 p-5">
           <label className="block">
-            <span className="mb-1.5 block text-[14px] font-medium">What should it buy?</span>
-            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} className="w-full resize-none rounded-lg border border-line bg-paper p-3 text-[15px] leading-relaxed outline-none focus:border-forest" />
+            <span className="mb-1.5 block text-[14px] font-semibold">What should it buy?</span>
+            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} className="w-full resize-none rounded-xl border-2 border-[#111]/20 bg-paper p-3 text-[15px] leading-relaxed text-ink outline-none focus:border-[#111]" />
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[14px] text-muted">Nothing is paid until you approve.</span>
@@ -110,7 +110,7 @@ export function AgentConsole({ onPaid, after }: { onPaid?: (order: any) => void;
           <code className="font-mono text-[12px] text-muted">GET /api/products/search</code>
         </div>
         {products.length === 0 && !err && <div className="h-40 rounded-xl shimmer" />}
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="panel divide-y divide-line overflow-hidden">
           {products.slice(0, 4).map((p) => (
             <li key={p.id} className="flex items-center gap-4 p-3">
               <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md"><ProductVisual src={p.imageUrl} seed={p.id} alt={p.name} className="h-full w-full" /></div>
