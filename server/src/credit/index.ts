@@ -7,13 +7,54 @@ import { escrow } from "../escrow/index.js";
  * Credit passport. Inputs come from the escrow contract's on-chain seller_stats
  * (orders completed + USDC volume released) — not from our database — so a lender
  * can recompute the score from the chain. 300 = thin file, max 850.
+ *
+ * Uses an asymptotic diminishing-returns curve so early orders give meaningful
+ * signal while sustained multi-order volume is required to reach 850/850, and
+ * scales USDC working-capital limits smoothly up to 25,000 USDC.
  */
-export function scoreFrom(ordersCompleted: number, volumeUsdc: number) {
-  const s = 300 + Math.min(300, ordersCompleted * 30) + Math.min(250, Math.floor(volumeUsdc / 10) * 5);
-  return Math.min(850, s);
+const MAX_SCORE = 850;
+const MAX_CREDIT_LIMIT_USDC = 25_000;
+
+export type CreditTier = {
+  name: string;
+  minScore: number;
+};
+
+const TIERS: CreditTier[] = [
+  { name: "Early Record", minScore: 300 },
+  { name: "Verified Seller", minScore: 400 },
+  { name: "Building Credit", minScore: 520 },
+  { name: "Trusted Merchant", minScore: 650 },
+  { name: "Prime Partner", minScore: 760 },
+  { name: "Elite Exporter", minScore: 830 },
+];
+
+export function tierFor(score: number): { tier: CreditTier; nextTier: CreditTier | null } {
+  let idx = 0;
+  for (let i = 0; i < TIERS.length; i++) {
+    if (score >= TIERS[i].minScore) idx = i;
+  }
+  return {
+    tier: TIERS[idx],
+    nextTier: TIERS[idx + 1] ?? null,
+  };
 }
-export const creditLimitUsdc = (ordersCompleted: number, volumeUsdc: number) =>
-  ordersCompleted === 0 ? 0 : Math.min(1000, Math.round(volumeUsdc * 0.3 + ordersCompleted * 5));
+
+export function scoreFrom(ordersCompleted: number, volumeUsdc: number, completionRate = 1) {
+  if (ordersCompleted <= 0) return 300;
+  const orderPts = 300 * (1 - Math.exp(-ordersCompleted / 18));
+  const volPts = 250 * (1 - Math.exp(-Math.max(0, volumeUsdc) / 1500));
+  const reliability = 0.65 + 0.35 * Math.max(0, Math.min(1, completionRate));
+  const s = 300 + Math.round((orderPts + volPts) * reliability);
+  return Math.max(300, Math.min(MAX_SCORE, s));
+}
+
+export const creditLimitUsdc = (ordersCompleted: number, volumeUsdc: number, completionRate = 1) => {
+  if (ordersCompleted <= 0) return 0;
+  const reliability = 0.65 + 0.35 * Math.max(0, Math.min(1, completionRate));
+  const raw = Math.round((volumeUsdc * 0.35 + ordersCompleted * 8) * reliability);
+  return Math.min(MAX_CREDIT_LIMIT_USDC, Math.max(10, raw));
+};
 
 export async function getCredit(sellerId: string) {
   const onchain = await escrow.sellerStats(sellerId).catch(() => null);
@@ -22,11 +63,26 @@ export async function getCredit(sellerId: string) {
     return { ordersCompleted: r.n, volumeUsdc: String(r.v), source: "db" };
   })();
   const vol = Number(stats.volumeUsdc);
-  const score = scoreFrom(stats.ordersCompleted, vol);
+  const rf: any = db.prepare(`SELECT COUNT(*) n FROM orders WHERE sellerId=? AND status='refunded'`).get(sellerId);
+  const refundedOrders = Number(rf?.n ?? 0);
+  const totalOutcomes = stats.ordersCompleted + refundedOrders;
+  const completionRate = totalOutcomes > 0 ? stats.ordersCompleted / totalOutcomes : 1;
+
+  const score = scoreFrom(stats.ordersCompleted, vol, completionRate);
+  const { tier, nextTier } = tierFor(score);
   const history = db.prepare("SELECT * FROM credit_history WHERE sellerId=? ORDER BY id").all(sellerId);
   return {
-    sellerId, score, ordersCompleted: stats.ordersCompleted, volumeUsdc: vol.toFixed(2),
-    creditLimitUsdc: creditLimitUsdc(stats.ordersCompleted, vol), source: stats.source,
+    sellerId,
+    score,
+    maxScore: MAX_SCORE,
+    tier,
+    nextTier,
+    ordersCompleted: stats.ordersCompleted,
+    refundedOrders,
+    completionRate: Number(completionRate.toFixed(4)),
+    volumeUsdc: vol.toFixed(2),
+    creditLimitUsdc: creditLimitUsdc(stats.ordersCompleted, vol, completionRate),
+    source: stats.source,
     contractId: config.escrowMode === "soroban" ? config.escrowContractId : null,
     history,
   };

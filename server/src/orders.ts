@@ -117,6 +117,8 @@ export async function confirmDelivery(id: string) {
         score: credit.score,
         previousScore: before?.score ?? 300,
         ordersCompleted: credit.ordersCompleted,
+        creditLimitUsdc: credit.creditLimitUsdc,
+        tier: credit.tier?.name,
         attestation: credit.attestation,
       },
     };

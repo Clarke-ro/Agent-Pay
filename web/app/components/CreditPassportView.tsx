@@ -26,37 +26,52 @@ export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) 
       {/* Distinct Flat Royal Violet Credit Passport Card */}
       <div className="lg:col-span-6">
         <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#6d28d9] via-[#5b21b6] to-[#312e81] p-6 text-white">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">Credit Passport</div>
-              <div className="mt-0.5 text-[15px] font-bold">{activeSeller.name}</div>
+          <div className="mb-4 flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">Credit Passport</div>
+              <div className="mt-0.5 truncate text-[15px] font-bold">{activeSeller.name}</div>
             </div>
-            <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-[#5eead4]">
-              On-chain
-            </span>
+            <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+              {credit.tier?.name && (
+                <span className="whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold text-white sm:px-3 sm:py-1 sm:text-[11px]">
+                  {credit.tier.name}
+                </span>
+              )}
+              <span className="whitespace-nowrap rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold text-[#5eead4] sm:px-3 sm:py-1 sm:text-[11px]">
+                On-chain
+              </span>
+            </div>
           </div>
 
-          <CreditRing score={credit.score} className="w-48 sm:w-52" darkCard />
+          <CreditRing score={credit.score} tierLabel={credit.tier?.name} className="w-48 sm:w-52" darkCard />
 
           <div className="mt-5 grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-4 text-center">
-            <div>
-              <div className="text-[20px] font-extrabold text-white">
+            <div className="px-1.5">
+              <div className="text-[17px] font-extrabold tabular-nums text-white sm:text-[20px]">
                 <CountUp value={credit.ordersCompleted} />
               </div>
-              <div className="text-[11.5px] text-white/70">orders</div>
+              <div className="text-[11px] text-white/70 sm:text-[11.5px]">orders</div>
             </div>
-            <div>
-              <div className="text-[20px] font-extrabold text-white">
+            <div className="px-1.5">
+              <div className="text-[17px] font-extrabold tabular-nums text-white sm:text-[20px]">
                 <CountUp value={Number(credit.volumeUsdc)} decimals={2} />
               </div>
-              <div className="text-[11.5px] text-white/70">USDC vol</div>
+              <div className="text-[11px] text-white/70 sm:text-[11.5px]">USDC vol</div>
             </div>
-            <div>
-              <div className="text-[20px] font-extrabold text-[#5eead4]">
+            <div className="px-1.5">
+              <div className="text-[17px] font-extrabold tabular-nums text-[#5eead4] sm:text-[20px]">
                 <CountUp value={credit.creditLimitUsdc} />
               </div>
-              <div className="text-[11.5px] text-white/70">USDC limit</div>
+              <div className="text-[11px] text-white/70 sm:text-[11.5px]">USDC limit</div>
             </div>
+          </div>
+
+          <div className="mt-3.5 rounded-xl bg-white/10 px-3.5 py-2 text-center text-[11.5px] font-medium text-white/85">
+            {credit.score >= 850
+              ? `Max 850/850 score reached · On-chain volume & credit limit continue growing (${Math.round((credit.completionRate ?? 1) * 100)}% dispute-free)`
+              : credit.nextTier
+                ? `Next tier: ${credit.nextTier.name} (${credit.nextTier.minScore}+) · ${Math.round((credit.completionRate ?? 1) * 100)}% dispute-free`
+                : `${Math.round((credit.completionRate ?? 1) * 100)}% dispute-free fulfillment`}
           </div>
 
           <p className="mt-4 text-center text-[11.5px] text-white/70">
@@ -120,6 +135,7 @@ export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) 
             <div className="space-y-2">
               {[...credit.history].reverse().map((h: any, i: number, arr: any[]) => {
                 const prev = arr[i + 1]?.score ?? 300;
+                const delta = h.score - prev;
                 return (
                   <Link
                     key={h.id}
@@ -129,10 +145,12 @@ export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) 
                     <div className="shrink-0 text-[20px] font-extrabold tabular-nums text-[#5b21b6]">{h.score}</div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13px] font-bold text-[#111]">{h.orderId}</div>
-                      <div className="mono truncate text-[11px] text-[#57534e]">{short(h.attestation, 10)}</div>
+                      <div className="mono truncate text-[11px] text-[#57534e]">
+                        {short(h.attestation, 10)} · {h.volumeUsdc} USDC
+                      </div>
                     </div>
                     <span className="shrink-0 rounded-full bg-[#ccfbf1] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#0f766e]">
-                      +{Math.max(0, h.score - prev)}
+                      {delta > 0 ? `+${delta} pts` : `#${h.ordersCompleted} verified`}
                     </span>
                   </Link>
                 );
