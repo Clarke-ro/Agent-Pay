@@ -12,7 +12,15 @@ export const metadata: Metadata = {
   title: "AgentPay · agent-ready sellers on Stellar",
   description: "WhatsApp sellers, payable by AI agents in USDC on Stellar, paid out to mobile money, with an on-chain credit record.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#08090a" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#08090a",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

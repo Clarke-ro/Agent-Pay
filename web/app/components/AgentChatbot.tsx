@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, ghs, parseBuyerPrompt, post, short } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
+import { useVisualViewport } from "../lib/useVisualViewport";
 import { ProductVisual } from "./ProductVisual";
 import { type ShopHit, useWalletApp } from "./WalletContext";
 import { BackIcon, BagIcon, BellIcon, SendIcon, SparkleIcon } from "./WalletIcons";
@@ -25,6 +26,7 @@ export function AgentChatbot({
   onOpenOrder?: (orderId: string) => void;
 }) {
   const router = useRouter();
+  const vp = useVisualViewport();
   const {
     health,
     shopMessages,
@@ -48,7 +50,7 @@ export function AgentChatbot({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [shopMessages, busy]);
+  }, [shopMessages, busy, vp.height]);
 
   async function handleQuery(raw: string) {
     const text = raw.trim();
@@ -147,7 +149,10 @@ export function AgentChatbot({
   }
 
   return (
-    <div className="h-[100dvh] w-full lg:grid lg:h-full lg:grid-cols-[1fr_320px] lg:gap-5">
+    <div
+      style={vp.height ? { height: `${vp.height}px`, transform: vp.offsetTop ? `translateY(${vp.offsetTop}px)` : undefined } : undefined}
+      className="h-[100dvh] w-full overscroll-none lg:grid lg:h-full lg:grid-cols-[1fr_320px] lg:gap-5"
+    >
       {/* Main Full-Viewport Mobile Chat / Desktop Chat Pane */}
       <div className="flex h-full flex-col overflow-hidden bg-[#f5f4f0] lg:rounded-[24px] lg:border lg:border-[#111]/12 lg:bg-white">
         {/* Chatbot Top Header */}
@@ -358,8 +363,9 @@ export function AgentChatbot({
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onFocus={() => setTimeout(() => endRef.current?.scrollIntoView({ block: "end" }), 140)}
               placeholder="Ask AI to buy, e.g. kente under $80"
-              className="min-w-0 flex-1 rounded-full border border-[#111]/15 bg-[#f5f4f0] px-4 py-2.5 text-[13.5px] text-[#111] placeholder:text-[#57534e] outline-none focus:border-[#f4741c]"
+              className="min-w-0 flex-1 rounded-full border border-[#111]/15 bg-[#f5f4f0] px-4 py-2.5 text-[16px] text-[#111] placeholder:text-[#57534e] outline-none transition focus:border-[#f4741c] focus:bg-white focus:ring-2 focus:ring-[#f4741c]/25 lg:text-[13.5px]"
             />
             <button
               type="submit"

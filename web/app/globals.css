@@ -34,10 +34,11 @@
   --color-momo: #ffcb05;
 }
 
-html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; background: var(--color-paper); }
-body { background: var(--color-paper); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; background: var(--color-paper); overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
+body { background: var(--color-paper); color: var(--color-ink); font-variant-numeric: tabular-nums; overscroll-behavior-x: none; overflow-x: clip; touch-action: pan-y; }
 ::selection { background: var(--color-accent); color: #04130b; }
 :focus-visible { outline: 2px solid var(--color-gold-deep); outline-offset: 2px; border-radius: 6px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
 /* Wide headline cut for /demo and inner pages. */

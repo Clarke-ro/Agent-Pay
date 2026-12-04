@@ -63,6 +63,7 @@ type WalletContextValue = {
   waListing: string | null;
   waProducts: any[];
   sendWaOnboard: (raw: string, photo?: string, advanceScript?: boolean) => Promise<void>;
+  startPreOnboard: (info: { shopName: string; town: string; momo: string }) => Promise<void>;
   resetWaOnboard: () => void;
   // Shared AI Agent Shop chat state
   shopMessages: ShopChatEntry[];
@@ -230,6 +231,33 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
     [waChatId, waListing, waStep, waTyping, reloadSellers],
   );
 
+  const startPreOnboard = useCallback(
+    async ({ shopName, town, momo }: { shopName: string; town: string; momo: string }) => {
+      const nextChatId = `wa-demo-${Math.random().toString(36).slice(2, 8)}`;
+      const entries: WaMsg[] = [];
+      const turns = ["Hi", shopName, town, momo];
+      let finalState: any = null;
+      for (const text of turns) {
+        entries.push({ out: true, text, time: nowTime() });
+        const r = await post("/api/onboard/message", { chatId: nextChatId, text });
+        finalState = r.state;
+        for (const replyText of r.replies ?? []) {
+          entries.push({ out: false, text: replyText, time: nowTime() });
+        }
+      }
+      if (finalState?.state !== "products") {
+        const botMsg = entries[entries.length - 1]?.text ?? "Please check your shop details and MoMo number.";
+        throw new Error(botMsg);
+      }
+      setWaChatId(nextChatId);
+      setWaMsgs(entries);
+      setWaStep(4);
+      setWaListing(null);
+      setWaProducts([]);
+    },
+    [],
+  );
+
   const resetWaOnboard = useCallback(() => {
     setWaChatId(`wa-demo-${Math.random().toString(36).slice(2, 8)}`);
     setWaMsgs([]);
@@ -291,6 +319,7 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
         waListing,
         waProducts,
         sendWaOnboard,
+        startPreOnboard,
         resetWaOnboard,
         shopMessages,
         setShopMessages,
