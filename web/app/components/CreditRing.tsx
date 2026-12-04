@@ -14,12 +14,12 @@ export function CreditRing({ score, className = "w-64", compact = false }: { sco
   return (
     <div className={`relative mx-auto aspect-square ${className}`}>
       <svg viewBox="0 0 220 220" className="h-full w-full rotate-[135deg]">
-        <circle cx="110" cy="110" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${C} ${2 * Math.PI * R}`} />
-        <motion.circle cx="110" cy="110" r={R} fill="none" stroke="#3fcf8e" strokeWidth="10" strokeLinecap="round" style={{ strokeDasharray: dash }} />
+        <circle cx="110" cy="110" r={R} fill="none" stroke="rgba(17,17,17,0.10)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${C} ${2 * Math.PI * R}`} />
+        <motion.circle cx="110" cy="110" r={R} fill="none" stroke="#14b8a6" strokeWidth="10" strokeLinecap="round" style={{ strokeDasharray: dash }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className={`${compact ? "text-[36px]" : "text-[64px]"} font-bold leading-none [font-stretch:125%]`}><CountUp value={score} duration={1.6} /></div>
-        {!compact && <div className="mt-2 text-[13px] text-muted">{band}, out of 850</div>}
+        {!compact && <div className="mt-2 max-w-[110px] text-center text-[11px] leading-tight text-muted sm:max-w-none sm:text-[13px]">{band}, out of 850</div>}
       </div>
     </div>
   );
