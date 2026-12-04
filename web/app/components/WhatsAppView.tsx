@@ -333,7 +333,7 @@ export function WhatsAppView({
                   onClick={resetWaOnboard}
                   className="shrink-0 rounded-full border border-black/15 bg-white px-3 py-1.5 text-[11px] font-bold text-[#54656f] hover:text-[#111]"
                 >
-                  Restart
+                  {waListing ? "Onboard another" : "Restart"}
                 </button>
               </div>
               <form

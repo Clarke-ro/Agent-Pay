@@ -57,15 +57,21 @@ export function AgentChatbot({
     setShopMessages((m) => [...m, { id: `u_${Date.now()}`, role: "user", text }]);
     setBusy(true);
     try {
-      const chatRes = await post<{ reply: string; hits: ShopHit[]; mode?: string; provider?: string }>("/api/agent/chat", { message: text }).catch(() => null);
+      const chatRes = await post<{ reply: string; hits: ShopHit[]; mode?: string; provider?: string; model?: string; fallbackReason?: string }>("/api/agent/chat", { message: text }).catch(() => null);
       if (chatRes && typeof chatRes.reply === "string") {
-        if (chatRes.provider && chatRes.provider !== "rule") setChatModeLabel(`${chatRes.provider.toUpperCase()} AI`);
+        const isLlm = Boolean(chatRes.provider && chatRes.provider !== "rule");
+        setChatModeLabel(isLlm ? `${chatRes.provider!.toUpperCase()} AI` : "Catalog search");
+        const note =
+          !isLlm && chatRes.fallbackReason && chatRes.fallbackReason !== "LLM_API_KEY not set"
+            ? `Fallback reason: ${chatRes.fallbackReason}`
+            : undefined;
         setShopMessages((m) => [
           ...m,
           {
             id: `a_${Date.now()}`,
             role: "agent",
             text: chatRes.reply,
+            ...(note ? { note } : {}),
             hits: (chatRes.hits ?? []).slice(0, 4),
           },
         ]);
@@ -245,6 +251,7 @@ export function AgentChatbot({
               <div key={m.id} className="flex justify-start">
                 <div className={`max-w-[96%] space-y-2.5 rounded-2xl rounded-tl-sm border border-[#111]/10 p-3.5 text-[13.5px] ${m.error ? "bg-[#ffe4e6] text-[#9f1239]" : "bg-white text-[#111]"}`}>
                   <p className="leading-snug">{m.text}</p>
+                  {m.note && <p className="text-[11px] font-medium text-[#57534e]">{m.note}</p>}
 
                   {m.hits && m.hits.length > 0 && (
                     <div className="space-y-2">

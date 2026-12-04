@@ -18,7 +18,7 @@ export type ShopHit = {
 };
 export type ShopChatEntry =
   | { id: string; role: "user"; text: string }
-  | { id: string; role: "agent"; text: string; hits?: ShopHit[]; order?: any; error?: boolean };
+  | { id: string; role: "agent"; text: string; note?: string; hits?: ShopHit[]; order?: any; error?: boolean };
 
 export type OrderNotice = { orderId: string; productName: string; sellerId?: string };
 
@@ -85,7 +85,7 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
   const [sellerNotice, setSellerNotice] = useState<OrderNotice | null>(null);
   const [buyerNotice, setBuyerNotice] = useState<OrderNotice | null>(null);
 
-  const { data: sellers } = usePoll<any[]>("/api/sellers", 15000);
+  const { data: sellers, reload: reloadSellers } = usePoll<any[]>("/api/sellers", 15000);
   const { data: health, reload: reloadHealth } = usePoll<any>("/api/health", 10000);
   const { data: orders, reload: reloadOrders } = usePoll<any[]>(`/api/sellers/${sellerId}/orders`, 2500);
   const { data: allOrders, reload: reloadAllOrders } = usePoll<any[]>("/api/orders", 2500);
@@ -125,12 +125,13 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reloadAll = useCallback(() => {
+    reloadSellers();
     reloadHealth();
     reloadOrders();
     reloadAllOrders();
     reloadCredit();
     reloadMessages();
-  }, [reloadHealth, reloadOrders, reloadAllOrders, reloadCredit, reloadMessages]);
+  }, [reloadSellers, reloadHealth, reloadOrders, reloadAllOrders, reloadCredit, reloadMessages]);
 
   // Real-time SSE updates so AI purchases notify seller and seller shipment notifies buyer immediately
   useEffect(() => {
@@ -208,6 +209,7 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
         else if (sid !== waListing) {
           setWaListing(sid);
           setSelectedSellerState(sid);
+          reloadSellers();
         }
         const srvState = r.state?.state;
         const syncedStep =
@@ -225,7 +227,7 @@ export function WalletAppProvider({ children }: { children: ReactNode }) {
         setWaTyping(false);
       }
     },
-    [waChatId, waListing, waStep, waTyping],
+    [waChatId, waListing, waStep, waTyping, reloadSellers],
   );
 
   const resetWaOnboard = useCallback(() => {

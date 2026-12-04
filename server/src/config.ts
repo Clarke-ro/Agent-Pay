@@ -36,7 +36,7 @@ export const config = {
   agentBuysPerHour: Number(e("AGENT_BUYS_PER_HOUR", "10")),
   // Optional LLM configuration for /api/agent/chat (falls back to rule search when unset).
   llmProvider: (e("LLM_PROVIDER", "gemini") || "gemini").toLowerCase() as "gemini" | "openai" | "anthropic",
-  llmApiKey: e("LLM_API_KEY"),
+  llmApiKey: e("LLM_API_KEY").replace(/^["']|["']$/g, "").trim(),
   llmModel: e("LLM_MODEL"),
   // Payout is mocked, so send released USDC back to the demo buyer and the demo never runs dry.
   demoRecycle: e("DEMO_RECYCLE", "1") !== "0",
