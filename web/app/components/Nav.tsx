@@ -20,7 +20,7 @@ export function Nav() {
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-4 sm:px-5">
         <Link href="/" className="shrink-0 text-[19px] font-bold text-white [font-stretch:125%]">AgentPay</Link>
         <span className="hidden shrink-0 text-[13px] text-muted xl:inline">on Stellar testnet</span>
-        <nav className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto text-[13px] sm:text-[14px]" aria-label="Main">
+        <nav className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto text-[13px] [scrollbar-width:none] sm:text-[14px] [&::-webkit-scrollbar]:hidden" aria-label="Main">
           {links.map((l) => (
             <Link key={l.label} href={l.href} aria-current={l.match(path) ? "page" : undefined}
               className={`whitespace-nowrap rounded-md px-2 py-1.5 sm:px-2.5 ${l.match(path) ? "bg-white/10 text-ink" : "text-muted hover:text-ink"}`}>{l.label}</Link>
