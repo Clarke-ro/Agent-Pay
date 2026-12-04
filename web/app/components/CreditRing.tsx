@@ -6,11 +6,13 @@ import { CountUp } from "./Motion";
 /** Credit score from 300 to 850, drawn as a three-quarter ring. */
 export function CreditRing({
   score,
+  tierLabel,
   className = "w-56",
   compact = false,
   darkCard = false,
 }: {
   score: number;
+  tierLabel?: string;
   className?: string;
   compact?: boolean;
   darkCard?: boolean;
@@ -24,7 +26,7 @@ export function CreditRing({
     const c = animate(mv, pct, { duration: 1.6, ease: [0.16, 1, 0.3, 1] });
     return () => c.stop();
   }, [pct, mv]);
-  const band = score >= 650 ? "Strong" : score >= 450 ? "Building" : "Early record";
+  const band = tierLabel ?? (score >= 650 ? "Strong" : score >= 450 ? "Building" : "Early record");
 
   return (
     <div className={`relative mx-auto aspect-square ${className}`}>

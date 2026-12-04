@@ -32,7 +32,21 @@ export function Roll({ value, className = "" }: { value: number; className?: str
 }
 
 /** Credit score jump: rolling number, ring fill and a one-off glow burst. */
-export function ScoreJump({ from, to, orders, href }: { from: number; to: number; orders: number; href: string }) {
+export function ScoreJump({
+  from,
+  to,
+  orders,
+  href,
+  creditLimitUsdc,
+  tier,
+}: {
+  from: number;
+  to: number;
+  orders: number;
+  href: string;
+  creditLimitUsdc?: number;
+  tier?: string;
+}) {
   const [shown, setShown] = useState(from);
   const mv = useMotionValue(0);
   const R = 54, C = 2 * Math.PI * R;
@@ -42,14 +56,30 @@ export function ScoreJump({ from, to, orders, href }: { from: number; to: number
     const a = animate(mv, Math.max(0, Math.min(1, (to - 300) / 550)), { duration: 1.8, delay: 0.3, ease: EASE });
     return () => { clearTimeout(t); a.stop(); };
   }, [to, mv]);
+  const delta = to - from;
   return (
     <motion.div initial={{ opacity: 0, y: 14, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}
       className="relative mt-6 overflow-hidden rounded-lg border border-accent/30 bg-accent-soft p-5">
       <div className="relative flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold text-accent-deep">Credit passport updated</div>
-          <div className="mt-1 text-[14px]">{orders} verified order{orders === 1 ? "" : "s"} on Stellar</div>
-          <div className="mt-2.5 text-[12px] text-muted">{from} to {to} <motion.span initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.6, type: "spring" }} className="ml-1 inline-block rounded-full bg-accent px-2 py-0.5 font-semibold text-[#04130b]">{to - from >= 0 ? "+" : "−"}{Math.abs(to - from)}</motion.span></div>
+          <div className="text-[13px] font-semibold text-accent-deep">
+            Credit passport updated{tier ? ` · ${tier}` : ""}
+          </div>
+          <div className="mt-1 text-[14px]">
+            {orders} verified order{orders === 1 ? "" : "s"} on Stellar
+            {creditLimitUsdc !== undefined ? ` · ${creditLimitUsdc} USDC limit` : ""}
+          </div>
+          <div className="mt-2.5 text-[12px] text-muted">
+            {delta > 0 ? `${from} to ${to}` : `Score ${to}/850`}
+            <motion.span
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 1.6, type: "spring" }}
+              className="ml-1.5 inline-block rounded-full bg-accent px-2 py-0.5 font-semibold text-[#04130b]"
+            >
+              {delta > 0 ? `+${delta}` : `#${orders} verified`}
+            </motion.span>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <div className="relative grid h-24 w-24 shrink-0 place-items-center">

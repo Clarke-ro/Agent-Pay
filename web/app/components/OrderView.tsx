@@ -156,7 +156,16 @@ export function OrderView({
           {err && <p role="alert" className="mt-4 rounded-lg bg-clay/10 p-3 text-[14px] text-clay">{err}</p>}
           {after && <div className="mt-6">{after(o)}</div>}
 
-          {credit && <ScoreJump from={credit.previousScore ?? before ?? Math.max(300, credit.score - 65)} to={credit.score} orders={credit.ordersCompleted} href={`/passport/${o.sellerId}`} />}
+          {credit && (
+            <ScoreJump
+              from={credit.previousScore ?? before ?? Math.max(300, credit.score - 25)}
+              to={credit.score}
+              orders={credit.ordersCompleted}
+              creditLimitUsdc={credit.creditLimitUsdc}
+              tier={credit.tier}
+              href={`/passport/${o.sellerId}`}
+            />
+          )}
         </div>
 
         <div className="space-y-6">
