@@ -25,8 +25,9 @@ export function AgentChatbot({
   onOpenOrder?: (orderId: string) => void;
 }) {
   const router = useRouter();
-  const { shopMessages, setShopMessages, resetShopChat, setLastOrderId, reloadAll } = useWalletApp();
+  const { health, shopMessages, setShopMessages, resetShopChat, setLastOrderId, reloadAll } = useWalletApp();
   const { data: featuredHits } = usePoll<ShopHit[]>("/api/products/search?q=", 15000);
+  const [chatModeLabel, setChatModeLabel] = useState<string | null>(null);
 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,6 +45,21 @@ export function AgentChatbot({
     setShopMessages((m) => [...m, { id: `u_${Date.now()}`, role: "user", text }]);
     setBusy(true);
     try {
+      const chatRes = await post<{ reply: string; hits: ShopHit[]; mode?: string; provider?: string }>("/api/agent/chat", { message: text }).catch(() => null);
+      if (chatRes && typeof chatRes.reply === "string") {
+        if (chatRes.provider && chatRes.provider !== "rule") setChatModeLabel(`${chatRes.provider.toUpperCase()} AI`);
+        setShopMessages((m) => [
+          ...m,
+          {
+            id: `a_${Date.now()}`,
+            role: "agent",
+            text: chatRes.reply,
+            hits: (chatRes.hits ?? []).slice(0, 4),
+          },
+        ]);
+        return;
+      }
+
       const showAll = /^(all|show all|browse|catalog|products|list)/i.test(text);
       const { query, maxUsdc } = showAll ? { query: "", maxUsdc: undefined } : parseBuyerPrompt(text);
       const params = new URLSearchParams({ q: query });
@@ -134,7 +150,13 @@ export function AgentChatbot({
           <div className="min-w-0 flex-1">
             <div className="truncate text-[15px] font-extrabold leading-tight">Shopping Agent</div>
             <div className="truncate text-[11px] font-semibold text-[#111]/75">
-              {busy ? "Searching & preparing escrow…" : "Max 100 USDC · Verified escrow"}
+              {busy
+                ? "Searching & preparing escrow…"
+                : chatModeLabel
+                  ? `${chatModeLabel} · Max 100 USDC`
+                  : health?.modes?.llm && health.modes.llm !== "rule"
+                    ? `${String(health.modes.llm).toUpperCase()} AI · Max 100 USDC`
+                    : "Max 100 USDC · Verified escrow"}
             </div>
           </div>
           <button

@@ -89,7 +89,33 @@ export function CreditPassportView({ sellerIdProp }: { sellerIdProp?: string }) 
             </Link>
           </div>
           {credit.history.length === 0 ? (
-            <p className="text-[13px] text-[#57534e]">No verified releases yet. Complete delivery on an order to grow this score.</p>
+            credit.ordersCompleted > 0 ? (
+              <div className="rounded-xl border border-[#111]/10 bg-[#f5f4f0] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[14px] font-extrabold text-[#111]">On-chain Soroban record</div>
+                    <div className="mt-0.5 text-[12.5px] text-[#57534e]">
+                      {credit.ordersCompleted} verified orders · {credit.volumeUsdc} USDC released on Stellar
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#ede9fe] px-2.5 py-1 text-[12px] font-extrabold text-[#5b21b6]">
+                    {credit.score}
+                  </span>
+                </div>
+                {credit.contractId && (
+                  <a
+                    className="mt-2.5 inline-block text-[12px] font-bold text-[#0f766e] underline underline-offset-2"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={`https://stellar.expert/explorer/testnet/contract/${credit.contractId}`}
+                  >
+                    Inspect seller_stats on stellar.expert →
+                  </a>
+                )}
+              </div>
+            ) : (
+              <p className="text-[13px] text-[#57534e]">No verified releases yet. Complete delivery on an order to grow this score.</p>
+            )
           ) : (
             <div className="space-y-2">
               {[...credit.history].reverse().map((h: any, i: number, arr: any[]) => {
