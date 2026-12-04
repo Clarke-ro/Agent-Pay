@@ -13,7 +13,6 @@ import {
   BackIcon,
   CameraIcon,
   LockShieldIcon,
-  MobileStatusBar,
   PhoneCallIcon,
   SendIcon,
   VideoCallIcon,
@@ -180,8 +179,6 @@ export function WhatsAppView({
     <div className="h-[100dvh] w-full lg:grid lg:h-full lg:grid-cols-[1fr_330px] lg:gap-5">
       {/* Main Full-Viewport Phone / Desktop Chat Pane */}
       <div className="relative flex h-full flex-col overflow-hidden bg-wa-bg lg:rounded-[24px] lg:border lg:border-[#111]/12">
-        <MobileStatusBar tone="whatsapp" />
-
         {/* MoMo SMS Notification Toast Overlay */}
         <AnimatePresence>
           {toast && (
@@ -195,7 +192,7 @@ export function WhatsAppView({
         </AnimatePresence>
 
         {/* WhatsApp Top Bar */}
-        <div className="flex items-center gap-2.5 bg-wa-head px-3 py-2.5 text-white sm:px-4">
+        <div className="flex items-center gap-2.5 bg-wa-head px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-white sm:px-4 lg:pt-2.5">
           <Link
             href="/demo"
             aria-label="Back to wallet"
@@ -312,7 +309,7 @@ export function WhatsAppView({
         )}
 
         {/* Composer Strip */}
-        <div className="space-y-2 border-t border-black/5 bg-[#f0f2f5] px-3 py-2.5">
+        <div className="space-y-2 border-t border-black/5 bg-[#f0f2f5] px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 lg:pb-2.5">
           {tab === "onboard" ? (
             <>
               {attachPhoto && (

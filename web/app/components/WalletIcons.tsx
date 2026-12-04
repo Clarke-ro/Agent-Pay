@@ -1,6 +1,3 @@
-"use client";
-import { useEffect, useState } from "react";
-
 export function BellIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -114,45 +111,5 @@ export function TxStatusIcon({ status }: { status: string }) {
       <path d="M16 12.5h5" />
       <circle cx="16.5" cy="12.5" r="0.75" fill="currentColor" />
     </svg>
-  );
-}
-
-/** Crisp smartphone status bar displayed only on mobile viewports (< lg). */
-export function MobileStatusBar({ tone = "light" }: { tone?: "light" | "whatsapp" | "orange" }) {
-  const [time, setTime] = useState("9:41");
-  useEffect(() => {
-    const update = () => setTime(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-    update();
-    const id = setInterval(update, 30000);
-    return () => clearInterval(id);
-  }, []);
-
-  const cls =
-    tone === "whatsapp"
-      ? "bg-wa-head text-white"
-      : tone === "orange"
-        ? "bg-[#f4741c] text-[#111]"
-        : "bg-[#f5f4f0] text-[#111]";
-
-  return (
-    <div className={`flex items-center justify-between px-5 pb-1 pt-2 text-[11.5px] font-bold tracking-tight lg:hidden ${cls}`} aria-hidden>
-      <span>{time}</span>
-      <div className="flex items-center gap-1.5">
-        {/* Signal bars */}
-        <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor">
-          <rect x="0" y="7" width="2.2" height="3" rx="0.6" />
-          <rect x="3.5" y="5" width="2.2" height="5" rx="0.6" />
-          <rect x="7" y="2.5" width="2.2" height="7.5" rx="0.6" />
-          <rect x="10.5" y="0" width="2.2" height="10" rx="0.6" />
-        </svg>
-        <span className="text-[10px] font-extrabold">5G</span>
-        {/* Battery */}
-        <svg width="21" height="11" viewBox="0 0 22 11" fill="none">
-          <rect x="0.75" y="0.75" width="17.5" height="9.5" rx="2.2" stroke="currentColor" strokeWidth="1.4" />
-          <rect x="2.5" y="2.5" width="12.5" height="6" rx="1" fill="currentColor" />
-          <path d="M19.5 3.6v3.8a1.2 1.2 0 0 0 1-1.2V4.8a1.2 1.2 0 0 0-1-1.2Z" fill="currentColor" />
-        </svg>
-      </div>
-    </div>
   );
 }

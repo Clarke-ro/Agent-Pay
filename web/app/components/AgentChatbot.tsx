@@ -6,7 +6,7 @@ import { api, ghs, parseBuyerPrompt, post, short } from "../lib/api";
 import { usePoll } from "../lib/usePoll";
 import { ProductVisual } from "./ProductVisual";
 import { type ShopHit, useWalletApp } from "./WalletContext";
-import { BackIcon, MobileStatusBar, SendIcon, SparkleIcon } from "./WalletIcons";
+import { BackIcon, SendIcon, SparkleIcon } from "./WalletIcons";
 
 const SUGGESTIONS = [
   "Kente 6 yards < $80",
@@ -132,10 +132,8 @@ export function AgentChatbot({
     <div className="h-[100dvh] w-full lg:grid lg:h-full lg:grid-cols-[1fr_320px] lg:gap-5">
       {/* Main Full-Viewport Mobile Chat / Desktop Chat Pane */}
       <div className="flex h-full flex-col overflow-hidden bg-[#f5f4f0] lg:rounded-[24px] lg:border lg:border-[#111]/12 lg:bg-white">
-        <MobileStatusBar tone="orange" />
-
         {/* Chatbot Top Header */}
-        <div className="flex items-center gap-2.5 bg-[#f4741c] px-3 py-3 text-[#111] sm:px-4">
+        <div className="flex items-center gap-2.5 bg-[#f4741c] px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-[#111] sm:px-4 lg:pt-3">
           <Link
             href="/demo"
             aria-label="Back to wallet"
@@ -247,7 +245,7 @@ export function AgentChatbot({
         </div>
 
         {/* Quick prompt chips + Composer */}
-        <div className="space-y-2 border-t border-[#111]/10 bg-white px-3 py-3">
+        <div className="space-y-2 border-t border-[#111]/10 bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:pb-3">
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {SUGGESTIONS.map((s) => (
               <button
