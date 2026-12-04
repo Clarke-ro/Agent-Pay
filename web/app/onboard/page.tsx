@@ -14,9 +14,10 @@ export default function Onboard() {
           <div className="text-[18px] font-bold text-white">Her shop is live</div>
           <p className="mt-1 text-[15px] opacity-85">AI agents now find her products first when they search.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/demo?step=2" className="btn-primary">Buy from her as an agent</Link>
+            <Link href="/shop" className="btn-primary">Buy from her as an agent</Link>
             <Link href={`/phone/${sellerId}`} className="btn-on-forest">Her phone</Link>
             <Link href={`/sellers/${sellerId}`} className="btn-on-forest">Her listing</Link>
+            <Link href="/wallet" className="btn-on-forest">Wallet</Link>
           </div>
         </div>
       )} />
