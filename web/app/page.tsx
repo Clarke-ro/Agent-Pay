@@ -1,434 +1,332 @@
 "use client";
+import "@fontsource-variable/schibsted-grotesk";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useInView } from "motion/react";
-import { useEffect, useRef, useState } from "react";
-import { api, post, ghs, short, EASE, parseBuyerPrompt } from "./lib/api";
-import { useFeatured } from "./lib/useFeatured";
-import { CountUp, Fit, Item, Press, Stagger } from "./components/Motion";
-import { ProductVisual } from "./components/ProductVisual";
-import { HeroAgent } from "./components/HeroAgent";
-import { WordReveal } from "./components/Scroll";
+import { useEffect, useState } from "react";
+import { api, short } from "./lib/api";
 
-type Hit = { id: string; name: string; description: string; priceGhs: number; priceUsdc: string; imageUrl?: string; sellerId: string; sellerName: string; sellerTown: string };
-type Step = { label: string; detail?: string; href?: string; state: "wait" | "run" | "done" | "fail" };
+/*
+ * Landing page. Structure follows the owner.com reference the founders chose:
+ * centred headline with one input, a product phone over a big rounded colour
+ * panel, a photo/card carousel, a two-tone headline with tabs, a full-bleed
+ * colour section, a bento, a proof card and a closing call to action.
+ * Colour is AgentPay's own orange. No invented reviews or stats.
+ */
 
-const PLAN = ["Search AgentPay businesses", "Check price against your budget", "Create order with the seller", "Sign USDC payment into escrow", "Verify escrow on Stellar"];
+const INK = "#262626";
+const GREY = "#8a8a8f";
 const X = "https://stellar.expert/explorer/testnet";
 const FALLBACK_CONTRACT = "CDGQS4GL66HJEN47USL6B77NRYNUXGK3JWGTOXRHOIH45SGI3MJLJWJD";
-const PROOF = [
-  { k: "Escrow funded", sub: "76.00 USDC, buyer to contract", h: "e400ed42a783c4f24cb2d2f472bd828a235da218ad842ed8d24abd2663594d1c" },
-  { k: "Escrow released", sub: "76.00 USDC, contract to payout", h: "d72680c5642e974aaec3c2b7161f63f8ba2b638bbb63f1dd52fc9a195032ff37" },
-];
+const TX_FUNDED = "e400ed42a783c4f24cb2d2f472bd828a235da218ad842ed8d24abd2663594d1c";
+const TX_RELEASED = "d72680c5642e974aaec3c2b7161f63f8ba2b638bbb63f1dd52fc9a195032ff37";
 
-function Section({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`relative mx-auto max-w-[1080px] px-5 ${className}`}>{children}</section>;
-}
-function Heading({ eyebrow, title, sub, center }: { eyebrow: string; title: React.ReactNode; sub?: string; center?: boolean }) {
+const font = { fontFamily: '"Schibsted Grotesk Variable", "Helvetica Neue", Arial, sans-serif' };
+const h1 = "font-semibold tracking-[-0.04em] leading-[0.98]";
+const h2 = "font-semibold tracking-[-0.035em] leading-[1.02]";
+
+function Lines({ className = "" }: { className?: string }) {
+  // Fine curved guide lines over the colour panels, as in the reference.
   return (
-    <Stagger className={`space-y-4 ${center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}`}>
-      <Item><div className="eyebrow">{eyebrow}</div></Item>
-      <Item><h2 className="headline text-[40px] sm:text-[60px]">{title}</h2></Item>
-      {sub && <Item><p className="text-[17px] leading-relaxed text-muted">{sub}</p></Item>}
-    </Stagger>
+    <svg aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} preserveAspectRatio="none" viewBox="0 0 1200 600">
+      {Array.from({ length: 14 }).map((_, i) => (
+        <path key={i} d={`M${-200 + i * 110} 620 C ${200 + i * 60} 300, ${500 + i * 40} 120, ${1400} ${-40 + i * 18}`} fill="none" stroke="white" strokeOpacity="0.14" strokeWidth="1" />
+      ))}
+    </svg>
   );
 }
 
-/* ---------- How it works: sticky, scroll-driven ---------- */
-const STORY = [
-  { n: "01", t: "A business lists once", d: "Paste a website link, share a catalogue or menu, or send photos and prices on WhatsApp. AgentPay turns whatever the business already has into a live catalog every AI agent can read. The owner reviews, then goes live." },
-  { n: "02", t: "An agent plans, the buyer approves, it pays", d: "The buyer gives a goal and a budget. The agent plans only from what AgentPay businesses have in stock, the buyer approves once, and payment goes into a Soroban escrow contract on Stellar. We never hold the money." },
-  { n: "03", t: "Delivery releases the funds", d: "The business delivers and the buyer confirms. The contract releases the payment. Refunds and timeouts are built into the contract." },
-  { n: "04", t: "Paid in cedis, with a track record", d: "The business is paid in cedis to mobile money and never touches crypto. Every delivered order is recorded on-chain, building a track record agents and lenders can check." },
-];
-function StoryVisual({ i }: { i: number }) {
-  const rows: Record<number, React.ReactNode> = {
-    0: (
-      <div className="space-y-2.5 text-[13px]">
-        {[["out", "osufreshmart.com"], ["in", "Found 142 products with prices. Review them before you go live?"], ["out", "Photo · our price list"], ["in", "Added 18 more items from the photo."], ["out", "Rice 5kg sold out today"], ["in", "Marked as sold out. Agents will see it now."]].map(([d, t], k) => (
-          <motion.div key={k} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.08 }} className={`flex ${d === "out" ? "justify-end" : ""}`}>
-            <div className={`max-w-[80%] rounded-[16px] px-3 py-2 ${d === "out" ? "bg-wa-out text-[#111b21]" : "bg-soft"}`}>{t}</div>
-          </motion.div>
-        ))}
-      </div>
-    ),
-    1: (
-      <div className="space-y-2 font-mono text-[12px] leading-relaxed">
-        {[["plan", '"restock household", ≤ GH₵800', "3 shops"], ["search_products", "in stock, near the buyer", "11 items"], ["approve", "buyer, once", "GH₵ 694"], ["pay_order", "buyer → escrow contract", "signed"]].map(([a, b, c], k) => (
-          <motion.div key={k} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.12 }} className="flex items-center gap-3 rounded-[12px] bg-soft px-3 py-2.5">
-            <span className="text-accent-ink">{a}</span><span className="truncate text-muted">{b}</span><span className="ml-auto text-ink">{c}</span>
-          </motion.div>
-        ))}
-      </div>
-    ),
-    2: (
-      <div className="space-y-4">
-        {["Paid into escrow", "Accepted by the business", "Delivered and confirmed", "Funds released"].map((t, k) => (
-          <motion.div key={t} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.12 }} className="flex items-center gap-4">
-            <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1 + k * 0.12, type: "spring" }} className="h-3 w-3 rounded-full bg-accent" />
-            <span className="text-[15px]">{t}</span>
-          </motion.div>
-        ))}
-      </div>
-    ),
-    3: (
-      <div className="space-y-4">
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[16px] bg-surface p-3 text-[13px] text-[#111b21] shadow-[var(--shadow-card)]">
-          <div className="mb-1 flex items-center gap-2 text-[11px] text-[#54656f]"><span className="rounded bg-momo px-1.5 py-0.5 text-[9px] font-semibold text-black">MoMo</span>now</div>
-          You have received GH₵ 950 from AGENTPAY.
-        </motion.div>
-        <div className="flex items-end justify-between rounded-[16px] bg-soft p-4">
-          <div><div className="text-[12px] text-muted">Track record</div><div className="num text-[40px] font-semibold leading-none">605</div></div>
-          <div className="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-medium text-accent-ink">+65</div>
-        </div>
-      </div>
-    ),
-  };
-  return <AnimatePresence mode="wait"><motion.div key={i} initial={{ opacity: 0, y: 14, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -10, filter: "blur(6px)" }} transition={{ duration: 0.45 }}>{rows[i]}</motion.div></AnimatePresence>;
-}
-function StoryStep({ s, i, active, setActive }: { s: (typeof STORY)[number]; i: number; active: number; setActive: (n: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { margin: "-45% 0px -45% 0px" });
-  useEffect(() => { if (inView) setActive(i); }, [inView, i, setActive]);
+function LinkForm({ dark = false }: { dark?: boolean }) {
+  const router = useRouter();
+  const [link, setLink] = useState("");
   return (
-    <div ref={ref} className="flex min-h-[48vh] items-center">
-      <div className={`transition-opacity duration-500 ${active === i ? "opacity-100" : "opacity-30"}`}>
-        <div className="num display text-[40px] leading-none text-accent-ink">{s.n}</div>
-        <h3 className="title-1 mt-5 sm:text-[34px]">{s.t}</h3>
-        <p className="mt-3 max-w-md text-[16px] leading-relaxed text-muted">{s.d}</p>
-      </div>
-    </div>
+    <form
+      onSubmit={(e) => { e.preventDefault(); router.push(link ? `/onboard?link=${encodeURIComponent(link)}` : "/onboard"); }}
+      className={`mx-auto flex w-full max-w-[560px] items-center gap-2 rounded-[18px] p-2 ${dark ? "bg-white/12 ring-1 ring-white/25" : "bg-white shadow-[0_10px_40px_-12px_rgba(0,0,0,0.25),0_0_0_1px_rgba(0,0,0,0.05)]"}`}
+    >
+      <label htmlFor={dark ? "link-bottom" : "link-top"} className="sr-only">Your website, Instagram or WhatsApp link</label>
+      <input
+        id={dark ? "link-bottom" : "link-top"}
+        value={link}
+        onChange={(e) => setLink(e.target.value)}
+        placeholder="Your website, Instagram or WhatsApp link"
+        className={`min-w-0 flex-1 bg-transparent px-3 py-3 text-[16px] outline-none ${dark ? "text-white placeholder:text-white/70" : "text-[#262626] placeholder:text-[#9a9aa0]"}`}
+      />
+      <button type="submit" className={`shrink-0 rounded-[12px] px-5 py-3 text-[15px] font-semibold transition-colors ${dark ? "bg-white text-[#9a3a06] hover:bg-[#fff1e6]" : "bg-[#b8470a] text-white hover:bg-[#9a3a06]"}`}>
+        List my business
+      </button>
+    </form>
   );
 }
-function Story() {
-  const [active, setActive] = useState(0);
+
+/* ---------- Hero phone: a real seller, as agents see her ---------- */
+function HeroPhone() {
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_1.05fr]">
-      <div>{STORY.map((s, i) => <StoryStep key={s.n} s={s} i={i} active={active} setActive={setActive} />)}</div>
-      <div className="relative hidden lg:block">
-        <div className="sticky top-[22vh]">
-          <div className="panel overflow-hidden">
-            <div className="flex items-center border-b border-line px-5 py-3">
-              <span className="text-[12px] font-medium text-muted">Step {STORY[active].n} of 04</span>
+    <div className="relative mx-auto w-[300px] rounded-[48px] bg-[#111] p-[10px] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.45)] sm:w-[340px]">
+      <div className="overflow-hidden rounded-[39px] bg-[#fbf8f4]">
+        <div className="mx-auto mt-3 h-[26px] w-[96px] rounded-full bg-[#111]" />
+        <div className="space-y-4 px-5 pb-6 pt-5">
+          <div className="flex items-center gap-3">
+            <img src="/photos/kente-6yd-card.jpg" alt="" className="h-12 w-12 rounded-full object-cover" />
+            <div>
+              <div className="text-[19px] font-semibold tracking-[-0.02em]">Ama&apos;s Kente</div>
+              <div className="text-[13px] text-[#6f6f73]">Kumasi</div>
             </div>
-            <div className="min-h-[300px] p-6"><StoryVisual i={active} /></div>
+          </div>
+          <div className="rounded-[20px] bg-white p-4 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">
+            <div className="text-[13px] text-[#6f6f73]">How AI agents see this shop</div>
+            <div className="mt-1 text-[30px] font-semibold tracking-[-0.03em] text-[#b8470a]">Agent-ready</div>
+            <ul className="mt-3 space-y-2.5 text-[14px]">
+              {["Catalog every agent can read", "Live prices and stock", "Buyers pay into escrow", "Paid in cedis to MoMo"].map((t) => (
+                <li key={t} className="flex items-center gap-2.5">
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="11" fill="#fde7d6" /><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#b8470a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-[20px] bg-[#262626] p-4 text-white">
+            <div className="text-[12px] text-white/60">New order from an AI agent</div>
+            <div className="mt-1 flex items-baseline justify-between"><span className="text-[15px] font-medium">Kente cloth, 6 yards</span><span className="text-[17px] font-semibold">GH₵950</span></div>
+            <div className="mt-1 text-[12px] text-white/60">Paid into escrow. Deliver to Adum, Kumasi.</div>
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+/* ---------- Category carousel ---------- */
+const CATEGORIES = [
+  { tag: "Fashion and cloth", title: "Kente, fabric, tailoring", line: "Kente cloth, 6 yards", price: "GH₵950", photo: "/photos/kente-6yd-card.jpg", bg: "#3a2a1e" },
+  { tag: "Groceries", title: "Market stalls and minimarts", line: "Rice, 5kg bag", price: "GH₵185", bg: "#e9efe1" },
+  { tag: "Restaurants", title: "Chop bars and kitchens", line: "Jollof with chicken", price: "GH₵75", bg: "#f6e4d3" },
+  { tag: "Bakeries", title: "Bread, cakes, pastries", line: "Chocolate cake, 8 inch", price: "GH₵210", bg: "#efe6f0" },
+  { tag: "School and books", title: "Uniforms, shoes, textbooks", line: "Class 4 textbook set", price: "GH₵465", bg: "#e2ebf3" },
+  { tag: "Phones and electronics", title: "Phones, chargers, repairs", line: "Phone charger, 20W", price: "GH₵120", bg: "#ececec" },
+];
+
+function CategoryCard({ c }: { c: (typeof CATEGORIES)[number] }) {
+  const dark = !!c.photo;
+  return (
+    <div className="relative flex h-[440px] w-[300px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[28px] p-5 sm:w-[340px]" style={{ background: c.bg }}>
+      {c.photo && <><img src={c.photo} alt="Kente cloth from Ama's Kente in Kumasi" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/70" /></>}
+      <span className={`relative w-fit rounded-[10px] px-2.5 py-1 text-[13px] font-medium ${dark ? "bg-white text-[#262626]" : "bg-white/80 text-[#262626]"}`}>{c.tag}</span>
+      <div className="relative space-y-4">
+        <div className={`text-[26px] font-semibold leading-[1.05] tracking-[-0.03em] ${dark ? "text-white" : "text-[#262626]"}`}>{c.title}</div>
+        <div className="flex items-center justify-between rounded-[16px] bg-white px-4 py-3 text-[14px] text-[#262626]">
+          <span>{c.line}</span><span className="font-semibold">{c.price}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Tabs ---------- */
+const TABS = [
+  {
+    k: "Get listed",
+    t: "Paste a link or send a photo of your price list. Your catalog is live for every agent in minutes.",
+    ui: (
+      <div className="space-y-2.5">
+        <div className="rounded-[14px] bg-white px-4 py-3 text-[14px] text-[#6f6f73] shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">instagram.com/osufreshmart</div>
+        {[["Rice, 5kg bag", "GH₵185"], ["Vegetable oil, 3L", "GH₵140"], ["Tomatoes, crate", "GH₵320"], ["Eggs, tray of 30", "GH₵75"]].map(([a, b]) => (
+          <div key={a} className="flex items-center justify-between rounded-[14px] bg-white px-4 py-3 text-[14px] shadow-[0_0_0_1px_rgba(0,0,0,0.05)]"><span>{a}</span><span className="font-semibold">{b}</span></div>
+        ))}
+        <div className="pt-1 text-[13px] text-[#6f6f73]">Found 142 products. Check them, then go live.</div>
+      </div>
+    ),
+  },
+  {
+    k: "Take orders",
+    t: "Orders arrive on WhatsApp. Accept with one tap. Sold out? Send a message and every agent knows.",
+    ui: (
+      <div className="space-y-2.5 text-[14px]">
+        <div className="w-fit max-w-[90%] rounded-[16px] rounded-tl-[4px] bg-white px-4 py-3 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">New order from an AI agent: 2 school uniforms, GH₵520. Deliver to Madina by Saturday.</div>
+        <div className="flex gap-2"><span className="rounded-[12px] bg-[#262626] px-4 py-2.5 font-medium text-white">Accept</span><span className="rounded-[12px] bg-white px-4 py-2.5 font-medium shadow-[0_0_0_1px_rgba(0,0,0,0.08)]">Decline</span></div>
+        <div className="ml-auto w-fit max-w-[90%] rounded-[16px] rounded-tr-[4px] bg-[#fde7d6] px-4 py-3">Size 10 sold out today</div>
+        <div className="w-fit max-w-[90%] rounded-[16px] rounded-tl-[4px] bg-white px-4 py-3 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">Done. Agents will see it as sold out until tomorrow.</div>
+      </div>
+    ),
+  },
+  {
+    k: "Get paid",
+    t: "The buyer's money waits in escrow. When delivery is confirmed, it lands in your mobile money in cedis.",
+    ui: (
+      <div className="space-y-3">
+        {[["Paid into escrow", "Tue 10:02"], ["Accepted by you", "Tue 10:05"], ["Delivered and confirmed", "Sat 11:48"]].map(([a, b]) => (
+          <div key={a} className="flex items-center gap-3 text-[14px]"><span className="h-3 w-3 rounded-full bg-[#b8470a]" /><span className="flex-1">{a}</span><span className="text-[#6f6f73]">{b}</span></div>
+        ))}
+        <div className="mt-2 rounded-[16px] bg-[#ffcb05] p-4 text-[14px] text-black">
+          <div className="text-[11px] font-semibold">MoMo</div>You have received GH₵520 from AGENTPAY.
+        </div>
+      </div>
+    ),
+  },
+  {
+    k: "Build a record",
+    t: "Every delivered order is counted on Stellar. Agents pick businesses with a strong record first.",
+    ui: (
+      <div className="rounded-[18px] bg-white p-5 shadow-[0_0_0_1px_rgba(0,0,0,0.05)]">
+        <div className="text-[13px] text-[#6f6f73]">Kids &amp; Co. Tailoring</div>
+        <div className="mt-1 text-[44px] font-semibold tracking-[-0.04em]">212</div>
+        <div className="text-[14px] text-[#6f6f73]">orders delivered, verified on-chain</div>
+        <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-[#f1ece6]"><div className="w-[96%] bg-[#b8470a]" /></div>
+        <div className="mt-2 text-[13px] text-[#6f6f73]">96% delivered on time</div>
+      </div>
+    ),
+  },
+];
+
+/* ---------- Agent requests (full-bleed section) ---------- */
+const ASKS = [
+  "Restock my household for the month, under GH₵800.",
+  "Uniform, shoes and books for back-to-school, GH₵1,500 max.",
+  "A birthday cake and a gift for my mum in Kumasi, by Saturday.",
+  "Plan a week of lunches for two on GH₵300.",
+  "Drinks and small chops for a 50-person party next weekend.",
+  "Buy this phone as soon as it drops under GH₵4,000.",
+  "Fabric and a tailor for a wedding outfit, ready in two weeks.",
+  "Fresh fish and vegetables delivered to Tema every Friday.",
+];
 
 export default function Home() {
-  const router = useRouter();
-  const [products, setProducts] = useState<Hit[]>([]);
-  const [credit, setCredit] = useState<any>(null);
-  const [sellerCount, setSellerCount] = useState(0);
-  const [prompt, setPrompt] = useState("Find six yards of kente cloth under $80 from a seller in Ghana. It's a gift for my mum in Kumasi.");
-  const [steps, setSteps] = useState<Step[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [done, setDone] = useState<any>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const featured = useFeatured();
-  const SELLER = featured.sellerId;
-  const [CONTRACT, setContract] = useState(FALLBACK_CONTRACT);
-  useEffect(() => () => { timers.current.forEach(clearTimeout); }, []);
+  const [tab, setTab] = useState(0);
+  const [contract, setContract] = useState(FALLBACK_CONTRACT);
   useEffect(() => { api<any>("/api/health").then((h) => { const id = String(h?.escrowContract ?? "").split("/").pop(); if (id && id.startsWith("C")) setContract(id); }).catch(() => {}); }, []);
 
-  useEffect(() => {
-    api<Hit[]>("/api/products/search?q=").then(setProducts).catch((e) => setErr(`Server not reachable: ${e.message}`));
-    api(`/api/sellers/${SELLER}/credit`).then(setCredit).catch(() => {});
-    api<unknown[]>("/api/sellers").then((l) => setSellerCount(l.length)).catch(() => {});
-  }, [SELLER, done]);
-
-  async function run(productId?: string) {
-    setBusy(true); setErr(null); setDone(null);
-    setSteps(PLAN.map((label, i) => ({ label, state: i === 0 ? "run" : "wait" })));
-    timers.current.forEach(clearTimeout); timers.current = [];
-    [700, 1500, 2300, 6500].forEach((t, i) => timers.current.push(setTimeout(() =>
-      setSteps((s) => s.map((x, j) => ({ ...x, state: j <= i ? "done" : j === i + 1 ? "run" : x.state }))), t)));
-    const { query, maxUsdc: max } = parseBuyerPrompt(prompt);
-    try {
-      const r = await post("/api/agent/buy", { productId, query, maxUsdc: max, deliverTo: "Mum, Adum, Kumasi" });
-      timers.current.forEach(clearTimeout);
-      const o = r.order;
-      setSteps([
-        { label: "Search AgentPay businesses", detail: `${o.seller?.name}, ${o.seller?.town}`, state: "done" },
-        { label: "Check price against your budget", detail: `${o.amountUsdc} USDC${max !== undefined ? ` within $${max}` : ""}`, state: "done" },
-        { label: "Create order with the seller", detail: o.id, state: "done" },
-        { label: "Sign USDC payment into escrow", detail: short(r.txHash, 8), href: o.links?.pay, state: "done" },
-        { label: "Verify escrow on Stellar", detail: "funds locked in contract", href: o.links?.escrowContract, state: "done" },
-      ]);
-      setDone(o);
-    } catch (e: any) {
-      timers.current.forEach(clearTimeout);
-      setSteps((s) => s.map((x) => (x.state === "run" ? { ...x, state: "fail" } : x)));
-      setErr(e.message);
-    } finally { setBusy(false); }
-  }
-  const scrollToDemo = (id?: string) => { document.getElementById("demo")?.scrollIntoView({ behavior: "smooth", block: "start" }); run(id); };
-
   return (
-    <div data-landing className="overflow-x-clip">
+    <div data-landing className="overflow-x-clip bg-white text-[#262626]" style={font}>
       {/* HERO */}
-      <div className="relative isolate overflow-hidden bg-surface">
-        <Section className="grid items-center gap-10 pb-24 pt-28 lg:grid-cols-[1.15fr_minmax(0,400px)] lg:gap-14 lg:pt-36">
-          <Stagger className="space-y-8" gap={0.09}>
-            <Item>
-              <span className="inline-flex items-center gap-2 rounded-full bg-soft py-1 pl-1.5 pr-3.5 text-[13px] text-ink-2">
-                <span className="rounded-full bg-accent-ink px-2 py-0.5 text-[11px] font-semibold text-on-accent">Beta</span>
-                Starting in Accra · escrow on Stellar
-              </span>
-            </Item>
-            <Item>
-              <h1 className="headline text-[44px] sm:text-[60px] lg:text-[68px]">
-                Every business, <span className="text-accent-ink">buyable</span> by AI agents.
-              </h1>
-            </Item>
-            <Item><p className="max-w-[34rem] text-[19px] leading-relaxed text-muted">List once on AgentPay, from your website, your catalogue or your WhatsApp, and any AI agent can find you, order from you and pay you. Our own shopping agent turns a goal into a plan, and the plan into real orders.</p></Item>
-            <Item>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href="/shop" className="btn-primary">Try the agent</Link>
-                <Link href="/onboard" className="btn-quiet">List your business</Link>
-              </div>
-            </Item>
-            <Item>
-              <div className="grid max-w-md grid-cols-3 gap-6 [&>*]:min-w-0 border-t border-line pt-6">
-                {[["Orders verified on-chain", credit?.ordersCompleted ?? 0, 0], ["USDC settled", Number(credit?.volumeUsdc ?? 0), 0], ["Businesses live", sellerCount, 0]].map(([k, v, d]) => (
-                  <div key={k as string} className="min-w-0"><Fit max={28} min={14} className="font-semibold tracking-[-0.02em] num"><CountUp value={v as number} decimals={d as number} /></Fit><div className="mt-1.5 text-[12px] text-muted">{k}</div></div>
-                ))}
-              </div>
-            </Item>
-          </Stagger>
-          <HeroAgent />
-        </Section>
-        <div className="hairline-t bg-paper">
-          <Section className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-6 text-[13px] text-muted">
-            <span className="eyebrow">Built on</span>
-            {["Stellar", "Soroban smart contracts", "Circle USDC", "MCP for AI agents"].map((t) => <span key={t} className="text-[15px] font-medium tracking-tight text-ink-2">{t}</span>)}
-          </Section>
+      <section className="px-5 pt-32 text-center sm:pt-40">
+        <p className="text-[15px] font-medium text-[#6f6f73]">Live on Stellar testnet. Starting in Accra.</p>
+        <h1 className={`${h1} mx-auto mt-6 max-w-[1100px] text-[48px] sm:text-[72px] lg:text-[88px]`}>Every business, buyable by AI&nbsp;agents.</h1>
+        <p className="mx-auto mt-6 max-w-[620px] text-[18px] leading-relaxed text-[#5b5b60]">List once on AgentPay and any AI agent can find you, order from you and pay you. You get paid in cedis to mobile money.</p>
+        <div className="mt-10"><LinkForm /></div>
+        <p className="mt-4 text-[14px] text-[#6f6f73]">Shopping instead? <Link href="/shop" className="font-medium text-[#b8470a] underline underline-offset-4">Try the AgentPay agent</Link></p>
+      </section>
+
+      <section className="relative mx-auto mt-16 max-w-[1240px] px-5">
+        <div className="relative z-10"><HeroPhone /></div>
+        <div className="absolute inset-x-5 bottom-0 top-[180px] overflow-hidden rounded-[36px] bg-[linear-gradient(120deg,#8f3305_0%,#c44a08_45%,#f4741c_100%)]">
+          <Lines />
         </div>
-      </div>
+        <div className="h-10" />
+      </section>
 
-      {/* PROBLEM */}
-      <Section id="problem" className="py-32 sm:py-44">
-        <div className="eyebrow mb-8">The problem</div>
-        <WordReveal className="headline max-w-4xl text-[32px] sm:text-[52px]" text="AI agents already shop for people, but they can only buy from businesses with a structured catalog and an agent-ready checkout. Most businesses have neither, and each agent platform wants its own setup." />
-        <Stagger className="mt-16 grid gap-px overflow-hidden rounded-[20px] bg-line shadow-[var(--shadow-card)] sm:grid-cols-3">
-          {[["11%", "of small businesses are agent-ready today", "Visa, via PYMNTS"], ["1", "listing on AgentPay, reachable by every agent", "Our own agent, MCP today, more platforms next"], ["0", "crypto for the business to touch", "Paid in cedis to mobile money"]].map(([a, b, c]) => (
-            <Item key={a} className="bg-surface p-7"><div className="headline text-[44px] text-accent-ink">{a}</div><div className="mt-3 text-[15px] font-medium">{b}</div><div className="mt-1.5 text-[12.5px] text-muted">{c}</div></Item>
+      {/* CATEGORIES */}
+      <section className="mx-auto max-w-[1240px] px-5 pt-28">
+        <h2 className={`${h2} text-[36px] sm:text-[52px]`}>Built for the businesses Accra buys from</h2>
+        <div className="mt-10 -mr-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 pr-5 [scrollbar-width:none]">
+          {CATEGORIES.map((c) => <CategoryCard key={c.tag} c={c} />)}
+        </div>
+      </section>
+
+      {/* TWO-TONE + TABS */}
+      <section id="business" className="mx-auto max-w-[1240px] scroll-mt-24 px-5 pt-32">
+        <h2 className={`${h2} max-w-[1040px] text-[40px] sm:text-[64px]`}>
+          <span style={{ color: GREY }}>With AgentPay, your business gets </span>found, ordered from and paid by every AI agent
+        </h2>
+        <div role="tablist" aria-label="What AgentPay does for a business" className="mt-14 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+          {TABS.map((t, i) => (
+            <button key={t.k} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
+              className={`border-b-2 pb-3 text-left text-[18px] font-semibold tracking-[-0.02em] transition-colors sm:text-[22px] ${tab === i ? "border-[#262626] text-[#262626]" : "border-[#ececec] text-[#a9a9ae] hover:text-[#6f6f73]"}`}>
+              {t.k}
+            </button>
           ))}
-        </Stagger>
-      </Section>
+        </div>
+        <div role="tabpanel" className="mt-6 grid items-center gap-10 rounded-[32px] bg-[#f5ede4] p-8 sm:p-14 lg:grid-cols-2">
+          <p className="max-w-[440px] text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] sm:text-[34px]">{TABS[tab].t}</p>
+          <div className="mx-auto w-full max-w-[420px]">{TABS[tab].ui}</div>
+        </div>
+      </section>
 
-      {/* TWO SIDES */}
-      <Section id="business" className="scroll-mt-20 pb-32">
-        <Heading eyebrow="One platform, two sides" title={<>Businesses list once. Buyers just say what they <span className="text-accent-ink">need</span>.</>} />
-        <Stagger className="mt-14 grid gap-4 lg:grid-cols-2">
-          <Item className="card h-full p-8">
-            <div className="eyebrow text-accent-ink">For businesses</div>
-            <h3 className="title-1 mt-3">From what you already have to agent-ready in minutes.</h3>
-            <ul className="mt-6 space-y-4 text-[15px] leading-relaxed">
-              {[["Paste your link", "Website, online store, Instagram or WhatsApp catalogue. Or send a photo of your menu or price list."], ["Stay live", "Sold out or new price? Send a WhatsApp message and every agent sees it."], ["Orders where you work", "Accept new orders with one tap on WhatsApp or a tablet. No new system to learn."], ["Paid in cedis", "Payment waits in escrow, then lands in your mobile money or bank. You never touch crypto."]].map(([t, d]) => (
-                <li key={t} className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" /><span><span className="font-medium">{t}.</span> <span className="text-muted">{d}</span></span></li>
-              ))}
-            </ul>
-            <Link href="/onboard" className="btn-primary mt-8">List your business</Link>
-          </Item>
-          <Item className="card h-full p-8">
-            <div className="eyebrow text-accent-ink">For buyers</div>
-            <h3 className="title-1 mt-3">An agent that only does commerce, and finishes the job.</h3>
-            <ul className="mt-6 space-y-4 text-[15px] leading-relaxed">
-              {[["Say the goal", "Give it what you need and a budget, in your own words."], ["Get a real plan", "It plans only from what businesses near you actually have in stock, at today's prices."], ["Approve once", "One approval places every order, across as many businesses as the plan needs."], ["Protected until delivered", "Your money sits in escrow and is released only when you confirm delivery."]].map(([t, d]) => (
-                <li key={t} className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" /><span><span className="font-medium">{t}.</span> <span className="text-muted">{d}</span></span></li>
-              ))}
-            </ul>
-            <Link href="/shop" className="btn-quiet mt-8">Try the agent</Link>
-          </Item>
-        </Stagger>
-      </Section>
-
-      {/* USE CASES */}
-      <div className="bg-surface py-28">
-        <Section>
-          <Heading eyebrow="Any category" title={<>One agent for everything you <span className="text-accent-ink">buy</span>.</>} sub="Groceries, school supplies, gifts, meals, home and party supplies. If a business can sell it, the agent can plan it, buy it and track it." />
-          <Stagger className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[["Household", "Restock my household for the month, under GH₵800."], ["School", "Uniform, shoes and books for back-to-school, GH₵1,500 max."], ["Gifts", "A birthday gift and a cake for my mum in Kumasi, delivered Saturday."], ["Meals", "Plan a week of lunches for two on GH₵300."], ["Events", "Drinks and small chops for a 50-person party next weekend."], ["Price watch", "Buy this phone as soon as it drops under GH₵4,000."]].map(([k, q]) => (
-              <Item key={k}><Link href={`/shop?q=${encodeURIComponent(q)}`} className="card-interactive group flex h-full flex-col justify-between gap-6 p-6">
-                <span className="eyebrow">{k}</span>
-                <span className="text-[17px] font-medium leading-snug tracking-tight">&ldquo;{q}&rdquo;</span>
-                <span className="text-[13px] font-medium text-accent-ink opacity-70 transition-opacity group-hover:opacity-100">Ask the agent</span>
-              </Link></Item>
+      {/* FULL-BLEED: one listing, every agent */}
+      <section id="agents" className="relative mt-32 overflow-hidden rounded-t-[48px] bg-[linear-gradient(160deg,#f4741c_0%,#c44a08_55%,#8f3305_100%)] pb-28 pt-28 text-white">
+        <Lines />
+        <div className="relative mx-auto max-w-[1240px] px-5 text-center">
+          <h2 className={`${h2} mx-auto max-w-[900px] text-[44px] sm:text-[80px]`}>One listing. Every agent.</h2>
+          <div className="mt-8 flex flex-wrap justify-center gap-2">
+            {[["AgentPay agent", "Live"], ["Claude and any MCP client", "Live"], ["Agents paying by x402", "Next"], ["ChatGPT, Gemini and Muse", "Planned"]].map(([a, b]) => (
+              <span key={a} className="inline-flex items-center gap-2 rounded-[12px] bg-white/15 px-3.5 py-2.5 text-[15px] font-medium backdrop-blur-sm">{a}<span className="rounded-[6px] bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-[#9a3a06]">{b}</span></span>
             ))}
-          </Stagger>
-          <p className="mt-6 text-[12.5px] text-muted">Our first businesses are still joining, so the agent&apos;s catalog is small during the beta.</p>
-        </Section>
-      </div>
-
-      {/* HOW IT WORKS */}
-      <Section id="how" className="pb-24">
-        <Heading eyebrow="How it works" title={<>From a listing to a <span className="text-accent-ink">verified</span> sale.</>} />
-        <div className="mt-8"><Story /></div>
-      </Section>
-
-      {/* LIVE DEMO */}
-      <div id="demo" className="relative scroll-mt-16 bg-surface py-28">
-        <Section>
-          <Heading eyebrow="Live demo" title="You are the buyer. Approve, and the agent pays." sub="This runs for real on Stellar testnet with one of our first businesses, a kente seller in Kumasi. Real test USDC moves into the escrow contract." />
-          <div className="mt-14 grid items-start gap-8 lg:grid-cols-[1.1fr_1fr]">
-            <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: EASE }} className="panel relative overflow-hidden">
-              <div className="relative">
-                <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-                  <span className="flex items-center gap-2 text-[13px] font-medium"><span className="h-2 w-2 rounded-full bg-accent" />Buyer&apos;s agent</span>
-                  <span className="text-[11px] text-muted">100 USDC max</span>
-                </div>
-                <div className="space-y-4 p-5">
-                  <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} className="field resize-none leading-relaxed" />
-                  <div className="flex items-center justify-between gap-3">
-                    <span />
-                    <Press onClick={() => run()} disabled={busy} className="btn-accent">{busy ? "Agent working" : "Approve purchase"}</Press>
-                  </div>
-                  <AnimatePresence>
-                    {steps.length > 0 && (
-                      <motion.ol initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                        <div className="well p-1.5">
-                          {steps.map((s, i) => (
-                            <motion.li key={s.label} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="flex items-center gap-3 rounded-lg px-3 py-2 text-[13px]">
-                              <span className="relative grid h-4 w-4 shrink-0 place-items-center">
-                                {s.state === "done" && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="h-2.5 w-2.5 rounded-full bg-accent" />}
-                                {s.state === "run" && <span className="h-3.5 w-3.5 animate-spin rounded-full border-[1.5px] border-black/10 border-t-accent-ink" />}
-                                {s.state === "wait" && <span className="h-2 w-2 rounded-full bg-black/15" />}
-                                {s.state === "fail" && <span className="h-2.5 w-2.5 rounded-full bg-negative" />}
-                              </span>
-                              <span className={s.state === "wait" ? "text-muted" : ""}>{s.label}</span>
-                              {s.detail && (s.href
-                                ? <a href={s.href} target="_blank" rel="noreferrer" className="mono link ml-auto truncate text-muted">{s.detail}</a>
-                                : <span className="mono ml-auto truncate text-muted">{s.detail}</span>)}
-                            </motion.li>
-                          ))}
-                        </div>
-                      </motion.ol>
-                    )}
-                  </AnimatePresence>
-                  <AnimatePresence>
-                    {done && (
-                      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between gap-3 rounded-[16px] bg-accent-soft p-4">
-                        <div><div className="text-[13px] text-accent-ink">Paid into escrow</div><div className="num text-xl font-semibold">{done.amountUsdc} USDC <span className="text-sm font-normal text-muted">{ghs(done.amountGhs)}</span></div></div>
-                        <Press onClick={() => router.push(`/orders/${done.id}`)} className="btn-primary btn-sm">Track order</Press>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  {err && <p className="rounded-[12px] bg-negative-soft p-3 text-[13px] text-negative">{err}</p>}
-                </div>
-              </div>
-            </motion.div>
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between"><span className="eyebrow">Agent-readable catalog</span><code className="font-mono text-[11px] text-muted">GET /api/products/search</code></div>
-              {products.length === 0 && !err && <div className="h-40 rounded-[20px] shimmer" />}
-              {products.slice(0, 3).map((p, i) => (
-                <motion.div key={p.id} initial={{ opacity: 0, x: 24 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08, duration: 0.7, ease: EASE }} whileHover={{ y: -3 }}
-                  className="card-interactive group flex items-center gap-4 overflow-hidden p-3">
-                  <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px]"><ProductVisual src={p.imageUrl} seed={p.id} alt={p.name} className="h-full w-full" imgClassName="transition-transform duration-700 group-hover:scale-110" /></div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[12px] text-muted">{p.sellerName} · {p.sellerTown}</div>
-                    <div className="truncate text-[15px] font-medium">{p.name}</div>
-                    <div className="num text-[13px] text-muted">{p.priceUsdc} USDC · {ghs(p.priceGhs)}</div>
-                  </div>
-                  <Press onClick={() => scrollToDemo(p.id)} disabled={busy} className="btn-quiet btn-sm !text-accent-ink">Buy</Press>
-                </motion.div>
+          </div>
+        </div>
+        <div className="relative mt-16 space-y-3">
+          {[ASKS.slice(0, 4), ASKS.slice(4)].map((row, r) => (
+            <div key={r} className={`flex gap-3 ${r ? "pl-24" : "-ml-10"}`}>
+              {row.map((q) => (
+                <Link key={q} href={`/shop?q=${encodeURIComponent(q)}`} className="flex h-[190px] w-[300px] shrink-0 flex-col justify-between rounded-[24px] bg-[#fff1e6] p-5 text-[#262626] transition-transform hover:-translate-y-1">
+                  <span className="text-[18px] font-medium leading-snug tracking-[-0.01em]">&ldquo;{q}&rdquo;</span>
+                  <span className="text-[14px] font-semibold text-[#b8470a]">Ask the agent</span>
+                </Link>
               ))}
             </div>
-          </div>
-        </Section>
-      </div>
-
-      {/* WHY AGENTS CHOOSE */}
-      <Section id="agents" className="scroll-mt-20 py-32">
-        <Heading eyebrow="Open to every agent" title={<>The business agents can <span className="text-accent-ink">trust</span> gets picked.</>} sub="Agents choose where to buy. We don't make them choose us; we make AgentPay businesses the easiest to trust and complete a purchase with." />
-        <Stagger className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[["Live catalogs", "Prices and stock kept current from the business's own sources."], ["Verified businesses", "Every business is claimed by its owner and checked before it goes live."], ["Escrow for buyers", "Payment is held in a contract and released on delivery, with refunds built in."], ["A record on-chain", "Delivered orders are counted on Stellar, so a track record can't be faked."]].map(([t, d]) => (
-            <Item key={t} className="card h-full p-6"><div className="title-3">{t}</div><p className="mt-2 text-[14px] leading-relaxed text-muted">{d}</p></Item>
           ))}
-        </Stagger>
-        <Stagger className="card mt-10 overflow-hidden">
-          {[["AgentPay shopping agent", "Live", "Our own commerce-only agent, in beta"], ["Any MCP client (Claude and others)", "Live", "search_products, get_product, buy_product, get_order"], ["x402 for any paying agent", "Next", "Agents pay from their own wallet over HTTP"], ["ChatGPT, Gemini and Muse", "Planned", "Through each platform's own commerce protocol, so the business sets up nothing extra"]].map(([a, b, c]) => (
-            <Item key={a} className="grid grid-cols-[1.3fr_90px_2fr] items-center gap-4 border-b border-line px-6 py-4 text-[14px] last:border-0 max-sm:grid-cols-1">
-              <span className="font-medium">{a}</span>
-              <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${b === "Live" ? "bg-accent-soft text-accent-ink" : "bg-soft text-muted"}`}>{b}</span>
-              <span className="text-muted">{c}</span>
-            </Item>
-          ))}
-        </Stagger>
-      </Section>
+        </div>
+      </section>
 
-      {/* TRACK RECORD */}
-      <div id="passport" className="bg-surface py-32">
-        <Section>
-          <div className="grid items-center gap-14 lg:grid-cols-2">
-            <Heading eyebrow="Track record" title={<>Every delivered order builds a record anyone can <span className="text-accent-ink">check</span>.</>} sub="Agents use it to pick reliable businesses. Over time, it can help a business get financing." />
-            <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9 }} className="panel relative overflow-hidden p-8">
-              <div className="relative grid min-w-0 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-end gap-4">
-                <div className="min-w-0">
-                  <div className="truncate text-[12px] text-muted">{featured.name}</div>
-                  <Fit max={88} min={32} className="headline mt-2 num"><CountUp value={credit?.score ?? 300} duration={1.6} /></Fit>
-                </div>
-                <div className="min-w-0 text-right">
-                  <div className="text-[12px] text-muted">Verified orders</div>
-                  <Fit max={34} min={14} className="mt-1 text-right font-semibold text-accent-ink num"><CountUp value={credit?.ordersCompleted ?? 0} /></Fit>
+      {/* BENTO */}
+      <section className="rounded-t-[48px] bg-[#faf7f3] pb-28 pt-28 -mt-12 relative">
+        <div className="mx-auto max-w-[1240px] px-5">
+          <h2 className={`${h2} max-w-[700px] text-[36px] sm:text-[52px]`}>Give your business the same reach as the big brands</h2>
+          <div className="mt-12 grid gap-4 lg:grid-cols-2">
+            <div className="relative overflow-hidden rounded-[32px] bg-[#2b2118] p-8 text-white sm:p-10 lg:col-span-2">
+              <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto]">
+                <p className="max-w-[460px] text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] sm:text-[30px]">Buyers tell their agent what they need. Your products show up in the plan, and one tap places the order.</p>
+                <div className="w-full max-w-[360px] rounded-[26px] bg-[#fbfaf7] p-4 text-[#262626]">
+                  <div className="text-[17px] font-semibold tracking-[-0.02em]">Kofi&apos;s back-to-school plan</div>
+                  <div className="text-[13px] text-[#6f6f73]">3 shops, all in stock, by Saturday</div>
+                  <div className="mt-3 space-y-2">
+                    {[["Kids & Co. Tailoring", "2 uniforms", "GH₵520"], ["Step Right Shoes", "School shoes, size 34", "GH₵380"], ["EPP Books Madina", "Class 4 textbooks", "GH₵465"]].map(([a, b, c]) => (
+                      <div key={a} className="flex items-center justify-between rounded-[14px] bg-[#f4f2ed] px-3.5 py-2.5 text-[14px]"><span><span className="block font-medium">{a}</span><span className="text-[12.5px] text-[#6f6f73]">{b}</span></span><span className="font-semibold">{c}</span></div>
+                    ))}
+                  </div>
+                  <div className="mt-3 rounded-[14px] bg-[#b8470a] py-3 text-center text-[15px] font-semibold text-white">Approve GH₵1,410</div>
                 </div>
               </div>
-              <div className="relative mt-8 h-1.5 overflow-hidden rounded-full bg-soft"><motion.div className="h-full rounded-full bg-accent" initial={{ width: 0 }} whileInView={{ width: `${Math.round((((credit?.score ?? 300) - 300) / 550) * 100)}%` }} viewport={{ once: true }} transition={{ duration: 1.6, ease: EASE }} /></div>
-              <div className="relative mt-6 flex items-center justify-between text-[13px] text-muted"><span className="num">{credit?.volumeUsdc ?? "0.00"} USDC settled</span><Link href={`/passport/${SELLER}`} className="link">Open record</Link></div>
-            </motion.div>
+            </div>
+            <div className="relative flex min-h-[380px] flex-col justify-end overflow-hidden rounded-[32px] bg-[linear-gradient(150deg,#f4741c,#9a3a06)] p-8 text-white sm:p-10">
+              <Lines />
+              <div className="relative text-[80px] font-semibold leading-none tracking-[-0.05em]">GH₵</div>
+              <p className="relative mt-6 max-w-[360px] text-[22px] font-semibold leading-[1.2] tracking-[-0.02em]">Paid in cedis to your mobile money as soon as delivery is confirmed.</p>
+            </div>
+            <div className="flex min-h-[380px] flex-col justify-between rounded-[32px] bg-[#f1e6da] p-8 sm:p-10">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#9a3a06" strokeWidth="1.4" strokeLinejoin="round" aria-hidden><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10v-6z" /><path d="M8.5 12l2.5 2.5 4.5-5" strokeLinecap="round" /></svg>
+              <p className="max-w-[360px] text-[22px] font-semibold leading-[1.2] tracking-[-0.02em]">The buyer&apos;s money waits in escrow, so people order from you with confidence.</p>
+            </div>
           </div>
-        </Section>
-      </div>
+        </div>
+      </section>
 
-      {/* UNDER THE HOOD */}
-      <div id="hood" className="bg-paper py-28">
-        <Section>
-          <Stagger className="max-w-3xl space-y-4">
-            <Item><div className="eyebrow">Under the hood</div></Item>
-            <Item><h2 className="headline text-[40px] sm:text-[60px]">Real contracts. Real transactions. Open them yourself.</h2></Item>
-          </Stagger>
-          <Stagger className="mt-14 grid gap-4 md:grid-cols-3">
-            {PROOF.map((p) => (
-              <Item key={p.h}><a href={`${X}/tx/${p.h}`} target="_blank" rel="noreferrer" className="card-interactive group block h-full p-6">
-                <div className="text-[12px] text-muted">{p.k}</div><div className="mt-1 text-[20px] font-semibold tracking-tight">{p.sub}</div>
-                <div className="mono link mt-5 block">{short(p.h, 14)}</div>
-              </a></Item>
-            ))}
-            <Item><a href={`${X}/contract/${CONTRACT}`} target="_blank" rel="noreferrer" className="card-interactive group block h-full p-6">
-              <div className="text-[12px] text-muted">Escrow contract</div>
-              <div className="mt-1 text-[20px] font-semibold tracking-tight">Soroban, Rust</div>
-              <div className="mono mt-5 text-accent-ink">{short(CONTRACT, 14)}</div>
-              <div className="mt-4 font-mono text-[11px] leading-relaxed text-muted">pay_order · confirm_delivery<br />release_expired · refund<br />seller_stats</div>
-            </a></Item>
-          </Stagger>
-          <Stagger className="card mt-10 overflow-hidden">
-            {[["Escrow, USDC, on-chain order record", "Real", "Soroban contract on Stellar testnet, Circle testnet USDC"], ["Shopping agent and MCP tools", "Real", "Search, plan and buy against the live catalog, with a spending limit"], ["Import from a link, catalogue or menu photo", "Next", "Today businesses list by chat, with a name and price per product"], ["WhatsApp ordering and updates", "Simulated", "Same bot logic as the real integration; not on a phone number yet"], ["Payout in cedis to mobile money", "Simulated", "Payment reaches the payout account on-chain; the cedi transfer is mocked"]].map(([a, b, c]) => (
-              <Item key={a} className="grid grid-cols-[1.3fr_90px_2fr] items-center gap-4 border-b border-line px-6 py-4 text-[14px] last:border-0 max-sm:grid-cols-1">
-                <span className="font-medium">{a}</span>
-                <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${b === "Real" ? "bg-accent-soft text-accent-ink" : "bg-soft text-muted"}`}>{b}</span>
-                <span className="text-muted">{c}</span>
-              </Item>
-            ))}
-          </Stagger>
-        </Section>
-      </div>
+      {/* PROOF */}
+      <section className="bg-white pb-28 pt-28">
+        <div className="mx-auto max-w-[1240px] px-5">
+          <h2 className={`${h2} text-[36px] sm:text-[52px]`}>Real money movement, open for anyone to check</h2>
+          <div className="mt-12 grid overflow-hidden rounded-[32px] bg-[#faf7f3] lg:grid-cols-2">
+            <div className="flex flex-col justify-between gap-10 p-8 sm:p-12">
+              <div>
+                <p className="max-w-[480px] text-[26px] font-semibold leading-[1.2] tracking-[-0.025em] sm:text-[30px]">Every order is held and released by a smart contract on Stellar, not by us.</p>
+                <p className="mt-4 text-[16px] text-[#5b5b60]">This sale to Ama&apos;s Kente, our first test seller, ran on Stellar testnet with test USDC.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-6">
+                <a href={`${X}/tx/${TX_FUNDED}`} target="_blank" rel="noreferrer" className="group"><div className="text-[40px] font-semibold tracking-[-0.04em]">76.00</div><div className="text-[14px] text-[#5b5b60]">USDC paid into escrow</div><div className="mt-1 font-mono text-[12px] text-[#b8470a] group-hover:underline">{short(TX_FUNDED, 8)}</div></a>
+                <a href={`${X}/tx/${TX_RELEASED}`} target="_blank" rel="noreferrer" className="group"><div className="text-[40px] font-semibold tracking-[-0.04em]">76.00</div><div className="text-[14px] text-[#5b5b60]">USDC released on delivery</div><div className="mt-1 font-mono text-[12px] text-[#b8470a] group-hover:underline">{short(TX_RELEASED, 8)}</div></a>
+              </div>
+              <a href={`${X}/contract/${contract}`} target="_blank" rel="noreferrer" className="w-fit rounded-[12px] bg-[#262626] px-5 py-3 text-[15px] font-semibold text-white hover:bg-black">Open the escrow contract</a>
+            </div>
+            <div className="relative min-h-[360px] p-4">
+              <img src="/photos/kente-6yd.jpg" alt="Kente cloth, 6 yards, the item in the test sale" className="h-full w-full rounded-[24px] object-cover" />
+            </div>
+          </div>
+        </div>
+      </section>
 
-      {/* FINAL CTA */}
-      <div className="relative isolate overflow-hidden bg-surface py-32">
-        <Section className="text-center">
-          <Stagger className="mx-auto max-w-3xl space-y-8">
-            <Item><h2 className="headline text-[40px] sm:text-[64px]">List once. Be buyable by every agent.</h2></Item>
-            <Item><p className="mx-auto max-w-xl text-[17px] leading-relaxed text-muted">Free to list. A small fee only when an order is delivered.</p></Item>
-            <Item><div className="flex flex-wrap justify-center gap-3"><Link href="/onboard" className="btn-primary">List your business</Link><Link href="/shop" className="btn-quiet">Try the agent</Link></div></Item>
-          </Stagger>
-        </Section>
-      </div>
+      {/* CLOSING CTA */}
+      <section className="relative overflow-hidden rounded-t-[48px] bg-[#262626] px-5 pb-28 pt-28 text-center text-white">
+        <h2 className={`${h2} mx-auto max-w-[900px] text-[40px] sm:text-[64px]`}>The easiest way to make your business buyable by AI.</h2>
+        <p className="mx-auto mt-5 max-w-[520px] text-[17px] text-white/70">Free to list. A small fee only when an order is delivered.</p>
+        <div className="mt-10"><LinkForm dark /></div>
+      </section>
     </div>
   );
 }
