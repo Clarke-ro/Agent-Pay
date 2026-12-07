@@ -12,9 +12,9 @@ export function Nav() {
         <Link href="/" className="wordmark shrink-0 text-[18px]">AgentPay</Link>
         <nav className="flex shrink-0 items-center gap-0.5 text-[13.5px]" aria-label="Main">
           <a href="#how" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink sm:inline">How it works</a>
-          <a href="#passport" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink sm:inline">Passport</a>
-          <Link href="/shop" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink md:inline">Shop</Link>
-          <Link href="/welcome" className="btn-primary !px-4 !py-2.5 !text-[13.5px]">Try the demo</Link>
+          <a href="#business" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink sm:inline">Businesses</a>
+          <a href="#agents" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink md:inline">Agents</a>
+                    <Link href="/shop" className="btn-primary !px-4 !py-2.5 !text-[13.5px]">Try the agent</Link>
         </nav>
       </header>
     </div>

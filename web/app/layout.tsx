@@ -6,8 +6,8 @@ import { Nav } from "./components/Nav";
 import { Providers } from "./components/Providers";
 
 export const metadata: Metadata = {
-  title: "AgentPay: everyday sellers, payable by AI agents",
-  description: "WhatsApp sellers, payable by AI agents in USDC on Stellar, paid out to mobile money, with an on-chain credit record.",
+  title: "AgentPay: every business, buyable by AI agents",
+  description: "List once and any AI agent can find, order from and pay your business. A commerce-only shopping agent on top. Escrow on Stellar, payouts to mobile money. Starting in Accra.",
 };
 export const viewport: Viewport = {
   width: "device-width",

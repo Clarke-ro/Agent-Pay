@@ -6,7 +6,7 @@ export function Footer() {
   return (
     <footer className="hairline-t">
       <div className="mx-auto flex max-w-[1080px] flex-wrap items-center justify-between gap-3 px-5 py-8 text-[12.5px] text-muted">
-        <span>Runs on Stellar testnet. WhatsApp and MTN MoMo are simulated, so no real money moves.</span>
+        <span>Beta on Stellar testnet. WhatsApp and mobile money payouts are simulated, so no real money moves.</span>
         <span className="wordmark text-[14px]">AgentPay</span>
       </div>
     </footer>
