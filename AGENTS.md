@@ -1,11 +1,12 @@
 # Instructions for coding agents
 
-AgentPay makes WhatsApp/Instagram sellers findable and payable by AI shopping agents: USDC on Stellar in, local mobile money out. It started as an 18-hour hackathon project; the hackathon is over and we are now building it properly.
+AgentPay makes every business (restaurants, shops, informal sellers) buyable by AI agents, and runs its own commerce-only buyer agent on top. Food in Accra first. Payments and escrow on Stellar, payouts to mobile money. See `STRATEGY.md`. It started as an 18-hour hackathon project; the hackathon is over and we are now building it properly.
 
 ## Read first, in this order
 1. [`ROADMAP.md`](./ROADMAP.md) — what we are building now, in phases, with "Done when" for each item.
-2. [`BUILD.md`](./BUILD.md) — the reference: flow, architecture, mode switches, API, data model, contracts.
-3. [`RESEARCH.md`](./RESEARCH.md) — why we build it this way (only if you need context).
+2. [`STRATEGY.md`](./STRATEGY.md) — who we serve and why; read before product decisions.
+3. [`BUILD.md`](./BUILD.md) — the reference: flow, architecture, mode switches, API, data model, contracts.
+4. [`RESEARCH.md`](./RESEARCH.md) — why we build it this way (only if you need context).
 
 The hackathon role system (S/A/B/C/D, one role per session) is retired. Its briefs are archived in `docs/hackathon-roles/`. Work across the whole repo.
 

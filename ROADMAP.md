@@ -1,6 +1,6 @@
 # AgentPay — Post-hackathon roadmap (draft for review)
 
-> Status: **proposal**. Nothing here is built yet. Once agreed, this replaces the hackathon checklist in `BUILD.md` §6 as the list of what to build. `BUILD.md` stays the reference for the flow, API and contracts.
+> Status: **proposal**, revised for the new direction in [`STRATEGY.md`](./STRATEGY.md) (every business, food in Accra first, our own commerce agent). Nothing here is built yet. Once agreed, this replaces the hackathon checklist in `BUILD.md` §6 as the list of what to build. `BUILD.md` stays the reference for the flow, API and contracts.
 
 ## Where we are (end of hackathon)
 
@@ -44,45 +44,62 @@ Goal: the codebase is safe to put real users' data and testnet money through, an
 - [ ] **0.6 Key handling.** Platform/admin key and payout key loaded from the host's secret store, never logged. Document key rotation for the escrow admin (the escrow contract has no `set_admin` yet; add one).
 - [ ] **0.7 Observability.** Structured logs with order id on every line, error tracking, and an `/api/health` that reports degraded dependencies (Horizon, RPC, anchor, chat provider).
 
-## Phase 1 — Replace every mock (still testnet)
+## Phase 1 — Merchant layer + real rails (testnet)
 
-Goal: a stranger with their own AI agent and wallet can buy from a seller who onboarded on a real WhatsApp number, and the seller gets a real (sandbox) MoMo credit. Each item keeps its fallback switch from `BUILD.md` §5.
+Goal: an Accra restaurant goes from "here's my menu/link" to a live, accurate, agent-buyable listing in under 10 minutes, receives orders where it already works, and gets paid. Each item keeps its fallback switch from `BUILD.md` §5.
 
-- [ ] **1.1 x402 payments** (`PAYMENT_MODE=x402`). `POST /api/orders` answers 402 with requirements; the buyer's agent pays; server verifies via a testnet facilitator and opens the escrow order. Check `stellar.org/x402` for the current facilitator and whether `payTo` can be the escrow contract or must be an account that then calls `open_order`.
+**Merchant import and freshness** (the moat, `STRATEGY.md` §2A)
+- [ ] **1.1 Generalise the data model.** Sellers become businesses with a type (restaurant, shop, informal seller), hours, delivery area and fulfilment options. Products gain options/variants (sizes, add-ons), availability (in stock, sold out today), and a source + `lastSyncedAt`. Update `BUILD.md` §7.1.
+- [ ] **1.2 Import from a menu photo or PDF** (`EXTRACT_MODE=vision`). A vision model turns a menu into items, prices and options; the owner reviews and approves each before it goes live. Text parser stays as fallback.
+  - Done when: three real Accra menus import with ≥ 90% of items and prices correct before owner edits.
+- [ ] **1.3 Import from a link.** Shopify and WooCommerce via their public product APIs; any other site via a crawl + the same extraction. Instagram and WhatsApp catalog import after that. No scraping of delivery-app listings (`STRATEGY.md` §3.4).
+- [ ] **1.4 Claim flow.** Preview listings built from public info are visible only to staff until the owner claims them (phone verification), reviews and goes live.
+- [ ] **1.5 Freshness.** Scheduled re-sync of link sources; owner updates by WhatsApp ("jollof finished today" → item sold out until tomorrow). Agents see `lastSyncedAt`.
+- [ ] **1.6 Order inbox where they work.** Real WhatsApp (Twilio, `CHAT_CHANNEL=whatsapp`; Telegram fallback) with one-tap accept/decline; a web order screen for a tablet. Orders not accepted within N minutes auto-refund.
+  - Done when: a restaurant accepts an order from a real phone and the buyer sees it accepted.
+
+**Buyer agent** (the demand engine, `STRATEGY.md` §2B)
+- [ ] **1.7 Planner that plans from the catalog.** "Plan my week of meals on GH₵300": the agent builds the plan only from items AgentPay merchants have available in the buyer's delivery area, within budget, then shows the plan as a basket per day for one approval.
+  - Done when: every item in a generated plan is orderable at the listed price at plan time.
+- [ ] **1.8 Scheduled orders.** One approval creates dated orders (e.g. 7 lunches); each is placed and paid at its own time, with the budget enforced across the week.
+- [ ] **1.9 Fulfilment.** Depends on decision 1 below: restaurant's own delivery, a courier partner, or pickup. Order tracking states beyond "shipped" (accepted, preparing, out for delivery, delivered).
+- [ ] **1.10 Delivery confirmation.** A link to the buyer or recipient's phone; for hot food the escrow window is hours, not a day (configurable per business type).
+
+**Payments and payout**
+- [ ] **1.11 Local payment in** (MoMo/card through a local processor — decision 3). Funds held in escrow in our ledger, released on delivery. `PAYMENT_MODE` gains a value for it.
+- [ ] **1.12 Stablecoin payment in for outside agents and diaspora buyers.** x402 (`PAYMENT_MODE=x402`) into the Soroban escrow; MCP server signs with the buyer's own key, not ours; published as an npm package.
   - Done when: an x402 client with its own key, not ours, completes a purchase.
-- [ ] **1.2 MCP server signs locally.** `buy_product` signs with a key in the user's MCP config (or an x402 client), not via `/api/agent/buy`. Keep the `BUYER_MAX_USDC` guardrail and a confirmation step. Publish the MCP server as an npm package with a one-line install.
-- [ ] **1.3 Real WhatsApp** (`CHAT_CHANNEL=whatsapp`). Twilio webhook → the existing `bot/onboarding.ts` state machine; outbound via `notify.ts`. Verify Twilio signatures. Telegram as fallback.
-  - Done when: onboarding in `BUILD.md` §7.7 works from a real phone, and order/payout notifications arrive on it.
-- [ ] **1.4 Vision extraction** (`EXTRACT_MODE=vision`). Download the media, store the image (object storage), ask a vision model for `{name, description, priceGhs}`; seller confirms each product before it's published. Text parser stays as fallback.
-- [ ] **1.5 Anchor flow** (`PAYOUT_MODE=anchor`). SEP-10 + SEP-24 against `testanchor.stellar.org`, driven by the job queue from 0.4. Note: the test anchor uses its own asset (SRT), not Circle USDC.
-- [ ] **1.6 MoMo sandbox** (`MOMO_MODE=sandbox`). MTN Disbursement API; sandbox currency is EUR, display GHS.
-- [ ] **1.7 Seller dashboard.** Signed-in seller sees orders, marks shipped, edits products, sees payouts and credit passport. Reuses existing `/web` pages, minus demo controls.
-- [ ] **1.8 Buyer-side delivery confirmation.** A link sent to the buyer (or the gift recipient's phone) to confirm delivery, so confirmation doesn't depend on the admin.
+- [ ] **1.13 Payout.** SEP-10 + SEP-24 against the test anchor (`PAYOUT_MODE=anchor`) and MTN MoMo sandbox (`MOMO_MODE=sandbox`), both driven by the job queue from 0.4.
+- [ ] **1.14 Business dashboard.** Orders, menu editing, availability, payouts, order history.
 
-## Phase 2 — Pilot with real sellers (mainnet, small)
+## Phase 2 — Accra pilot (mainnet, small)
 
-Goal: 5–20 real sellers in one city, real (small) money, a licensed partner moving cedis. **Blocked on business decisions, not code** — see below.
+Goal: 30–50 claimed restaurants in one or two neighbourhoods (e.g. Osu, East Legon), dense enough that the buyer agent is useful there; real money. **Blocked on business decisions, not code.**
 
-- [ ] **2.1 Licensed payout partner.** Integrate a licensed anchor (e.g. Paychant) via whatever they support (SEP-24, SEP-6 or SEP-31). Replaces both 1.5 and 1.6 for production.
-- [ ] **2.2 Live FX.** Quote from the anchor at order time, lock it for the order, show both amounts to buyer and seller.
-- [ ] **2.3 Contract audit + mainnet deploy.** Independent review of `contracts/escrow`; add admin rotation and pause; deploy with conservative per-order limits.
-- [ ] **2.4 Seller KYC/KYB** as required by the payout partner; store only what's needed, hash the MoMo number on-chain (as `BUILD.md` §7.4 intends).
-- [ ] **2.5 Fees.** Platform fee (1–2%, per `RESEARCH.md` §6) taken at release, shown up front.
-- [ ] **2.6 Disputes v1.** Buyer can open a dispute before the deadline, which pauses auto-release; admin resolves with release or refund. Anything richer is later.
-- [ ] **2.7 Terms, privacy notice, support channel.**
+- [ ] **2.1 Licensed payout partner** (SEP-24/6/31) for cedis to MoMo and bank. Replaces the test anchor and MoMo sandbox.
+- [ ] **2.2 Live FX** quoted at order time and locked per order (stablecoin payments only).
+- [ ] **2.3 Contract audit + mainnet deploy**, with admin rotation, pause, and per-order limits.
+- [ ] **2.4 Business verification (KYB)** as required by the payout and payment partners.
+- [ ] **2.5 Fees.** Per completed order, modelled against payment processing and delivery cost before setting the rate.
+- [ ] **2.6 Disputes v1.** "Not delivered" and "wrong order" first; dispute pauses release; admin resolves.
+- [ ] **2.7 One external agent protocol.** OpenAI ACP or Google UCP (decision 4), on top of the MCP server we already have.
+- [ ] **2.8 Terms, privacy notice, support channel.**
 
 ## Phase 3 — After the pilot (not planned in detail)
-Second country (Kenya / M-Pesa), agent discovery listings (Agentic.Market, Shopify-style feeds), credit passport used by a real lender, delivery partner integrations.
+Groceries, gifts and price watches in the buyer agent; the second protocol adapter and Muse connector; POS integrations; more Accra neighbourhoods, then Kumasi; financing partner using the on-chain order record; a second country.
 
 ---
 
 ## Decisions needed before Phase 1
 
-1. **Registry contract: build or drop?** Today it adds nothing the DB doesn't. On-chain value would be a public, verifiable seller list for agents. Recommendation: **drop for now**, keep `seller_stats` in the escrow contract as the on-chain record.
-2. **Credit passport: keep as a feature?** It's a strong demo, but lending is a regulated business. Recommendation: keep computing it, stop calling it a credit score until a lender partner exists.
-3. **Hosting.** The demo runs on Render free plan with a keep-alive ping. Pick a paid plan + managed Postgres, or another host.
-4. **WhatsApp provider.** Twilio sandbox for Phase 1; WhatsApp Business API approval takes time, so start it early if Phase 2 is likely.
-5. **Who is the payout partner?** Phase 2 can't start without one. Start the conversation during Phase 0.
+1. **Who delivers the food?** Restaurant's own riders, a courier partner, or pickup. Blocks 1.9. See `STRATEGY.md` §3.2.
+2. **Is diaspora → family in Ghana an early segment?** If yes, 1.12 moves up; it's the clearest use of Stellar (`STRATEGY.md` §3.5).
+3. **Local payment processor:** Paystack, Hubtel, or MoMo APIs directly. Blocks 1.11. Check Bank of Ghana rules before taking stablecoin from local users.
+4. **First external protocol:** OpenAI ACP or Google UCP.
+5. **Payout partner.** Phase 2 can't start without one; start talking during Phase 0.
+6. **Registry contract:** recommendation unchanged, drop it; the on-chain record is `seller_stats` in the escrow contract.
+7. **Credit passport:** keep the on-chain order record; don't call it a credit score or promise financing until a lender partner exists.
+8. **Hosting:** a paid plan + managed Postgres instead of Render free + keep-alive.
 
 ## Suggested order of work
-Phase 0 items 0.1 → 0.3 → 0.2 → 0.4 → 0.5 (tests first so the refactors are safe), then Phase 1 in the order 1.3, 1.4 (seller side visible fast), 1.1, 1.2 (buyer side), 1.5, 1.6, 1.7, 1.8. One branch and PR per item, as before.
+Phase 0 first: 0.1 → 0.3 → 0.2 → 0.4 → 0.5. Then the merchant layer (1.1, 1.2, 1.4, 1.6), so real restaurants can be signed up while the buyer agent is built (1.7, 1.8). Payments (1.11 or 1.12, by decision 2) and fulfilment (1.9, by decision 1) next, then 1.3, 1.5, 1.10, 1.13, 1.14. One branch and PR per item.
