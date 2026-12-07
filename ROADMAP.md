@@ -1,106 +1,182 @@
-# AgentPay — Post-hackathon roadmap (draft for review)
+# AgentPay — Execution plan
 
-> Status: **proposal**, revised for the new direction in [`STRATEGY.md`](./STRATEGY.md) (every business and category, Accra first, our own commerce agent). Nothing here is built yet. Once agreed, this replaces the hackathon checklist in `BUILD.md` §6 as the list of what to build. `BUILD.md` stays the reference for the flow, API and contracts.
+> What we build, in what order, by whom, and how we know each piece is done. Product direction is in [`STRATEGY.md`](./STRATEGY.md); interfaces (routes, data model, contracts) are in [`BUILD.md`](./BUILD.md) §7 and must be updated in the same PR as any change to them.
+>
+> **How to use this file.** Pick the lowest-numbered open ticket in your stream whose dependencies are done. One branch and one PR per ticket, named after the ticket id (`p0-1-tests`). The PR description pastes the ticket's **Check** and shows it passing. Tick the box when merged.
 
-## Where we are (end of hackathon)
+## 1. Where we start (7 December 2026)
 
-The full loop runs on Stellar testnet: search → order → USDC into a Soroban escrow → ship → confirm → release → payout → credit score. But only the money movement on-chain is real. Everything at the edges is simulated:
+The full loop runs on Stellar testnet: search → order → USDC into a Soroban escrow → ship → confirm → release → payout → on-chain record. Only the escrow and USDC are real. WhatsApp, product extraction, the anchor payout, MoMo and x402 are simulated. There is no login, the server holds the buyer's wallet key, payouts run on an in-memory timer, and the only tests are three contract tests.
 
-| Part | Today | Real version |
+## 2. Decisions, with defaults
+
+Work never waits on a decision. Each one has a default we build against; the founders can overrule it any time before its deadline, after which the default stands.
+
+| # | Decision | Default we build against | Decide by |
+| --- | --- | --- | --- |
+| D1 | Launch categories in Accra | Groceries & household, restaurants & bakeries, fashion & gifts | 18 Dec |
+| D2 | Who delivers | The business delivers, or the buyer picks up. A courier partner is evaluated in M4. | 18 Dec |
+| D3 | Diaspora buyers (abroad → family in Ghana) as an early segment | Yes. They pay in USDC (card on-ramp later); local buyers pay by MoMo/card. | 18 Dec |
+| D4 | Local payment processor | Paystack (MoMo + card in Ghana, sandbox available) | 8 Jan |
+| D5 | First external agent protocol after MCP | Google UCP (open source, works alongside MCP) | 5 Feb |
+| D6 | Payout partner for cedis | Start talks in week 1 with Paychant and one alternative; test anchor + MoMo sandbox until signed | 5 Feb |
+| D7 | Website visual direction | Pick one of: order docket, painted shop sign, route map (see `.claude/skills/frontend-design-deslop`) | 11 Dec |
+| D8 | Registry contract | Dropped. The on-chain record is `seller_stats` in the escrow contract. | done |
+| D9 | "Credit score" wording | Renamed "track record". No financing claims until a lender partner exists. | done |
+
+## 3. Streams
+
+Four streams so four people (each with coding agents) can work in parallel without editing the same files.
+
+| Stream | Owns | Focus |
 | --- | --- | --- |
-| Escrow | Real Soroban contract (`pay_order`, `confirm_delivery`, `release_expired`, `refund`, `seller_stats`) | Keep; audit before mainnet |
-| Buyer payment | `PAYMENT_MODE=direct`, and the **server holds the buyer's key** (`BUYER_SECRET`, `/api/agent/buy`) | Buyer's own agent pays from its own wallet (x402) |
-| WhatsApp | Simulated (`/onboard`, `/phone` pages) | Twilio / WhatsApp Business API |
-| Product extraction | Caption parser (`EXTRACT_MODE=text`) | Vision LLM reads photo + caption |
-| Anchor payout | Mock (`PAYOUT_MODE=mock`), 3 s timer, then USDC is *recycled back to the demo buyer* | SEP-10 + SEP-24 (testnet), then a licensed anchor |
-| MoMo | Simulator page | MTN MoMo sandbox, then the anchor's own payout |
-| Seller registry contract | Not built (`REGISTRY_MODE=db`) | Decide: build or drop (see decisions) |
-| FX | Fixed `GHS_PER_USDC=12.5` | Live quote, locked per order |
+| **P — Platform** | `server/src/{app,db,config,orders,events}.ts`, migrations, auth, jobs, CI | Safety, data model, infrastructure |
+| **M — Merchant** | `server/src/{bot,import,catalog}/`, business pages and landing page in `web/` | Import, claim, freshness, order inbox, dashboard, website |
+| **A — Agent** | `server/src/agent/`, `mcp/`, `web/app/(app)/shop` | Buyer agent, planner, MCP, protocol adapter |
+| **$ — Money** | `server/src/{escrow,payout,payments,stellar}/`, `contracts/` | Payments in, escrow, payouts, contract |
 
-### Things that are fine for a demo and unsafe for anything else
-These come first, because every later phase builds on them:
+## 4. Milestones
 
-1. **No authentication.** Anyone can call `POST /api/orders/:id/confirm`, `/refund`, `/ship`, `/api/sellers/:id/reply`, `/api/demo/featured`. Confirm moves money.
-2. **Server signs for the buyer.** Fine for the public demo button; wrong for real buyers.
-3. **Payout runs on a `setTimeout`** and order locks live in memory. A restart mid-payout is patched by `reconcilePendingPayouts`, but there is no durable job queue and no automatic `release_expired` after the deadline.
-4. **No tests outside the contract.** CI only typechecks and builds. `npm run demo:flow` is the only end-to-end check and needs testnet.
-5. **SQLite with `ALTER TABLE ... try/catch`** instead of migrations.
-6. **Demo-only behaviour mixed into core code:** featured seller, buy rate limit, USDC recycling, refill on start.
+| Milestone | Weeks | Ends | Demo at the end (must work live) |
+| --- | --- | --- | --- |
+| **M0 Foundations** | 1–2 | 18 Dec | CI runs the full order loop in tests; every money-moving route rejects the wrong caller; demo code is behind `DEMO_MODE`. |
+| *Holiday slack* | 3–4 | 1 Jan | No milestone. Finish M0 leftovers; merchant interviews. |
+| **M1 Merchant onboarding** | 5–7 | 22 Jan | A real Accra business photographs its price list, reviews, claims and goes live in under 10 minutes, then accepts a test order on WhatsApp. |
+| **M2 Buyer agent** | 7–9 | 5 Feb | "Back-to-school under GH₵1,500" produces a plan only from in-stock items across 3+ businesses; one approval places all orders. |
+| **M3 Real payments (testnet/sandbox)** | 9–11 | 19 Feb | A local buyer pays by MoMo (Paystack sandbox); a diaspora buyer pays USDC by x402 from their own wallet; both release on delivery and pay out through the job queue. |
+| **M4 Pilot readiness** | 12–14 | 12 Mar | 50 claimed businesses across D1 categories; contract audited; payout partner integrated; fees, disputes, terms live. |
+| **M5 Accra pilot (mainnet, capped)** | 15+ | — | Real orders with per-order and daily caps. Weekly metrics review. |
 
 ---
 
-## Phase 0 — Foundations (no new features)
+## 5. Tickets
 
-Goal: the codebase is safe to put real users' data and testnet money through, and changes are checked automatically.
+Format: **id · title** (stream, estimate in dev-days, depends on). **Do** = the steps. **Check** = the pass/fail test for the PR.
 
-- [ ] **0.1 Tests.** Unit tests for `orders.ts` state machine, `extract.ts`, credit score; an integration test of the full loop against a stubbed escrow (both `soroban` and `claimable` adapters behind the same interface). Run in CI.
-  - Done when: CI runs the loop test on every PR without testnet access.
-- [ ] **0.2 Auth and roles.** Three actors: **seller** (signs in by WhatsApp number + one-time code sent over the chat channel), **buyer agent** (identified by its Stellar address; actions it takes are signed), **admin** (API key, server-side only). Every state-changing route checks who may call it: ship → seller; confirm → buyer or admin; refund → seller or admin.
-  - Done when: each route has a test that a wrong caller gets 401/403.
-- [ ] **0.3 Separate demo from product.** Move featured seller, `/api/agent/buy`, rate limit, recycling and refill behind `DEMO_MODE=1` in one module. With `DEMO_MODE=0` none of those routes exist.
-- [ ] **0.4 Durable jobs.** A small DB-backed job table (no new service) for: payout steps, retries with backoff, and a keeper that calls `release_expired` for orders past their deadline. Replace the in-memory order lock with a DB-level status check (`UPDATE ... WHERE status = ?`).
-  - Done when: killing the server at any point in the loop and restarting it finishes the order correctly.
-- [ ] **0.5 Postgres + migrations.** Keep SQLite for local dev if cheap; use a migration tool either way. Hosted on the same provider as the server.
-- [ ] **0.6 Key handling.** Platform/admin key and payout key loaded from the host's secret store, never logged. Document key rotation for the escrow admin (the escrow contract has no `set_admin` yet; add one).
-- [ ] **0.7 Observability.** Structured logs with order id on every line, error tracking, and an `/api/health` that reports degraded dependencies (Horizon, RPC, anchor, chat provider).
+### M0 — Foundations (weeks 1–2)
 
-## Phase 1 — Merchant layer + real rails (testnet)
+- [ ] **P0-1 · Test harness and loop test** (P, 2d)
+  - Do: use Node's built-in `node:test` with `tsx` (no new framework). Add `npm test` at root and in `server`. Make `db.ts` accept `DB_PATH=:memory:`. Add an in-memory `EscrowDriver` (`server/src/escrow/memory.ts`) selected only when `NODE_ENV=test`. Write tests for: `bot/extract.ts` captions; the order state machine (`created→paid→shipped→released→payout_pending→paid_out`, plus `refunded`, plus illegal transitions → 409); reused tx hash → 409.
+  - Check: `npm test` passes locally and in CI with no network access; `.github/workflows/ci.yml` runs it on every PR.
+- [ ] **P0-2 · Split demo from product** (P, 1.5d, P0-1)
+  - Do: move featured seller, `/api/agent/buy`, `/api/demo*`, the buy rate limit, USDC recycle and refill into `server/src/demo/`, mounted only when `DEMO_MODE=1`. Read the flag in `config.ts`; add it to `.env.example`.
+  - Check: with `DEMO_MODE=0`, a test asserts none of the demo routes exist; with `DEMO_MODE=1`, `npm run demo:flow` still passes on testnet.
+- [ ] **P0-3 · Auth** (P, 3d, P0-1)
+  - Do: three callers. **Business**: phone + 6-digit code sent over the chat channel (simulated in dev), session cookie. **Buyer**: phone + code in our app; Stellar signature for external agents (with $3-3). **Admin**: `ADMIN_API_KEY` header. Add `requireBusiness`, `requireBuyer`, `requireAdmin` middleware. Apply: ship → business; confirm → buyer or admin; refund → business or admin; `/sellers/:id/reply` → business.
+  - Check: a test per route: wrong caller → 401/403, right caller → 200.
+- [ ] **P0-4 · Durable jobs and state guards** (P, 2.5d, P0-1)
+  - Do: `jobs` table (`id, kind, payload, runAt, attempts, lastError, doneAt`) and a worker loop in the server process with retry and backoff. Move payout steps onto it. Schedule a `release_expired` job at each order's deadline. Replace the in-memory order lock with `UPDATE orders SET status=? WHERE id=? AND status=?` and check the row count.
+  - Check: a test makes the worker throw after payout step 1, restarts it, and the order ends `paid_out` exactly once; an order past its deadline is released by the job.
+- [ ] **P0-5 · Migrations and Postgres** (P, 2d, P0-4)
+  - Do: plain SQL migration files in `server/migrations/` with a small runner (no ORM). SQLite for dev/test, Postgres when `DATABASE_URL` is set, behind one `db` interface. Remove the `ALTER TABLE … try/catch`.
+  - Check: `npm run migrate` on empty SQLite and empty Postgres reaches the same schema; CI runs tests on both.
+- [ ] **P0-6 · Logs, errors, health** (P, 1d)
+  - Do: structured JSON logs with `orderId`/`sellerId` on each line; error tracking (Sentry); `/api/health` reports Horizon, RPC, DB and job-queue lag.
+  - Check: a forced RPC failure shows `degraded` in `/api/health` and an event in Sentry.
+- [ ] **$0-1 · Contract admin hygiene** ($, 2d)
+  - Do: add `set_admin`, `pause`/`unpause` (blocks `pay_order`/`open_order`, never `refund`), and a per-order `max_amount` to `contracts/escrow`. Update `BUILD.md` §7.3.
+  - Check: `npm run test:contracts` covers each new function, including "refund still works while paused".
+- [ ] **$0-2 · Key handling** ($, 0.5d)
+  - Do: secrets only from env / host secret store, never logged; document rotation in `docs/ops.md`.
+  - Check: a test that logging the config object prints no secret values.
+- [ ] **M0-1 · Merchant discovery** (M, weeks 1–4, not code)
+  - Do: interview 15 Accra businesses across D1 categories: what they already have (website, Instagram, WhatsApp catalogue, paper price list), how they take orders, who delivers, how they get paid. Notes in `docs/research/merchants.md` (no personal phone numbers in git).
+  - Check: 15 interviews logged by 1 Jan; catalogue formats ranked by frequency (this sets the M1 import order).
 
-Goal: any Accra business goes from "here's my link / catalogue / menu" to a live, accurate, agent-buyable listing in under 10 minutes, receives orders where it already works, and gets paid. Each item keeps its fallback switch from `BUILD.md` §5.
+### M1 — Merchant onboarding (weeks 5–7)
 
-**Merchant import and freshness** (the moat, `STRATEGY.md` §2A)
-- [ ] **1.1 Generalise the data model.** Sellers become businesses with a category (restaurant, grocer, fashion, electronics, pharmacy, services, …), hours, delivery area and fulfilment options. Products gain options/variants (sizes, add-ons), availability (in stock, sold out today), and a source + `lastSyncedAt`. Update `BUILD.md` §7.1.
-- [ ] **1.2 Import from a photo or PDF** (menu, price list, catalogue) (`EXTRACT_MODE=vision`). A vision model turns it into items, prices and options; the owner reviews and approves each before it goes live. Text parser stays as fallback.
-  - Done when: three real Accra catalogues from different categories import with ≥ 90% of items and prices correct before owner edits.
-- [ ] **1.3 Import from a link.** Shopify and WooCommerce via their public product APIs; any other site via a crawl + the same extraction. Instagram and WhatsApp catalog import after that. No scraping of delivery-app listings (`STRATEGY.md` §3.4).
-- [ ] **1.4 Claim flow.** Preview listings built from public info are visible only to staff until the owner claims them (phone verification), reviews and goes live.
-- [ ] **1.5 Freshness.** Scheduled re-sync of link sources; owner updates by WhatsApp ("size M sold out", "jollof finished today" → item unavailable until restocked or tomorrow). Agents see `lastSyncedAt`.
-- [ ] **1.6 Order inbox where they work.** Real WhatsApp (Twilio, `CHAT_CHANNEL=whatsapp`; Telegram fallback) with one-tap accept/decline; a web order screen for a tablet. Orders not accepted within N minutes auto-refund.
-  - Done when: a business accepts an order from a real phone and the buyer sees it accepted.
+- [ ] **M1-1 · Business data model** (P+M, 2d, P0-5)
+  - Do: migration: `businesses` (category, hours, delivery towns, fulfilment `deliver|pickup`, `claimedAt`, `status draft|preview|live|paused`); `products` gain `options` (JSON), `availability` (`in_stock|sold_out_today|unavailable`), `source`, `lastSyncedAt`. Old `sellers` routes keep working. Update `BUILD.md` §7.1.
+  - Check: migration test from today's schema keeps existing orders resolvable; search returns only `live` businesses' `in_stock` items.
+- [ ] **M1-2 · Import from a photo or PDF** (M, 4d, M1-1)
+  - Do: `server/src/import/vision.ts`: upload → store image (object storage; local disk in dev) → vision LLM returns `[{name, description, priceGhs, options}]` against a JSON schema → draft products. `EXTRACT_MODE=text` stays as fallback. Owner review screen: edit, delete, approve each item.
+  - Check: 3 real catalogues from different categories (in `server/test/fixtures/catalogues/`, with owner permission) import with ≥ 90% of items at the right price; `npm run eval:import` prints the score.
+- [ ] **M1-3 · Claim and go live** (M, 2d, P0-3, M1-1)
+  - Do: staff create a `preview` business from public info; the owner gets a claim link, verifies by phone code, reviews the catalogue, taps "Go live". Previews are never shown to agents.
+  - Check: test that a `preview` business never appears in search or MCP; end-to-end claim test.
+- [ ] **M1-4 · Real WhatsApp** (M, 3d, P0-3)
+  - Do: Twilio WhatsApp sandbox webhook `/webhooks/whatsapp` with signature check → `bot/onboarding.ts`; outbound via `notify.ts`. Commands: new order with Accept/Decline, `SOLD OUT <item>`, `BACK <item>`, `DELIVERED <order>`. `CHAT_CHANNEL=sim` keeps the simulated phone page.
+  - Check: from a real phone: onboard, receive an order, accept it, mark an item sold out and see search change within 1 minute.
+- [ ] **M1-5 · Acceptance timeout** (P, 1d, P0-4, M1-4)
+  - Do: orders not accepted within `ACCEPT_TIMEOUT_MINS` (per category: 15 for restaurants, 120 otherwise) auto-refund via the job queue and notify the buyer.
+  - Check: job-queue test with a fake clock.
+- [ ] **M1-6 · Business dashboard v1** (M, 3d, M1-3)
+  - Do: signed-in pages for orders (accept, mark delivered), catalogue (price, availability), payouts and track record. Replaces `/phone` and `/incoming` for real businesses; the demo pages stay under `DEMO_MODE`.
+  - Check: Playwright test: sign in, edit a price, accept an order.
+- [ ] **M1-7 · Landing page rebuild** (M, 3d, D7)
+  - Do: follow `.claude/skills/frontend-design-deslop`: write `DESIGN.md`, rebuild `web/app/page.tsx` in the chosen direction, run `references/slop-checklist.md` against screenshots.
+  - Check: audit result recorded in `DESIGN.md` with no failed items; Lighthouse accessibility ≥ 95.
 
-**Buyer agent** (the demand engine, `STRATEGY.md` §2B)
-- [ ] **1.7 Planner that plans from the catalog.** Any goal + budget ("week of meals on GH₵300", "back-to-school under GH₵1,500", "monthly household restock"): the agent builds the plan only from items AgentPay businesses have available in the buyer's delivery area, within budget, and shows it as baskets (per day or per shop) for one approval. Category-agnostic: no use case is hard-coded.
-  - Done when: every item in a generated plan is orderable at the listed price at plan time.
-- [ ] **1.8 Scheduled orders.** One approval creates dated orders (e.g. 7 lunches, or a monthly restock); each is placed and paid at its own time, with the budget enforced across the week.
-- [ ] **1.9 Fulfilment.** Depends on decision 2 below, per category: the business's own delivery, a courier partner, or pickup. Order tracking states beyond "shipped" (accepted, preparing, out for delivery, delivered).
-- [ ] **1.10 Delivery confirmation.** A link to the buyer or recipient's phone; the escrow window is set per category (hours for cooked food, days for goods).
+### M2 — Buyer agent (weeks 7–9)
 
-**Payments and payout**
-- [ ] **1.11 Local payment in** (MoMo/card through a local processor — decision 3). Funds held in escrow in our ledger, released on delivery. `PAYMENT_MODE` gains a value for it.
-- [ ] **1.12 Stablecoin payment in for outside agents and diaspora buyers.** x402 (`PAYMENT_MODE=x402`) into the Soroban escrow; MCP server signs with the buyer's own key, not ours; published as an npm package.
-  - Done when: an x402 client with its own key, not ours, completes a purchase.
-- [ ] **1.13 Payout.** SEP-10 + SEP-24 against the test anchor (`PAYOUT_MODE=anchor`) and MTN MoMo sandbox (`MOMO_MODE=sandbox`), both driven by the job queue from 0.4.
-- [ ] **1.14 Business dashboard.** Orders, catalogue editing, availability, payouts, order history.
+- [ ] **A2-1 · Catalog tools for the agent** (A, 2d, M1-1)
+  - Do: tool functions the LLM calls: `search_products({query, category?, maxGhs?, area})`, `get_business`, `check_availability(productIds)`. Same tools in `mcp/`. Keep the single LLM-provider switch in `config.ts`.
+  - Check: unit tests; tools listed and callable from Claude Desktop.
+- [ ] **A2-2 · Planner** (A, 4d, A2-1)
+  - Do: `server/src/agent/planner.ts`: goal + budget + area → plan (baskets per business, optional schedule) built only from tool results. Validate before showing: every item exists, is `in_stock`, price matches, total ≤ budget; on failure repair or say what's missing. No use case hard-coded.
+  - Check: `npm run eval:planner` runs 20 goal fixtures (household, school, gifts, meals, party, mixed) against a seeded catalogue: 100% of plans pass validation; ≥ 80% marked useful in the review sheet.
+- [ ] **A2-3 · Approve once, place many** (A+P, 2d, A2-2, P0-4)
+  - Do: `POST /api/plans/:id/approve` creates one order per business (scheduled ones as jobs), one payment session, plan total enforced. Add route to `BUILD.md` §7.2.
+  - Check: a 3-business plan creates 3 orders and charges once; a price change between plan and approval forces re-approval.
+- [ ] **A2-4 · Buyer app** (A, 3d, A2-3)
+  - Do: `/shop` becomes the agent: chat, plan view, approve, tracking (accepted, out for delivery, delivered), confirm delivery. Buyer sign-in by phone code.
+  - Check: Playwright run of the M2 demo script.
+- [ ] **A2-5 · Delivery confirmation link** (A, 1d, A2-3)
+  - Do: link by SMS/WhatsApp to the buyer or recipient; escrow window per category (hours for cooked food, days for goods).
+  - Check: confirming through the link releases exactly that order.
 
-## Phase 2 — Accra pilot (mainnet, small)
+### M3 — Real payments on testnet / sandbox (weeks 9–11)
 
-Goal: 50–100 claimed businesses in Accra across the launch categories, dense enough that the buyer agent is useful there; real money. **Blocked on business decisions, not code.**
+- [ ] **$3-1 · Payments interface** ($, 1.5d, P0-4)
+  - Do: `server/src/payments/index.ts` selects by `PAYMENT_MODE` = `direct | x402 | paystack`; common `createIntent(plan)`, `verify(intentId)`, `refund(orderId)`.
+  - Check: existing direct-mode tests pass through the new interface.
+- [ ] **$3-2 · Paystack (MoMo + card)** ($, 3d, $3-1, D4)
+  - Do: Paystack sandbox charge → signed webhook → orders `paid`; funds tracked in a ledger table until release; refunds through the Paystack API.
+  - Check: a sandbox MoMo payment and a refund complete end to end; replaying the webhook changes nothing.
+- [ ] **$3-3 · x402 into Soroban escrow** ($, 3d, $3-1)
+  - Do: in `x402` mode `POST /api/orders` returns 402 with requirements; verify via the testnet facilitator; call `open_order`. Confirm on `stellar.org/x402` whether `payTo` may be the contract.
+  - Check: `npm run demo:x402`: an x402 client with its own key (not ours) completes a purchase.
+- [ ] **$3-4 · MCP signs locally** (A, 2d, $3-3)
+  - Do: `mcp/` signs with a key from the user's MCP config; spending limit and confirmation kept; publish `@agentpay/mcp` to npm.
+  - Check: `npx @agentpay/mcp` works in Claude Desktop with a fresh testnet key.
+- [ ] **$3-5 · Payout through the job queue** ($, 3d, P0-4)
+  - Do: `PAYOUT_MODE=anchor`: SEP-10 + SEP-24 against the test anchor; `MOMO_MODE=sandbox`: MTN Disbursement sandbox (EUR in sandbox, GHS shown). Each step is a retried job.
+  - Check: release → payout completes in both modes; a forced anchor error retries and then completes.
+- [ ] **$3-6 · Fees** ($, 1d, $3-1)
+  - Do: model fee vs Paystack and delivery cost in `docs/fees.md`; then `PLATFORM_FEE_BPS` taken at release, shown before approval.
+  - Check: payout = amount − fee, to the pesewa.
 
-- [ ] **2.1 Licensed payout partner** (SEP-24/6/31) for cedis to MoMo and bank. Replaces the test anchor and MoMo sandbox.
-- [ ] **2.2 Live FX** quoted at order time and locked per order (stablecoin payments only).
-- [ ] **2.3 Contract audit + mainnet deploy**, with admin rotation, pause, and per-order limits.
-- [ ] **2.4 Business verification (KYB)** as required by the payout and payment partners.
-- [ ] **2.5 Fees.** Per completed order, modelled against payment processing and delivery cost before setting the rate.
-- [ ] **2.6 Disputes v1.** "Not delivered" and "wrong order" first; dispute pauses release; admin resolves.
-- [ ] **2.7 One external agent protocol.** OpenAI ACP or Google UCP (decision 4), on top of the MCP server we already have.
-- [ ] **2.8 Terms, privacy notice, support channel.**
+### M4 — Pilot readiness (weeks 12–14)
 
-## Phase 3 — After the pilot (not planned in detail)
-More buyer-agent use cases and categories; the second protocol adapter and Muse connector; POS integrations; Kumasi and other cities; financing partner using the on-chain order record; a second country.
+- [ ] **P4-1 · Hosting** (P, 1.5d): paid server plan, managed Postgres, backups; remove the keep-alive workflow. Check: a restore from backup has been rehearsed.
+- [ ] **$4-1 · Payout partner** ($, 4d, D6): replace the test anchor with the signed partner (SEP-24/6/31 as supported). Check: a small payout reaches a team member's MoMo on the partner's test or capped live account.
+- [ ] **$4-2 · Audit and mainnet deploy** ($, external, $0-1): independent review, fixes, deploy with `max_amount` and a daily cap. Check: report in `docs/audit/`, no open high or critical findings.
+- [ ] **P4-2 · Business verification (KYB)** (P, 2d, D6): collect what the partners require, store the minimum, hash payout numbers. Check: a business can't go live without KYB `approved`.
+- [ ] **P4-3 · Disputes v1** (P, 2d): buyer opens "not delivered" / "wrong item" before release; release pauses; admin releases or refunds. Check: tests for both outcomes.
+- [ ] **A4-1 · Google UCP adapter** (A, 4d, D5): live businesses exposed through UCP alongside MCP. Check: a UCP sample client completes a test purchase.
+- [ ] **M4-1 · Freshness** (M, 2d): nightly re-sync of link sources; listings not updated in 7 days are flagged and down-ranked. Check: search ranking test.
+- [ ] **M4-2 · Import from a link** (M, 4d): Shopify and WooCommerce product APIs, then a generic crawl through the same extraction. No delivery-app scraping. Check: one real Shopify and one WooCommerce store import at ≥ 95% accuracy.
+- [ ] **M4-3 · Field sign-up** (M, ongoing): 50 claimed businesses across D1 categories, clustered in 2–3 neighbourhoods. Check: 50 `live` businesses with ≥ 10 products each.
+- [ ] **P4-4 · Terms, privacy, support** (P, 1d + legal review). Check: pages live; support WhatsApp answered within one business day.
 
----
+## 6. Metrics (from M1, reviewed weekly)
 
-## Decisions needed before Phase 1
+- **Businesses:** minutes from start to live (target < 10); import accuracy (≥ 90%); share of listings updated in the last 7 days; days to first order; % active at 90 days.
+- **Buyers:** plans approved ÷ plans generated; orders per buyer per week; repeat rate; on-time delivery; dispute rate.
+- **Money:** time from confirmation to payout; fee margin per order.
 
-1. **Launch categories and use cases.** Which categories to sign up first in Accra, picked so the first buyer-agent use cases are actually useful. Blocks the Phase 2 target list.
-2. **Who delivers, per category?** The business, a courier partner, or pickup. Blocks 1.9. See `STRATEGY.md` §3.2.
-3. **Is diaspora → family in Ghana an early segment?** If yes, 1.12 moves up; it's the clearest use of Stellar (`STRATEGY.md` §3.5).
-4. **Local payment processor:** Paystack, Hubtel, or MoMo APIs directly. Blocks 1.11. Check Bank of Ghana rules before taking stablecoin from local users.
-5. **First external protocol:** OpenAI ACP or Google UCP.
-6. **Payout partner.** Phase 2 can't start without one; start talking during Phase 0.
-7. **Registry contract:** recommendation unchanged, drop it; the on-chain record is `seller_stats` in the escrow contract.
-8. **Credit passport:** keep the on-chain order record; don't call it a credit score or promise financing until a lender partner exists.
-9. **Hosting:** a paid plan + managed Postgres instead of Render free + keep-alive.
+## 7. Weekly rhythm
 
-## Suggested order of work
-Phase 0 first: 0.1 → 0.3 → 0.2 → 0.4 → 0.5. Then the merchant layer (1.1, 1.2, 1.4, 1.6), so real businesses can be signed up while the buyer agent is built (1.7, 1.8). Payments (1.11 or 1.12, by decision 3) and fulfilment (1.9, by decision 2) next, then 1.3, 1.5, 1.10, 1.13, 1.14. One branch and PR per item.
+- **Monday:** each stream picks its tickets for the week from this file.
+- **Thursday:** rehearse the next milestone demo on staging; anything that fails is Friday's first ticket.
+- **Friday:** tick merged tickets; update `BUILD.md` if interfaces changed; review metrics and the decision deadlines in §2.
+
+## 8. Top risks
+
+| Risk | Early signal | Response |
+| --- | --- | --- |
+| Too few businesses for the agent to be useful | < 20 live by end of M2 | Narrow D1 to two categories in one neighbourhood |
+| Deliveries fail and buyers lose trust | On-time < 85% | Bring the courier partner forward from M4 |
+| No payout partner signed | No signature by 5 Feb | Pilot on local payments only (Paystack in and out); USDC path stays on testnet |
+| Stablecoin rules for local users | Bank of Ghana guidance | Local buyers stay on MoMo/card; USDC only for diaspora and external agents |
+| Planner suggests unavailable items | Eval validation failures | Planner may only cite tool results; A2-2 doesn't merge until the eval passes |
