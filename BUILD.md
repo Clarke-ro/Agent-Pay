@@ -2,7 +2,7 @@
 
 > **Every human and every coding agent reads this file first.** It is the single source of truth for what we build, how the parts talk to each other, and what to do when something breaks. Background research and the reasoning behind the idea are in [`RESEARCH.md`](./RESEARCH.md). Rules for coding agents are in [`AGENTS.md`](./AGENTS.md).
 >
-> **Do not add features that are not in this file.** If something is not on the checklist (section 6), it is out of scope.
+> **The hackathon is over.** What we build next is in [`ROADMAP.md`](./ROADMAP.md); this file stays the reference for the flow, architecture, mode switches and interfaces (§3–§5, §7). The checklist (§6), team plan (§8) and demo script (§9) are the hackathon record.
 
 ---
 

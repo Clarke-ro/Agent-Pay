@@ -1,5 +1,7 @@
 # Roles
 
+> **Archived.** These briefs were for the 18-hour hackathon. The role system is retired; see `ROADMAP.md`.
+
 Every coding session works as exactly **one** role. The agent asks which one at the start (see `AGENTS.md`), saves the answer in `.agentpay-role` (git-ignored, local to your machine), and stays in that role until all of its items are done.
 
 | Pick | Role | Brief | Owns |

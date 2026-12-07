@@ -1,3 +1,3 @@
 @AGENTS.md
 
-At the start of every session, do Step 0 in `AGENTS.md` first: find or ask for the role, then read `roles/<letter>-*.md`. Read `BUILD.md` before writing any code.
+At the start of every session, read `ROADMAP.md` to see what is being built now. Read `BUILD.md` before changing any route, data model, MCP tool or contract.

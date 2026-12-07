@@ -2,25 +2,25 @@
 
 Make any WhatsApp or Instagram seller findable and payable by AI shopping agents — USDC on Stellar in, local mobile money out.
 
-- **Build guide (start here):** [`BUILD.md`](./BUILD.md)
+- **What we're building now (start here):** [`ROADMAP.md`](./ROADMAP.md)
+- **Reference (flow, API, contracts):** [`BUILD.md`](./BUILD.md)
 - **Research and reasoning:** [`RESEARCH.md`](./RESEARCH.md)
 - **Rules for coding agents:** [`AGENTS.md`](./AGENTS.md)
-- **Your role brief (A, B, C, D):** [`roles/`](./roles/) — your coding agent asks which role you are on at the start of each session
 - **Config and mode switches:** [`.env.example`](./.env.example)
 
 ## Getting started
 1. Clone the repo and copy `.env.example` to `.env`.
-2. Open your coding agent in the repo folder and say "start". It will ask which role you are on (S, A, B, C or D), remember it in `.agentpay-role`, and work only on that role until it's done.
+2. Follow "Run the demo locally" below. Pick work from [`ROADMAP.md`](./ROADMAP.md).
 
 ## Repo layout
-| Folder | Owner | Contents |
-| --- | --- | --- |
-| `contracts/` | A: Contracts | Soroban escrow + seller registry |
-| `server/` | B: Payments (+ C extraction, D bot) | API, x402, orders, payout, chat webhooks |
-| `mcp/` | C: Agent side | MCP server for buyer agents |
-| `web/` | D: Seller side & demo | Order page, MoMo simulator, web-chat buyer agent |
+| Folder | Contents |
+| --- | --- |
+| `contracts/` | Soroban escrow contract |
+| `server/` | API, orders, escrow, payout, chat bot, extraction |
+| `mcp/` | MCP server for buyer agents |
+| `web/` | Seller pages, order page, MoMo simulator, web-chat buyer agent |
 
-Built for a Stellar hackathon. Testnet only.
+Started at a Stellar hackathon (hackathon role briefs archived in `docs/hackathon-roles/`). Testnet only.
 
 ---
 
