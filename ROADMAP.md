@@ -1,6 +1,6 @@
 # AgentPay — Post-hackathon roadmap (draft for review)
 
-> Status: **proposal**, revised for the new direction in [`STRATEGY.md`](./STRATEGY.md) (every business, food in Accra first, our own commerce agent). Nothing here is built yet. Once agreed, this replaces the hackathon checklist in `BUILD.md` §6 as the list of what to build. `BUILD.md` stays the reference for the flow, API and contracts.
+> Status: **proposal**, revised for the new direction in [`STRATEGY.md`](./STRATEGY.md) (every business and category, Accra first, our own commerce agent). Nothing here is built yet. Once agreed, this replaces the hackathon checklist in `BUILD.md` §6 as the list of what to build. `BUILD.md` stays the reference for the flow, API and contracts.
 
 ## Where we are (end of hackathon)
 
@@ -46,35 +46,35 @@ Goal: the codebase is safe to put real users' data and testnet money through, an
 
 ## Phase 1 — Merchant layer + real rails (testnet)
 
-Goal: an Accra restaurant goes from "here's my menu/link" to a live, accurate, agent-buyable listing in under 10 minutes, receives orders where it already works, and gets paid. Each item keeps its fallback switch from `BUILD.md` §5.
+Goal: any Accra business goes from "here's my link / catalogue / menu" to a live, accurate, agent-buyable listing in under 10 minutes, receives orders where it already works, and gets paid. Each item keeps its fallback switch from `BUILD.md` §5.
 
 **Merchant import and freshness** (the moat, `STRATEGY.md` §2A)
-- [ ] **1.1 Generalise the data model.** Sellers become businesses with a type (restaurant, shop, informal seller), hours, delivery area and fulfilment options. Products gain options/variants (sizes, add-ons), availability (in stock, sold out today), and a source + `lastSyncedAt`. Update `BUILD.md` §7.1.
-- [ ] **1.2 Import from a menu photo or PDF** (`EXTRACT_MODE=vision`). A vision model turns a menu into items, prices and options; the owner reviews and approves each before it goes live. Text parser stays as fallback.
-  - Done when: three real Accra menus import with ≥ 90% of items and prices correct before owner edits.
+- [ ] **1.1 Generalise the data model.** Sellers become businesses with a category (restaurant, grocer, fashion, electronics, pharmacy, services, …), hours, delivery area and fulfilment options. Products gain options/variants (sizes, add-ons), availability (in stock, sold out today), and a source + `lastSyncedAt`. Update `BUILD.md` §7.1.
+- [ ] **1.2 Import from a photo or PDF** (menu, price list, catalogue) (`EXTRACT_MODE=vision`). A vision model turns it into items, prices and options; the owner reviews and approves each before it goes live. Text parser stays as fallback.
+  - Done when: three real Accra catalogues from different categories import with ≥ 90% of items and prices correct before owner edits.
 - [ ] **1.3 Import from a link.** Shopify and WooCommerce via their public product APIs; any other site via a crawl + the same extraction. Instagram and WhatsApp catalog import after that. No scraping of delivery-app listings (`STRATEGY.md` §3.4).
 - [ ] **1.4 Claim flow.** Preview listings built from public info are visible only to staff until the owner claims them (phone verification), reviews and goes live.
-- [ ] **1.5 Freshness.** Scheduled re-sync of link sources; owner updates by WhatsApp ("jollof finished today" → item sold out until tomorrow). Agents see `lastSyncedAt`.
+- [ ] **1.5 Freshness.** Scheduled re-sync of link sources; owner updates by WhatsApp ("size M sold out", "jollof finished today" → item unavailable until restocked or tomorrow). Agents see `lastSyncedAt`.
 - [ ] **1.6 Order inbox where they work.** Real WhatsApp (Twilio, `CHAT_CHANNEL=whatsapp`; Telegram fallback) with one-tap accept/decline; a web order screen for a tablet. Orders not accepted within N minutes auto-refund.
-  - Done when: a restaurant accepts an order from a real phone and the buyer sees it accepted.
+  - Done when: a business accepts an order from a real phone and the buyer sees it accepted.
 
 **Buyer agent** (the demand engine, `STRATEGY.md` §2B)
-- [ ] **1.7 Planner that plans from the catalog.** "Plan my week of meals on GH₵300": the agent builds the plan only from items AgentPay merchants have available in the buyer's delivery area, within budget, then shows the plan as a basket per day for one approval.
+- [ ] **1.7 Planner that plans from the catalog.** Any goal + budget ("week of meals on GH₵300", "back-to-school under GH₵1,500", "monthly household restock"): the agent builds the plan only from items AgentPay businesses have available in the buyer's delivery area, within budget, and shows it as baskets (per day or per shop) for one approval. Category-agnostic: no use case is hard-coded.
   - Done when: every item in a generated plan is orderable at the listed price at plan time.
-- [ ] **1.8 Scheduled orders.** One approval creates dated orders (e.g. 7 lunches); each is placed and paid at its own time, with the budget enforced across the week.
-- [ ] **1.9 Fulfilment.** Depends on decision 1 below: restaurant's own delivery, a courier partner, or pickup. Order tracking states beyond "shipped" (accepted, preparing, out for delivery, delivered).
-- [ ] **1.10 Delivery confirmation.** A link to the buyer or recipient's phone; for hot food the escrow window is hours, not a day (configurable per business type).
+- [ ] **1.8 Scheduled orders.** One approval creates dated orders (e.g. 7 lunches, or a monthly restock); each is placed and paid at its own time, with the budget enforced across the week.
+- [ ] **1.9 Fulfilment.** Depends on decision 2 below, per category: the business's own delivery, a courier partner, or pickup. Order tracking states beyond "shipped" (accepted, preparing, out for delivery, delivered).
+- [ ] **1.10 Delivery confirmation.** A link to the buyer or recipient's phone; the escrow window is set per category (hours for cooked food, days for goods).
 
 **Payments and payout**
 - [ ] **1.11 Local payment in** (MoMo/card through a local processor — decision 3). Funds held in escrow in our ledger, released on delivery. `PAYMENT_MODE` gains a value for it.
 - [ ] **1.12 Stablecoin payment in for outside agents and diaspora buyers.** x402 (`PAYMENT_MODE=x402`) into the Soroban escrow; MCP server signs with the buyer's own key, not ours; published as an npm package.
   - Done when: an x402 client with its own key, not ours, completes a purchase.
 - [ ] **1.13 Payout.** SEP-10 + SEP-24 against the test anchor (`PAYOUT_MODE=anchor`) and MTN MoMo sandbox (`MOMO_MODE=sandbox`), both driven by the job queue from 0.4.
-- [ ] **1.14 Business dashboard.** Orders, menu editing, availability, payouts, order history.
+- [ ] **1.14 Business dashboard.** Orders, catalogue editing, availability, payouts, order history.
 
 ## Phase 2 — Accra pilot (mainnet, small)
 
-Goal: 30–50 claimed restaurants in one or two neighbourhoods (e.g. Osu, East Legon), dense enough that the buyer agent is useful there; real money. **Blocked on business decisions, not code.**
+Goal: 50–100 claimed businesses in Accra across the launch categories, dense enough that the buyer agent is useful there; real money. **Blocked on business decisions, not code.**
 
 - [ ] **2.1 Licensed payout partner** (SEP-24/6/31) for cedis to MoMo and bank. Replaces the test anchor and MoMo sandbox.
 - [ ] **2.2 Live FX** quoted at order time and locked per order (stablecoin payments only).
@@ -86,20 +86,21 @@ Goal: 30–50 claimed restaurants in one or two neighbourhoods (e.g. Osu, East L
 - [ ] **2.8 Terms, privacy notice, support channel.**
 
 ## Phase 3 — After the pilot (not planned in detail)
-Groceries, gifts and price watches in the buyer agent; the second protocol adapter and Muse connector; POS integrations; more Accra neighbourhoods, then Kumasi; financing partner using the on-chain order record; a second country.
+More buyer-agent use cases and categories; the second protocol adapter and Muse connector; POS integrations; Kumasi and other cities; financing partner using the on-chain order record; a second country.
 
 ---
 
 ## Decisions needed before Phase 1
 
-1. **Who delivers the food?** Restaurant's own riders, a courier partner, or pickup. Blocks 1.9. See `STRATEGY.md` §3.2.
-2. **Is diaspora → family in Ghana an early segment?** If yes, 1.12 moves up; it's the clearest use of Stellar (`STRATEGY.md` §3.5).
-3. **Local payment processor:** Paystack, Hubtel, or MoMo APIs directly. Blocks 1.11. Check Bank of Ghana rules before taking stablecoin from local users.
-4. **First external protocol:** OpenAI ACP or Google UCP.
-5. **Payout partner.** Phase 2 can't start without one; start talking during Phase 0.
-6. **Registry contract:** recommendation unchanged, drop it; the on-chain record is `seller_stats` in the escrow contract.
-7. **Credit passport:** keep the on-chain order record; don't call it a credit score or promise financing until a lender partner exists.
-8. **Hosting:** a paid plan + managed Postgres instead of Render free + keep-alive.
+1. **Launch categories and use cases.** Which categories to sign up first in Accra, picked so the first buyer-agent use cases are actually useful. Blocks the Phase 2 target list.
+2. **Who delivers, per category?** The business, a courier partner, or pickup. Blocks 1.9. See `STRATEGY.md` §3.2.
+3. **Is diaspora → family in Ghana an early segment?** If yes, 1.12 moves up; it's the clearest use of Stellar (`STRATEGY.md` §3.5).
+4. **Local payment processor:** Paystack, Hubtel, or MoMo APIs directly. Blocks 1.11. Check Bank of Ghana rules before taking stablecoin from local users.
+5. **First external protocol:** OpenAI ACP or Google UCP.
+6. **Payout partner.** Phase 2 can't start without one; start talking during Phase 0.
+7. **Registry contract:** recommendation unchanged, drop it; the on-chain record is `seller_stats` in the escrow contract.
+8. **Credit passport:** keep the on-chain order record; don't call it a credit score or promise financing until a lender partner exists.
+9. **Hosting:** a paid plan + managed Postgres instead of Render free + keep-alive.
 
 ## Suggested order of work
-Phase 0 first: 0.1 → 0.3 → 0.2 → 0.4 → 0.5. Then the merchant layer (1.1, 1.2, 1.4, 1.6), so real restaurants can be signed up while the buyer agent is built (1.7, 1.8). Payments (1.11 or 1.12, by decision 2) and fulfilment (1.9, by decision 1) next, then 1.3, 1.5, 1.10, 1.13, 1.14. One branch and PR per item.
+Phase 0 first: 0.1 → 0.3 → 0.2 → 0.4 → 0.5. Then the merchant layer (1.1, 1.2, 1.4, 1.6), so real businesses can be signed up while the buyer agent is built (1.7, 1.8). Payments (1.11 or 1.12, by decision 3) and fulfilment (1.9, by decision 2) next, then 1.3, 1.5, 1.10, 1.13, 1.14. One branch and PR per item.

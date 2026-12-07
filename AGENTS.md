@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-AgentPay makes every business (restaurants, shops, informal sellers) buyable by AI agents, and runs its own commerce-only buyer agent on top. Food in Accra first. Payments and escrow on Stellar, payouts to mobile money. See `STRATEGY.md`. It started as an 18-hour hackathon project; the hackathon is over and we are now building it properly.
+AgentPay makes every business in any category (shops, restaurants, grocers, services, informal sellers) buyable by AI agents, and runs its own commerce-only buyer agent on top. Accra first. Payments and escrow on Stellar, payouts to mobile money. See `STRATEGY.md`. It started as an 18-hour hackathon project; the hackathon is over and we are now building it properly.
 
 ## Read first, in this order
 1. [`ROADMAP.md`](./ROADMAP.md) — what we are building now, in phases, with "Done when" for each item.

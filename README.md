@@ -1,6 +1,6 @@
 # AgentPay
 
-The agentic commerce platform that makes every business buyable by AI agents, with its own commerce-only shopping agent and an open door for ChatGPT, Gemini and Muse. Starting with food in Accra. Payments and escrow on Stellar, payouts to mobile money.
+The agentic commerce platform that makes every business buyable by AI agents, with its own commerce-only shopping agent and an open door for ChatGPT, Gemini and Muse. Any category, starting in Accra. Payments and escrow on Stellar, payouts to mobile money.
 
 - **What we're building now (start here):** [`ROADMAP.md`](./ROADMAP.md)
 - **Strategy and positioning:** [`STRATEGY.md`](./STRATEGY.md)
