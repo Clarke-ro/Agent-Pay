@@ -91,75 +91,52 @@ function ProductShot() {
   );
 }
 
-/* ---------- For people: one chat replaces the searching ---------- */
+/* ---------- How it works: one plain example, then three short points ---------- */
 const PICKS = [
-  { name: "Smokehouse Burger Co.", item: "Double smash, fries, shake", price: 38, rating: "4.8", eta: "7:35 pm", why: "Best rated near you" },
-  { name: "Grill & Bun", item: "Classic cheeseburger meal", price: 24, rating: "4.6", eta: "7:50 pm", why: "Best value" },
-  { name: "The Patty Lab", item: "Wagyu burger, truffle fries", price: 71, rating: "4.9", eta: "8:10 pm", why: "Most premium" },
+  { name: "Smokehouse Burger Co.", note: "Best rated, arrives 7:35", price: "$38" },
+  { name: "Grill & Bun", note: "Best value, arrives 7:50", price: "$24" },
+  { name: "The Patty Lab", note: "Most premium, arrives 8:10", price: "$71" },
 ];
 
 function AgentChat() {
   return (
-    <div className="mx-auto w-full max-w-[420px] rounded-[20px] border border-black/10 bg-white p-4 shadow-[0_24px_60px_-28px_rgba(17,24,39,0.35)]">
-      <div className="flex items-center gap-2 border-b border-black/5 pb-3 text-[13.5px] font-semibold">
-        <span className="h-2.5 w-2.5 rounded-full" style={{ background: BRAND }} />AgentPay agent
+    <div className="mx-auto w-full max-w-[520px] rounded-[14px] border border-black/10 bg-white p-5 text-left text-[15px]">
+      <div className="ml-auto w-fit max-w-[85%] rounded-[12px] px-4 py-2.5 text-white" style={{ background: BRAND }}>I need the best burger in town under $100, delivered by 8.</div>
+      <p className="mt-4 text-[#4b5563]">I compared 14 places that deliver to you. Here are the best three.</p>
+      <div className="mt-3 divide-y divide-black/10 border-y border-black/10">
+        {PICKS.map((p) => (
+          <div key={p.name} className="flex items-center justify-between py-3">
+            <div><div className="font-semibold">{p.name}</div><div className="text-[13.5px] text-[#6b7280]">{p.note}</div></div>
+            <div className="font-semibold">{p.price}</div>
+          </div>
+        ))}
       </div>
-      <div className="space-y-3 pt-4 text-[14px]">
-        <div className="ml-auto w-fit max-w-[85%] rounded-[16px] rounded-br-[4px] px-3.5 py-2.5 text-white" style={{ background: BRAND }}>I need the best burger in town under $100, delivered by 8.</div>
-        <div className="w-fit max-w-[90%] rounded-[16px] rounded-bl-[4px] bg-[#f3f4f6] px-3.5 py-2.5">I compared 14 burger places that deliver to you, using menus, prices, reviews and delivery times. Here are the best three.</div>
-        <div className="space-y-2">
-          {PICKS.map((p, i) => (
-            <div key={p.name} className={`rounded-[12px] border p-3 ${i === 0 ? "border-[#c44a08] bg-[#fff7f1]" : "border-black/10"}`}>
-              <div className="flex items-baseline justify-between gap-2"><span className="font-semibold">{p.name}</span><span className="font-semibold">${p.price}</span></div>
-              <div className="text-[12.5px] text-[#6b7280]">{p.item}</div>
-              <div className="mt-1.5 flex items-center justify-between text-[12px]">
-                <span className="text-[#6b7280]">★ {p.rating}  ·  arrives {p.eta}</span>
-                <span className={`font-medium ${i === 0 ? "text-[#9a3a06]" : "text-[#6b7280]"}`}>{p.why}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-2 pt-1">
-          <span className="flex-1 rounded-[10px] py-2.5 text-center font-semibold text-white" style={{ background: BRAND }}>Approve $38</span>
-          <span className="rounded-[10px] border border-black/15 px-4 py-2.5 font-medium">Other options</span>
-        </div>
-      </div>
+      <div className="mt-4 rounded-[10px] py-3 text-center font-semibold text-white" style={{ background: BRAND }}>Approve $38</div>
     </div>
   );
 }
 
 const PEOPLE = [
-  { t: "Ask in plain words", d: "What you want, your budget and when. No apps to open, no tabs to compare." },
-  { t: "The agent does the research", d: "It checks every business on AgentPay that can serve you: live menus, prices, reviews, opening hours and delivery times." },
-  { t: "Approve once, it buys", d: "You see the best options and the reason for each. Approve, and it pays and places the order for you." },
+  { t: "Ask", d: "Say what you want, your budget and when." },
+  { t: "Compare", d: "The agent checks menus, prices, reviews and delivery times for you." },
+  { t: "Approve", d: "Pick an option. The agent pays and places the order." },
 ];
-
-/* ---------- For businesses: get recommended and bought from ---------- */
-const CATEGORIES = ["Restaurants", "Coffee shops", "Salons and barbers", "Grocers", "Bakeries", "Retail", "Pharmacies", "Local services"];
 
 const BUSINESS = [
-  { t: "Onboard in minutes", d: "Paste your website or social link, or upload your menu or price list. We turn it into a listing agents can read, and you check it." },
-  { t: "Agents recommend you", d: "When someone asks for what you sell, the agent can find you, compare you fairly and put you forward." },
-  { t: "Orders arrive paid", d: "Orders and bookings come to you with payment already held. Accept with one tap and get paid when it is fulfilled." },
+  { t: "Onboard", d: "Paste your website or social link, or upload your menu or price list." },
+  { t: "Get recommended", d: "Agents put you forward when someone asks for what you sell." },
+  { t: "Get paid", d: "Orders and bookings arrive with payment held. You are paid when it is done." },
 ];
 
-function BusinessOrder() {
+function Points({ items }: { items: { t: string; d: string }[] }) {
   return (
-    <div className="mx-auto w-full max-w-[420px] space-y-3">
-      <div className="rounded-[16px] border border-black/10 bg-white p-4 shadow-[0_24px_60px_-28px_rgba(17,24,39,0.35)]">
-        <div className="text-[12px] font-medium text-[#9a3a06]">New booking from an AI agent</div>
-        <div className="mt-1 flex items-baseline justify-between"><span className="text-[16px] font-semibold">Haircut and beard trim</span><span className="text-[16px] font-semibold">$25</span></div>
-        <div className="text-[13px] text-[#6b7280]">Saturday, 10:00. Payment held until the visit.</div>
-        <div className="mt-3 flex gap-2 text-[13px]"><span className="rounded-[8px] bg-[#111827] px-4 py-2 font-medium text-white">Accept</span><span className="rounded-[8px] border border-black/15 px-4 py-2 font-medium">Suggest a time</span></div>
-      </div>
-      <div className="rounded-[16px] border border-black/10 bg-white p-4">
-        <div className="text-[12px] text-[#6b7280]">How agents see your business</div>
-        <div className="mt-2 grid grid-cols-2 gap-2 text-[13px]">
-          {[["Services and prices", "Up to date"], ["Opening hours", "Up to date"], ["Next free slot", "Sat 10:00"], ["Orders completed", "212"]].map(([a, b]) => (
-            <div key={a} className="rounded-[10px] bg-[#f8f8f9] px-3 py-2"><div className="text-[#6b7280]">{a}</div><div className="font-semibold">{b}</div></div>
-          ))}
+    <div className="mx-auto mt-16 grid max-w-[900px] gap-10 text-center sm:grid-cols-3">
+      {items.map((s) => (
+        <div key={s.t}>
+          <h3 className="text-[18px] font-semibold">{s.t}</h3>
+          <p className="mx-auto mt-2 max-w-[260px] text-[15px] leading-relaxed text-[#6b7280]">{s.d}</p>
         </div>
-      </div>
+      ))}
     </div>
   );
 }
@@ -193,47 +170,20 @@ export default function Home() {
         <ProductShot />
       </section>
 
-      {/* FOR PEOPLE */}
-      <section id="how" className="scroll-mt-20 px-5 py-24 sm:py-32">
-        <div className="mx-auto grid max-w-[1080px] items-center gap-14 lg:grid-cols-2">
-          <div>
-            <p className="text-[15px] font-semibold" style={{ color: BRAND }}>For people</p>
-            <h2 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[44px]">Say what you want. The agent finds it and buys it.</h2>
-            <p className="mt-4 max-w-[480px] text-[17px] leading-relaxed text-[#4b5563]">Searching websites, reading reviews and comparing prices is now the agent&apos;s job. You just approve.</p>
-            <ol className="mt-10 space-y-6">
-              {PEOPLE.map((s, i) => (
-                <li key={s.t} className="flex gap-4">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] font-semibold text-white" style={{ background: BRAND }}>{i + 1}</span>
-                  <div><h3 className="text-[17px] font-semibold">{s.t}</h3><p className="mt-1 text-[15px] leading-relaxed text-[#4b5563]">{s.d}</p></div>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <AgentChat />
-        </div>
+      {/* HOW IT WORKS */}
+      <section id="how" className="scroll-mt-20 px-5 py-24 text-center sm:py-28">
+        <h2 className="text-[30px] font-semibold tracking-[-0.025em] sm:text-[40px]">Ask. Approve. Done.</h2>
+        <p className="mx-auto mt-4 max-w-[520px] text-[17px] leading-relaxed text-[#4b5563]">No more opening websites and reading reviews. The agent does the searching and buys once you approve.</p>
+        <div className="mt-12"><AgentChat /></div>
+        <Points items={PEOPLE} />
       </section>
 
       {/* FOR BUSINESSES */}
-      <section id="business" className="scroll-mt-20 bg-[#f8f8f9] px-5 py-24 sm:py-32">
-        <div className="mx-auto grid max-w-[1080px] items-center gap-14 lg:grid-cols-2">
-          <div className="lg:order-2">
-            <p className="text-[15px] font-semibold" style={{ color: BRAND }}>For businesses</p>
-            <h2 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[44px]">Get recommended and bought from by AI agents.</h2>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {CATEGORIES.map((c) => <span key={c} className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-[13.5px] text-[#374151]">{c}</span>)}
-            </div>
-            <ol className="mt-10 space-y-6">
-              {BUSINESS.map((s, i) => (
-                <li key={s.t} className="flex gap-4">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#111827] text-[14px] font-semibold text-white">{i + 1}</span>
-                  <div><h3 className="text-[17px] font-semibold">{s.t}</h3><p className="mt-1 text-[15px] leading-relaxed text-[#4b5563]">{s.d}</p></div>
-                </li>
-              ))}
-            </ol>
-            <Link href="/onboard" className="mt-10 inline-flex items-center gap-2 rounded-[10px] bg-[#111827] px-5 py-3 text-[15px] font-semibold text-white transition-transform hover:-translate-y-0.5">Onboard your business <Arrow /></Link>
-          </div>
-          <div className="lg:order-1"><BusinessOrder /></div>
-        </div>
+      <section id="business" className="scroll-mt-20 bg-[#f8f8f9] px-5 py-24 text-center sm:py-28">
+        <h2 className="text-[30px] font-semibold tracking-[-0.025em] sm:text-[40px]">Be the business agents recommend</h2>
+        <p className="mx-auto mt-4 max-w-[560px] text-[17px] leading-relaxed text-[#4b5563]">Restaurants, coffee shops, salons, grocers, retail and local services. List once and every agent can find you and buy from you.</p>
+        <Points items={BUSINESS} />
+        <Link href="/onboard" className="mt-14 inline-flex items-center gap-2 rounded-[10px] px-6 py-3.5 text-[16px] font-semibold text-white transition-transform hover:-translate-y-0.5" style={{ background: BRAND }}>List my business <Arrow /></Link>
       </section>
 
       {/* CTA BAND: the buyer side */}
