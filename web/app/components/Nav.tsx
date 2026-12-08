@@ -12,7 +12,7 @@ export function Nav() {
         <Link href="/" className="wordmark shrink-0 text-[18px]">AgentPay</Link>
         <nav className="flex shrink-0 items-center gap-0.5 text-[13.5px]" aria-label="Main">
           <a href="#how" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink sm:inline">How it works</a>
-          <a href="#buyers" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink sm:inline">For buyers</a>
+          <a href="#business" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink sm:inline">For businesses</a>
           <a href="#faq" className="hidden rounded-full px-3 py-2 text-ink-2 transition-colors hover:bg-black/5 hover:text-ink md:inline">FAQ</a>
           <Link href="/shop" className="btn-primary !px-4 !py-2.5 !text-[13.5px]">Try the agent</Link>
         </nav>
