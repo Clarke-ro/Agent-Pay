@@ -132,11 +132,7 @@ export default function Home() {
     <div data-landing className="bg-white text-[#111827] antialiased" style={font}>
       {/* HERO */}
       <section className="relative overflow-hidden px-5 text-white" style={{ background: BRAND }}>
-        <header className="mx-auto flex max-w-[1120px] items-center justify-between py-5">
-          <Link href="/" className="text-[19px] font-semibold tracking-[-0.02em]">AgentPay</Link>
-          <Link href="/shop" className="rounded-[8px] border border-white/60 px-3.5 py-1.5 text-[14px] font-medium transition-colors hover:bg-white/10">Try the agent</Link>
-        </header>
-        <div className="mx-auto max-w-[760px] pb-16 pt-14 text-center sm:pt-20">
+        <div className="mx-auto max-w-[760px] pb-16 pt-32 text-center sm:pt-40">
           <h1 className="text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] sm:text-[60px]">Make your business buyable by AI&nbsp;agents</h1>
           <p className="mx-auto mt-5 max-w-[520px] text-[18px] leading-relaxed text-white/90">AI agents find you, order from you and pay. You get cedis on mobile money.</p>
           <Link href="/onboard" className="mt-9 inline-flex items-center gap-2 rounded-[10px] bg-white px-6 py-3.5 text-[16px] font-semibold text-[#111827] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] transition-transform hover:-translate-y-0.5">List my business <Arrow /></Link>
@@ -161,7 +157,7 @@ export default function Home() {
       </section>
 
       {/* STEPS */}
-      <section id="how" className="bg-[#f8f8f9] px-5 py-24 sm:py-28">
+      <section id="how" className="scroll-mt-20 bg-[#f8f8f9] px-5 py-24 sm:py-28">
         <h2 className="text-center text-[30px] font-semibold tracking-[-0.025em] sm:text-[40px]">Live in three steps</h2>
         <div className="mx-auto mt-14 grid max-w-[1040px] gap-4 sm:grid-cols-3">
           {STEPS.map((s) => (
@@ -175,7 +171,7 @@ export default function Home() {
       </section>
 
       {/* CTA BAND: the buyer side */}
-      <section className="px-5 py-24 text-center text-white sm:py-28" style={{ background: BRAND }}>
+      <section id="buyers" className="scroll-mt-20 px-5 py-24 text-center text-white sm:py-28" style={{ background: BRAND }}>
         <h2 className="text-[30px] font-semibold tracking-[-0.025em] sm:text-[40px]">Shopping, not selling?</h2>
         <p className="mx-auto mt-4 max-w-[480px] text-[17px] text-white/90">Tell the AgentPay agent what you need and your budget. It plans from shops that have it in stock, and you approve once.</p>
         <Link href="/shop" className="mt-9 inline-flex min-w-[220px] items-center justify-center gap-2 rounded-[10px] bg-white px-6 py-3.5 text-[16px] font-semibold text-[#111827] transition-transform hover:-translate-y-0.5">Try the agent <Arrow /></Link>
@@ -199,7 +195,7 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section className="bg-[#f8f8f9] px-5 py-24 sm:py-28">
+      <section id="faq" className="scroll-mt-20 bg-[#f8f8f9] px-5 py-24 sm:py-28">
         <h2 className="text-center text-[30px] font-semibold tracking-[-0.025em] sm:text-[40px]">Frequently asked questions</h2>
         <div className="mx-auto mt-12 max-w-[680px] divide-y divide-black/10 border-y border-black/10">
           {FAQ.map((f, i) => (
